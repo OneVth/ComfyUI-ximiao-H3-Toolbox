@@ -21,18 +21,18 @@ function glyph(name, className = "") {
 function fieldGuidance(key) {
     const data = FIELD_GUIDANCE[key];
     const guide = element("details", "h3p-field-guidance");
-    const summary = element("summary", "", "填写规则与格式参考");
+    const summary = element("summary", "", "Rules & format reference");
     summary.prepend(glyph("info-circle"));
     const body = element("div", "h3p-guidance-body");
     body.append(element("p", "", data.purpose),
-        element("strong", "", key === "native" ? "六段结构模板（占位内容需填写）" : "格式参考（标签与内容仅作说明，请按实际填写）"),
+        element("strong", "", key === "native" ? "Six-section template (fill in the placeholders)" : "Format reference (tags and content are illustrative; fill in your own)"),
         element("pre", "h3p-guidance-example", data.example));
     const caution = element("div", "h3p-guidance-caution");
-    const label = element("strong", "", "重点注意");
+    const label = element("strong", "", "Important");
     label.prepend(glyph("exclamation-triangle"));
     caution.append(label, element("p", "", data.caution));
     const behavior = element("div", "h3p-guidance-behavior");
-    behavior.append(element("strong", "", "本节点如何处理"), element("p", "", data.node));
+    behavior.append(element("strong", "", "How this node handles it"), element("p", "", data.node));
     body.append(caution, behavior);
     guide.append(summary, body);
     guide.dataset.guidanceField = key;
@@ -78,7 +78,7 @@ export class ComposerPanel extends LegacyPanel {
         this.doc.ui.detailed_template_initialized = true;
         const blank = FIELDS.every(key => !this.doc.text_fields[key]?.trim());
         if (this.doc.mode === "compose" && blank && !this.doc.native_text.trim()) {
-            const style = PRESETS.detailed_description.find(([label]) => label === "整体画风")[1];
+            const style = PRESETS.detailed_description.find(([label]) => label === "Overall style")[1];
             this.doc.text_fields.detailed_description = style + "\n\n" + completeShotOutline("", 1);
         }
         return true;
@@ -103,7 +103,7 @@ export class ComposerPanel extends LegacyPanel {
         const style = this.root.querySelector("[data-overall-style]");
         if (style) {
             style.disabled = hasOverallStyle(this.doc.text_fields?.detailed_description || "");
-            style.dataset.tooltip = style.disabled ? "已添加整体画风，请直接编辑正文；删除这段后可重新添加。" : BUTTON_HELP["整体画风"];
+            style.dataset.tooltip = style.disabled ? "Overall style already added; edit the text directly, or delete that paragraph to add it again." : BUTTON_HELP["Overall style"];
         }
         for (const control of this.root.querySelectorAll("[data-task]")) {
             const active = tasks.includes(control.dataset.task);
@@ -164,7 +164,7 @@ export class ComposerPanel extends LegacyPanel {
                 const fields = parsed || Object.fromEntries(FIELDS.map(key =>
                     [key, key === "detailed_description" ? this.doc.native_text : ""]));
                 this.importNotice = !parsed && this.doc.native_text.trim()
-                    ? "未分区的正文已放入“详细描述”，可继续编辑。" : "";
+                    ? "Text without a section heading was placed in the detailed description; you can keep editing." : "";
                 if (!parsed) this.doc.ui.active_field = "detailed_description";
                 this.doc.text_fields = this.bindMedia(fields);
             }
@@ -177,10 +177,10 @@ export class ComposerPanel extends LegacyPanel {
         return this.doc.assets.filter(asset => !asset.skip && !asset.missing).flatMap(asset => {
             const kind = { image: "Picture", video: "Video", audio: "Audio" }[asset.kind];
             const item = { ...asset, target: "ref", formal: asset.slot ? `<${kind} ${asset.slot}>` : "",
-                label: asset.alias || asset.label || "未命名素材" };
+                label: asset.alias || asset.label || "Unnamed reference" };
             const audio = asset.kind === "video" && asset.audio_enabled
                 ? [{ ...item, id: asset.id + "#audio", kind: "audio",
-                    formal: asset.audio_slot ? `<Audio ${asset.audio_slot}>` : "", label: item.label + " · 原音轨" }] : [];
+                    formal: asset.audio_slot ? `<Audio ${asset.audio_slot}>` : "", label: item.label + " · original audio" }] : [];
             return [item, ...audio];
         });
     }
@@ -191,9 +191,9 @@ export class ComposerPanel extends LegacyPanel {
             const image = element("img");
             image.src = item.thumbnail_url; image.alt = ""; image.loading = "lazy"; chip.append(image);
         }
-        chip.append(document.createTextNode(item ? `${item.formal || "待确认编号"} ${item.label}` : "失效引用"));
+        chip.append(document.createTextNode(item ? `${item.formal || "No. unconfirmed"} ${item.label}` : "Invalid reference"));
         chip.classList.toggle("h3p-invalid", !item || !item.formal);
-        chip.title = item?.source || "素材已停用或失效";
+        chip.title = item?.source || "Reference disabled or no longer valid";
     }
     runElement(run, editor, save) {
         if (run.kind === "text" && /【(?:@|选择镜头|生效位置|选择可视关系|选择音频关系|选择说话或唱歌|关系值)[^】]*】/.test(run.text)) {
@@ -203,7 +203,7 @@ export class ComposerPanel extends LegacyPanel {
                     fragment.append(document.createTextNode(part)); continue;
                 }
                 const slot = element("span", "h3p-reference-placeholder", part);
-                slot.title = "选择引用";
+                slot.title = "Choose reference";
                 slot.addEventListener("click", () => {
                     if (!part.startsWith("【@")) {
                         this.openPlaceholderMenu(editor, slot, part); return;
@@ -273,8 +273,8 @@ export class ComposerPanel extends LegacyPanel {
     referenceHeader(popup, title) {
         const header = element("div", "h3p-reference-header");
         const close = button("", () => this.closeReferenceMenu(true), "times");
-        close.setAttribute("aria-label", "关闭");
-        close.title = "关闭";
+        close.setAttribute("aria-label", "Close");
+        close.title = "Close";
         close.classList.add("h3p-reference-close");
         header.append(element("h3", "", title), close);
         popup.append(header);
@@ -310,13 +310,13 @@ export class ComposerPanel extends LegacyPanel {
             : category === "all" ? ["image", "audio", "video", "subject"] : [category];
         if (["visual", "visible", "media"].includes(category)) category = "all";
         const popup = element("div", "h3p-root h3p-reference-menu");
-        popup.setAttribute("role", "dialog"); popup.setAttribute("aria-label", "选择引用");
-        this.referenceHeader(popup, "选择引用");
+        popup.setAttribute("role", "dialog"); popup.setAttribute("aria-label", "Choose reference");
+        this.referenceHeader(popup, "Choose reference");
         const search = element("input", "h3p-input");
         const searchHint = allowedKinds.length === 1 ? {
-            image: "搜索图片", audio: "搜索音频", video: "搜索视频", subject: "搜索已定义主体",
-        }[allowedKinds[0]] : allowedKinds.includes("audio") ? allowedKinds.includes("subject") ? "搜索素材或主体" : "搜索素材"
-            : allowedKinds.includes("subject") ? "搜索图片、视频或主体" : "搜索图片或视频";
+            image: "Search images", audio: "Search audio", video: "Search videos", subject: "Search defined subjects",
+        }[allowedKinds[0]] : allowedKinds.includes("audio") ? allowedKinds.includes("subject") ? "Search references or subjects" : "Search references"
+            : allowedKinds.includes("subject") ? "Search images, videos or subjects" : "Search images or videos";
         search.value = query; search.placeholder = searchHint;
         search.setAttribute("aria-label", searchHint);
         const results = element("div", "h3p-reference-results");
@@ -324,7 +324,7 @@ export class ComposerPanel extends LegacyPanel {
             .map(label => ({ id: label, target: "subject", label, formal: label, kind: "subject" }));
         const items = [...subjects, ...this.activeReferences()].filter(item => allowedKinds.includes(item.kind));
         const tabs = element("div", "h3p-reference-tabs");
-        const categories = [["all", "全部"], ["image", "图片"], ["audio", "音频"], ["video", "视频"], ["subject", "主体"]];
+        const categories = [["all", "All"], ["image", "Images"], ["audio", "Audio"], ["video", "Video"], ["subject", "Subjects"]];
         for (const [kind, name] of categories) {
             if (kind === "all" ? allowedKinds.length === 1 : !allowedKinds.includes(kind)) continue;
             const tab = button(name, () => { category = kind; list(); });
@@ -342,22 +342,22 @@ export class ComposerPanel extends LegacyPanel {
             for (const item of visible) {
                 const control = button("", () => choose(item));
                 if (editor.tagName === "TEXTAREA" && !item.formal) {
-                    control.disabled = true; control.title = "素材编号尚未确认，请先刷新素材。";
+                    control.disabled = true; control.title = "Reference number not confirmed yet; refresh references first.";
                 }
                 control.classList.add("h3p-reference-choice");
-                control.setAttribute("aria-label", `引用 ${item.formal || item.label}`);
+                control.setAttribute("aria-label", `Cite ${item.formal || item.label}`);
                 if (item.thumbnail_url) {
                     const image = element("img");
                     image.src = item.thumbnail_url; image.alt = ""; control.append(image);
                 }
-                const title = item.target === "subject" ? item.label : `${item.formal || "待确认编号"} ${item.label}`;
+                const title = item.target === "subject" ? item.label : `${item.formal || "No. unconfirmed"} ${item.label}`;
                 control.append(element("span", "", title));
                 if (item.source) control.lastChild.append(element("small", "", item.source));
                 results.append(control);
             }
             if (!visible.length) results.append(element("p", "h3p-note", allowedKinds.length === 1
-                ? `没有匹配的${{ image: "激活图片", audio: "激活音频", video: "激活视频", subject: "已定义主体" }[allowedKinds[0]]}。`
-                : allowedKinds.includes("subject") ? "没有匹配的激活素材或主体。" : "没有匹配的激活素材。"));
+                ? `No matching ${{ image: "activated images", audio: "activated audio", video: "activated videos", subject: "defined subjects" }[allowedKinds[0]]}.`
+                : allowedKinds.includes("subject") ? "No matching activated references or subjects." : "No matching activated references."));
         };
         search.addEventListener("input", list);
         popup.append(tabs, search, results);
@@ -412,7 +412,7 @@ export class ComposerPanel extends LegacyPanel {
         const isScope = /选择镜头|生效位置/.test(placeholder);
         const isPerformance = placeholder.includes("选择说话或唱歌");
         const audio = placeholder.includes("音频");
-        const title = isPerformance ? "选择原声用途" : isScope ? "选择生效镜头" : audio ? "选择音频关系" : "选择可视关系";
+        const title = isPerformance ? "Choose original-voice use" : isScope ? "Choose shots" : audio ? "Choose audio relation" : "Choose visual relation";
         const popup = element("div", "h3p-root h3p-reference-menu");
         popup.setAttribute("role", "dialog"); popup.setAttribute("aria-label", title);
         this.referenceHeader(popup, title);
@@ -430,8 +430,8 @@ export class ComposerPanel extends LegacyPanel {
         } else if (isScope) {
             const choices = [];
             const actions = element("div", "h3p-row");
-            actions.append(button("全选", () => { for (const control of choices) control.checked = true; update(); }),
-                button("清空", () => { for (const control of choices) control.checked = false; update(); }));
+            actions.append(button("Select all", () => { for (const control of choices) control.checked = true; update(); }),
+                button("Clear", () => { for (const control of choices) control.checked = false; update(); }));
             popup.append(actions);
             for (let index = 1; index <= plannedShotCount(this.doc); index++) {
                 const label = element("label", "h3p-check h3p-shot-choice");
@@ -441,7 +441,7 @@ export class ComposerPanel extends LegacyPanel {
                 label.append(control, document.createTextNode(`Shot ${index}`));
                 results.append(label); choices.push(control);
             }
-            const apply = button("确认镜头", () => choose(shotScope(
+            const apply = button("Confirm shots", () => choose(shotScope(
                 choices.filter(control => control.checked).map(control => Number(control.value)))));
             const update = () => { apply.disabled = !choices.some(control => control.checked); };
             update(); popup.append(results, apply);
@@ -464,21 +464,21 @@ export class ComposerPanel extends LegacyPanel {
         const card = element("article", "h3p-asset-card");
         card.dataset.assetId = asset.id;
         const preview = button("", () => this.previewAsset(asset), asset.kind === "audio" ? "volume-up" : "play");
-        preview.classList.add("h3p-asset-preview"); preview.setAttribute("aria-label", "预览 " + asset.label);
+        preview.classList.add("h3p-asset-preview"); preview.setAttribute("aria-label", "Preview " + asset.label);
         if (asset.thumbnail_url) {
             const image = element("img"); image.src = asset.thumbnail_url;
             image.alt = asset.label; image.loading = "lazy"; preview.prepend(image);
         }
         card.append(preview, element("strong", "h3p-asset-name", asset.alias || asset.label));
         const alias = element("input", "h3p-input"); alias.value = asset.alias || "";
-        alias.placeholder = "素材别名"; alias.setAttribute("aria-label", "素材别名");
+        alias.placeholder = "Reference alias"; alias.setAttribute("aria-label", "Reference alias");
         alias.addEventListener("input", () => { asset.alias = alias.value; this.commit("asset." + asset.id); });
         card.append(alias);
         const slotInput = (name, key) => {
             const label = element("label", "h3p-field");
             const control = element("input", "h3p-input");
             control.type = "number"; control.min = "1"; control.max = "99"; control.step = "1";
-            control.value = asset[key] ?? ""; control.placeholder = "待确认";
+            control.value = asset[key] ?? ""; control.placeholder = "Unconfirmed";
             control.setAttribute("aria-label", name);
             control.addEventListener("input", () => {
                 asset[key] = control.value === "" ? null : Number(control.value);
@@ -489,16 +489,16 @@ export class ComposerPanel extends LegacyPanel {
         if (asset.kind === "image" || asset.kind === "audio") {
             const kind = asset.kind === "image" ? "Picture" : "Audio";
             card.append(element("span", "h3p-asset-number",
-                asset.slot == null ? "素材编号待刷新" : `<${kind} ${asset.slot}>`));
+                asset.slot == null ? "No. pending refresh" : `<${kind} ${asset.slot}>`));
         } else {
-            slotInput("Video 编号", "slot");
+            slotInput("Video No.", "slot");
         }
         if (asset.kind === "video") {
             const label = element("label", "h3p-check");
             const enabled = element("input"); enabled.type = "checkbox"; enabled.checked = !!asset.audio_enabled;
             enabled.addEventListener("change", () => this.structural(() => { asset.audio_enabled = enabled.checked; }));
-            label.append(enabled, document.createTextNode("启用原音轨")); card.append(label);
-            if (asset.audio_enabled) slotInput("原音轨 Audio 编号", "audio_slot");
+            label.append(enabled, document.createTextNode("Enable original audio")); card.append(label);
+            if (asset.audio_enabled) slotInput("Original-track Audio No.", "audio_slot");
         }
         parent.append(card);
     }
@@ -553,7 +553,7 @@ export class ComposerPanel extends LegacyPanel {
         if (hasOverallStyle(current)) return;
         const range = document.createRange(); range.selectNodeContents(editor); range.collapse(true);
         editor.savedRange = range; editor.pendingPreset = false;
-        const template = new Map(PRESETS.detailed_description).get("整体画风");
+        const template = new Map(PRESETS.detailed_description).get("Overall style");
         this.insertText(editor, template + (current ? "\n\n" : ""));
         editor.pendingPreset = true;
     }
@@ -646,28 +646,28 @@ export class ComposerPanel extends LegacyPanel {
         this.root.replaceChildren();
         this.topbar = element("div", "h3p-topbar");
         const identity = element("div", "h3p-identity");
-        identity.append(glyph("pencil"), element("h3", "", "H3 提示词编写器"));
+        identity.append(glyph("pencil"), element("h3", "", "H3 Prompt Writer"));
         this.topbar.append(identity);
         this.modes = element("div", "h3p-modes"); this.modes.dataset.mode = this.doc.mode;
-        for (const [mode, name] of [["compose", "编排模式"], ["native", "原生输入"]]) {
+        for (const [mode, name] of [["compose", "Compose"], ["native", "Native input"]]) {
             const control = button(name, () => this.switchMode(mode), mode === "compose" ? "sliders-h" : "align-left");
             control.classList.toggle("h3p-active", this.doc.mode === mode);
             control.setAttribute("aria-pressed", String(this.doc.mode === mode));
             this.modes.append(control);
         }
         const history = element("div", "h3p-row");
-        for (const [name, action] of [["撤销", () => this.undo()], ["重做", () => this.redo()]]) {
+        for (const [name, action] of [["Undo", () => this.undo()], ["Redo", () => this.redo()]]) {
             const control = button(name, action, "undo"); control.title = name; control.setAttribute("aria-label", name);
-            if (name === "重做") control.querySelector("i").style.transform = "scaleX(-1)";
+            if (name === "Redo") control.querySelector("i").style.transform = "scaleX(-1)";
             history.append(control);
         }
-        const reset = button("重置", () => this.resetDraft(), "eraser");
-        reset.setAttribute("aria-label", "重置");
-        reset.dataset.tooltip = "清空提示词并恢复初始模板、10秒时长和1个镜头；保留载入素材，可撤销。";
+        const reset = button("Reset", () => this.resetDraft(), "eraser");
+        reset.setAttribute("aria-label", "Reset");
+        reset.dataset.tooltip = "Clears the prompt and restores the initial template, 10 s duration and 1 shot; loaded references are kept. Can be undone.";
         history.append(reset);
         this.topbar.append(this.modes, history);
         const parameters = element("div", "h3p-global-inputs");
-        this.planningInput(parameters, "视频时长（秒）", () => this.doc.duration_ms / 1000,
+        this.planningInput(parameters, "Video duration (s)", () => this.doc.duration_ms / 1000,
             0.1, 600, 0.1, value => { this.doc.duration_ms = Math.round(value * 1000); });
         this.topbar.append(parameters); this.root.append(this.topbar);
         this.status = element("div", "h3p-status"); this.status.setAttribute("role", "status");
@@ -676,7 +676,7 @@ export class ComposerPanel extends LegacyPanel {
         this.renderAssets(this.body);
         this.editors = new Map();
         if (!this.doc.text_fields) {
-            this.setStatus("正在读取旧草稿…");
+            this.setStatus("Reading legacy draft…");
             return;
         }
         if (this.doc.mode === "native") {
@@ -688,10 +688,10 @@ export class ComposerPanel extends LegacyPanel {
             }
             const native = element("textarea", "h3p-native h3p-native-full");
             const nativeTitle = element("div", "h3p-text-title");
-            nativeTitle.append(glyph("align-left", "h3p-title-icon"), element("h3", "", "原生提示词"));
+            nativeTitle.append(glyph("align-left", "h3p-title-icon"), element("h3", "", "Native prompt"));
             this.body.append(nativeTitle, fieldGuidance("native"));
             native.value = this.doc.native_text; native.spellcheck = false;
-            native.setAttribute("aria-label", "原生提示词");
+            native.setAttribute("aria-label", "Native prompt");
             native.addEventListener("input", event => {
                 this.doc.native_text = native.value; this.commit("native_text");
                 if (!event.isComposing) this.suggestNative(native);
@@ -700,8 +700,8 @@ export class ComposerPanel extends LegacyPanel {
             native.addEventListener("keydown", event => { if (event.key === "Escape") this.closeReferenceMenu(); });
             this.trackEditorHeight(native, "native");
             const tools = element("div", "h3p-editor-tools");
-            const reference = button("引用素材", () => this.openNativeReferences(native), "at");
-            reference.title = "插入已激活图片、视频或音频的正式标签。";
+            const reference = button("Insert reference", () => this.openNativeReferences(native), "at");
+            reference.title = "Inserts the formal tag of an activated image, video or audio.";
             tools.append(reference);
             this.body.append(native, tools);
         } else this.renderTextFields();
@@ -727,7 +727,7 @@ export class ComposerPanel extends LegacyPanel {
     }
     renderTextFields() {
         const tabs = element("div", "h3p-field-tabs");
-        tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "提示词分区");
+        tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Prompt sections");
         const views = [];
         for (const [index, key] of FIELDS.entries()) {
             const tab = button(FIELD_NAMES[index], () => activate(key), FIELD_ICONS[index]);
@@ -785,10 +785,10 @@ export class ComposerPanel extends LegacyPanel {
                 }
             };
             if (key === "summary") {
-                const overview = button("目标概述", () => insert(summaryPreset(this.doc.text_fields.summary)));
+                const overview = button("Goal overview", () => insert(summaryPreset(this.doc.text_fields.summary)));
                 overview.dataset.summaryOverview = "true";
-                overview.title = "填写视频的整体目标";
-                toolbar.append(overview, button("添加参考用途", () => {
+                overview.title = "Describe the overall goal of the video";
+                toolbar.append(overview, button("Add reference purpose", () => {
                     editor.savedRange = null;
                     insert(SUMMARY_REFERENCE_PRESET);
                 }));
@@ -800,24 +800,24 @@ export class ComposerPanel extends LegacyPanel {
                     const group = element("div", "h3p-preset-group");
                     group.setAttribute("role", "group"); group.setAttribute("aria-label", title);
                     const heading = element("div", "h3p-preset-heading");
-                    const groupIcon = /音|声|白/.test(title) ? "volume-up"
-                        : /视频|镜头/.test(title) ? "video"
-                        : /图/.test(title) ? "image" : /格式|文字/.test(title) ? "code" : "bookmark";
+                    const groupIcon = /audio|sound|dialogue/i.test(title) ? "volume-up"
+                        : /video|shot/i.test(title) ? "video"
+                        : /image/i.test(title) ? "image" : /format|text/i.test(title) ? "code" : "bookmark";
                     const label = element("strong", "", title);
                     label.prepend(glyph(groupIcon));
                     heading.append(label, element("span", "h3p-note", hint));
                     const actions = element("div", "h3p-row");
-                    if (key === "detailed_description" && title === "镜头与画面") {
-                        this.planningInput(actions, "镜头数量", () => plannedShotCount(this.doc),
+                    if (key === "detailed_description" && title === "Shots & picture") {
+                        this.planningInput(actions, "Shot count", () => plannedShotCount(this.doc),
                             1, 100, 1, value => { this.doc.ui.shot_count = value; });
                     }
                     for (const label of labels) {
-                        const control = button(label, label === "补齐规划镜头" ? () => this.completePlannedShots()
-                            : label === "整体画风" ? () => this.insertOverallStyle(editor) : () => insert(presets.get(label)));
-                        if (label === "整体画风") control.dataset.overallStyle = "true";
+                        const control = button(label, label === "Fill planned shots" ? () => this.completePlannedShots()
+                            : label === "Overall style" ? () => this.insertOverallStyle(editor) : () => insert(presets.get(label)));
+                        if (label === "Overall style") control.dataset.overallStyle = "true";
                         actions.append(control);
                     }
-                    if (markers) this.menu(actions, "格式标记", MARKERS, value => this.insertText(editor, value));
+                    if (markers) this.menu(actions, "Format markers", MARKERS, value => this.insertText(editor, value));
                     group.append(heading, actions); toolbar.append(group);
                 }
             } else for (const [label, text] of PRESETS[key]) toolbar.append(button(label, () => insert(text)));
@@ -832,7 +832,7 @@ export class ComposerPanel extends LegacyPanel {
                 }
                 toolbar.append(group);
             };
-            if (key === "summary") optionGroup("任务类型", TASK_TYPES, value => this.selectTask(editor, value), true);
+            if (key === "summary") optionGroup("Task type", TASK_TYPES, value => this.selectTask(editor, value), true);
             view.append(title, fieldGuidance(key), toolbar, editorHost); views.push({ key, tab, view });
             tabs.append(tab);
         }
@@ -876,15 +876,15 @@ export class ComposerPanel extends LegacyPanel {
         if (!this.issuesArea || !this.lastCompiled) return;
         const issues = this.lastCompiled.issues || [];
         const errors = issues.filter(row => row.level === "error").length;
-        this.setStatus([this.importNotice, `${errors} 个错误，${issues.length - errors} 条提醒`].filter(Boolean).join(" "), errors > 0);
+        this.setStatus([this.importNotice, `${errors} errors, ${issues.length - errors} notices`].filter(Boolean).join(" "), errors > 0);
         this.issuesArea.replaceChildren();
         for (const row of issues) {
             const field = String(row.path || "").split(".")[0];
             const index = FIELDS.indexOf(field);
-            const name = index >= 0 ? FIELD_NAMES[index] : field === "assets" ? "素材"
-                : this.doc.mode === "native" ? "原生输入" : "提示词";
-            const message = row.message === "此区还有待填写内容。" ? "还有待填写内容。" : row.message;
-            const control = button(`【${name}】${message}`, () => {
+            const name = index >= 0 ? FIELD_NAMES[index] : field === "assets" ? "References"
+                : this.doc.mode === "native" ? "Native input" : "Prompt";
+            const message = row.message === "此区还有待填写内容。" ? "Unfilled placeholders remain." : row.message;
+            const control = button(`[${name}] ${message}`, () => {
                 if (this.doc.mode === "compose" && index >= 0) {
                     this.body.querySelector(`[aria-controls="h3p-view-${this.node.id}-${field}"]`)?.click();
                     const editor = this.editors.get(field);
@@ -894,7 +894,7 @@ export class ComposerPanel extends LegacyPanel {
                     this.body.querySelector(".h3p-native-full")?.focus();
                 }
             });
-            if (index >= 0) control.title = `前往${name}`;
+            if (index >= 0) control.title = `Go to ${name}`;
             control.classList.add(row.level === "error" ? "h3p-error" : "h3p-warning");
             this.issuesArea.append(control);
         }

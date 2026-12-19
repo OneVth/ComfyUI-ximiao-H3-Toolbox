@@ -80,7 +80,7 @@ _migration_lock = threading.Lock()
 def check_kind(kind: Any) -> str:
     """The kind a caller asked for, or a Chinese error the panel can show."""
     if kind not in KIND_ROOTS:
-        raise ValueError("参考库类型只能是 image 或 audio。")
+        raise ValueError("The reference library kind must be image or audio.")
     return str(kind)
 
 
@@ -250,14 +250,14 @@ def read_reference_project(kind: Any, project: Any) -> Dict[str, Any]:
         except FileNotFoundError:
             return {**_empty(name), "revision": None}
         except OSError as exc:
-            raise ValueError(f"无法读取参考项目「{name}」。") from exc
+            raise ValueError(f"Cannot read reference project '{name}'.") from exc
         try:
             raw = json.loads(payload)
             if not isinstance(raw, dict) or not isinstance(raw.get(LIST_KEY), list):
                 raise ValueError("Invalid project payload")
             entries = parse_media_list(raw[LIST_KEY], KIND_LIMITS[kind], preserve_annotations=True)
         except ValueError as exc:
-            raise ValueError(f"参考项目「{name}」的存档无法读取。") from exc
+            raise ValueError(f"The saved data of reference project '{name}' cannot be read.") from exc
         return {"project_name": name, LIST_KEY: entries, "revision": hashlib.sha256(payload).hexdigest()}
 
 
@@ -426,12 +426,12 @@ def save_references(kind: Any, project: Any, entries: Any, expected_revision=_UN
     try:
         cleaned = parse_media_list(entries, KIND_LIMITS[kind], preserve_annotations=True)
     except ValueError as exc:
-        raise ValueError("预设内容无法保存：%s" % exc) from None
+        raise ValueError("The preset content cannot be saved: %s" % exc) from None
 
     with _library_lock(kind, name):
         if expected_revision is not _UNCONDITIONAL:
             if read_reference_project(kind, name)["revision"] != expected_revision:
-                raise ReferenceProjectConflict(f"项目「{name}」已在别处更新，未覆盖。请先保留你的改动，再刷新。")
+                raise ReferenceProjectConflict(f"Project '{name}' was updated elsewhere and was not overwritten. Keep your changes first, then refresh.")
         else:
             # The older loaders do not send annotations. Keep them for files they retain.
             def key(entry):
@@ -664,10 +664,10 @@ def list_reference_projects(kind: Any) -> List[Dict[str, Any]]:
 def _checked_name(project: Any) -> str:
     typed = str("" if project is None else project).strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("项目名称里至少要有一个字母或数字（例如「科幻短片 01」）。")
+        raise ValueError("The project name needs at least one letter or digit (e.g. 'Sci-Fi Short 01').")
     name = sanitize_project_name(typed)
     if len(name) > MAX_PROJECT_NAME_LENGTH:
-        raise ValueError("项目名称太长，请控制在 %d 个字符以内。" % MAX_PROJECT_NAME_LENGTH)
+        raise ValueError("The project name is too long; keep it within %d characters." % MAX_PROJECT_NAME_LENGTH)
     return name
 
 
@@ -692,10 +692,10 @@ def create_reference_project(kind: Any, project: Any) -> Dict[str, Any]:
 
 def _parse_single_entry(kind: str, raw: Any) -> Dict[str, Any]:
     if not isinstance(raw, dict):
-        raise ValueError("卡片数据格式无效。")
+        raise ValueError("Invalid card data format.")
     cleaned = parse_media_list([raw], 1, preserve_annotations=True)
     if not cleaned:
-        raise ValueError("卡片数据为空。")
+        raise ValueError("The card data is empty.")
     return cleaned[0]
 
 
@@ -785,7 +785,7 @@ def remove_reference_card(
     with _library_lock(kind, name):
         snap = read_reference_project(kind, name)
         if expected_revision is not _UNCONDITIONAL and snap["revision"] != expected_revision:
-            raise ReferenceProjectConflict(f"项目「{name}」已在别处更新，请刷新后重试。")
+            raise ReferenceProjectConflict(f"Project '{name}' was updated elsewhere; refresh and retry.")
         revision = snap["revision"]
         updated_entries = list(snap[LIST_KEY])
         if revision is not None:
@@ -870,13 +870,13 @@ def delete_reference_project(kind: Any, project: Any, confirm: Any = "") -> Dict
     kind = check_kind(kind)
     name = _checked_name(project)
     if str("" if confirm is None else confirm).strip() != name:
-        raise ValueError("请先确认要删除的项目名称，再按删除。")
+        raise ValueError("Confirm the name of the project to delete before pressing delete.")
     deleted_media_files = 0
     with _library_lock(kind, name):
         base = os.path.realpath(library_dir(kind))
         target = os.path.realpath(os.path.join(base, name))
         if target == base or os.path.dirname(target) != base:
-            raise ValueError("项目名称无效，只能删除参考库内的项目文件夹。")
+            raise ValueError("Invalid project name; only project folders inside the reference library can be deleted.")
         existed = os.path.isdir(target)
         cards = count_references(kind, name) if existed else 0
         if existed:
@@ -922,9 +922,9 @@ def rename_reference_project(kind: Any, project: Any, new_name: Any) -> Dict[str
         old_dir = ref_project_dir(kind, old, create=False)
         new_dir = ref_project_dir(kind, new, create=False)
         if not os.path.isfile(os.path.join(old_dir, PRESET_NAME)):
-            raise FileNotFoundError("%s 参考库项目「%s」不存在。" % (kind, old))
+            raise FileNotFoundError("%s reference library project '%s' does not exist." % (kind, old))
         if os.path.exists(new_dir):
-            raise ValueError("%s 参考库项目「%s」已存在，请换一个名字。" % (kind, new))
+            raise ValueError("%s reference library project '%s' already exists; choose another name." % (kind, new))
 
         old_media = input_project_dir(kind, old, create=False)
         new_media = input_project_dir(kind, new, create=False)
@@ -1058,7 +1058,7 @@ def cleanup_legacy_refs(action: Any, confirm: Any = "") -> Dict[str, Any]:
 
     if act == "open":
         if not os.path.isdir(legacy_dir) or _is_reparse_or_symlink(legacy_dir):
-            raise FileNotFoundError("旧版备份目录不存在。")
+            raise FileNotFoundError("The legacy backup folder does not exist.")
         from .system_file_picker import open_local_folder
         open_local_folder(legacy_real)
         return {"action": "open", "opened": True, "path": legacy_real}
@@ -1069,20 +1069,20 @@ def cleanup_legacy_refs(action: Any, confirm: Any = "") -> Dict[str, Any]:
 
     if act == "delete":
         if str(confirm or "").strip() != "DELETE_LEGACY_REFS":
-            raise ValueError("删除旧备份目录需要确认参数。")
+            raise ValueError("Deleting the legacy backup folder needs a confirmation parameter.")
         # Run a catch-up migration first so late-copied legacy presets get adopted before deletion.
         migrate_input_media()
         status = get_legacy_refs_status()
         if status["unmigrated_references"] > 0:
             raise ReferenceProjectConflict(
-                f"仍有 {status['unmigrated_references']} 条参考素材索引尚未完成迁移，已中止删除旧备份目录。"
+                f"{status['unmigrated_references']} reference index entries have not finished migrating; deleting the legacy backup folder was aborted."
             )
         if not os.path.isdir(legacy_dir):
             return {"action": "delete", "deleted": False, "file_count": 0, "total_bytes": 0}
         if (_is_reparse_or_symlink(legacy_dir)
                 or legacy_real == input_real
                 or os.path.dirname(legacy_real) != input_real):
-            raise ValueError("旧备份目录路径异常，已拒绝删除。")
+            raise ValueError("The legacy backup folder path is abnormal and deletion was refused.")
         shutil.rmtree(legacy_dir)
         _write_migration_state({
             "legacy_deleted_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -1099,4 +1099,4 @@ def cleanup_legacy_refs(action: Any, confirm: Any = "") -> Dict[str, Any]:
             "size_mb": status["size_mb"],
         }
 
-    raise ValueError("不支持的旧备份操作类型。")
+    raise ValueError("Unsupported legacy backup operation type.")

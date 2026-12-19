@@ -190,33 +190,33 @@ class H3LongVideoManager(io.ComfyNode):
             inputs=[
                 io.Image.Input('video'),
                 io.Int.Input('fps', default=24, min=1, max=240,
-                    tooltip='输入素材的真实源帧率。节点会先按真实时长转换为 24fps，再裁切和保存；60fps 不会再被当作 24fps 慢放'),
+                    tooltip='True source frame rate of the input. The node first converts to 24fps by real duration, then splits and saves; 60fps is no longer treated as slowed-down 24fps'),
                 io.Float.Input('segment_duration', default=6.0, min=0.5, max=120.0, step=0.001,
-                    tooltip='每段输出的固定时长（含 Motion Context 重叠帧）；实际帧数会向下取到 17n+5，例如 6.0s@24fps → 141 帧 = 5.875s'),
+                    tooltip='Fixed duration of each output clip (including the Motion Context overlap frames); the actual frame count is rounded down to 17n+5, e.g. 6.0s@24fps → 141 frames = 5.875s'),
                 io.Combo.Input('motion_context_frames', options=['0', '5', '22', '39', '56'], default='22'),
                 io.Int.Input('segment_id', default=1, min=1, max=999),
                 io.Audio.Input('audio', optional=True),
                 io.Float.Input('scale_percent', optional=True, default=100.0, min=10.0, max=100.0, step=1.0),
                 io.Boolean.Input('align_to_h3_grid', optional=True, default=True,
-                    tooltip='关闭后不取 17n+5，每段正好等于所填时长（H3 可能会自行吸附帧数）'),
-                io.String.Input('project_name', optional=True, default=DEFAULT_PROJECT, placeholder='留空 → 默认库：H3_LVM'),
+                    tooltip='When off, 17n+5 is not applied and each clip is exactly the entered duration (H3 may snap the frame count itself)'),
+                io.String.Input('project_name', optional=True, default=DEFAULT_PROJECT, placeholder='Empty → default library: H3_LVM'),
                 io.Boolean.Input('save_enabled', optional=True, default=True),
                 io.Boolean.Input('save_preview_mp4', optional=True, default=False),
                 # Kept only so old workflows still line up by position; the value
                 # is ignored. The tail is decided automatically now.
                 io.Combo.Input('final_align', options=['down', 'up'], optional=True, default='down',
-                    tooltip='已废弃：末段现在自动处理（剩余帧会让最后一段变短，不重复、不补黑帧）'),
-                io.Boolean.Input('person_crop', optional=True, default=False, tooltip='开启后检测人物并裁掉边缘，让人物占画面更大'),
-                io.Int.Input('person_crop_expand_percent', optional=True, default=0, min=0, max=100, step=1, tooltip='人物框外扩百分比，0 为紧贴检测框（仍保持原画面比例）'),
+                    tooltip='Deprecated: the last clip is now handled automatically (leftover frames make the last clip shorter; no repeats, no black padding)'),
+                io.Boolean.Input('person_crop', optional=True, default=False, tooltip='When on, detects the person and crops the edges so the person fills more of the frame'),
+                io.Int.Input('person_crop_expand_percent', optional=True, default=0, min=0, max=100, step=1, tooltip='Expansion of the person box in percent; 0 hugs the detection box (the original aspect ratio is still kept)'),
                 io.Combo.Input('save_dtype', options=['int8', 'fp16'], optional=True, default='int8',
-                    tooltip='素材存盘精度：int8 体积只有 fp16 的一半（源视频本身是 8-bit，读回后画质一致）；fp16 是旧格式，需要保留原始浮点张量时再选'),
+                    tooltip='Storage precision: int8 is half the size of fp16 (the source video is 8-bit, so quality is identical when read back); fp16 is the legacy format, choose it only to keep the original float tensors'),
                 # Appended last on purpose (same rule as the Picker's tail fields):
                 # configure() restores widget values by position, so a workflow
                 # saved before this field existed keeps every older value.
                 io.Combo.Input('playback_speed', options=list(PLAYBACK_SPEED_OPTIONS), default='1.0x',
-                    tooltip='参考视频慢放倍率：在切分之前把整条视频放慢（帧复制，不插帧），之后所有分段、22 帧 Motion Context 都在慢放后的时间轴上计算。1.0x = 原有行为。合并时请在 Long Builder 里选择相同倍率恢复原速'),
+                    tooltip='Slow-motion factor for the reference video: the whole video is slowed before splitting (frames duplicated, not interpolated), and all clips and the 22-frame Motion Context are then computed on the slowed timeline. 1.0x = original behavior. When merging, pick the same factor in Long Builder to restore the original speed'),
                 io.Float.Input('playback_speed_custom', optional=True, default=1.0, min=0.1, max=1.0, step=0.1,
-                    tooltip='只在播放速度选 custom 时生效：0~1.0 之间的一位小数（如 0.6），表示慢放到原速的 60%'),
+                    tooltip='Only applies when playback speed is custom: a one-decimal value between 0 and 1.0 (e.g. 0.6), meaning slowed to 60% of the original speed'),
             ],
             outputs=[
                 io.Image.Output(display_name='IMAGE'),
@@ -250,9 +250,9 @@ class H3LongVideoManager(io.ComfyNode):
             # wrong slot; the web extension fixes that on load, but a raw API
             # queue of an old workflow would still send it through. Fall back to
             # the default rather than crash.
-            print(f"[H3 LVM] WARNING: person_crop_expand_percent 收到无法解析的值 "
-                  f"{person_crop_expand_percent!r}，已按 0 处理（旧工作流按位置恢复控件可能错位，"
-                  "在前端重新加载并保存一次工作流即可修正）。")
+            print(f"[H3 LVM] WARNING: person_crop_expand_percent received an unparseable value "
+                  f"{person_crop_expand_percent!r}; using 0 (restoring widgets by position in an old workflow can misalign them; "
+                  "reload and save the workflow once in the frontend to fix it).")
             expand_percent = 0
         work_video = resample_video(video, fps, TARGET_FPS)
         if person_crop:
@@ -429,12 +429,12 @@ class H3LongVideoManager(io.ComfyNode):
                     saved_ids.append(seg_id_1based)
                 except Exception as e:
                     raise RuntimeError(
-                        f"H3 LVM: 保存项目 '{project}' 的片段 #{seg_id_1based} 失败。"
-                        "请检查磁盘空间、写入权限或文件占用；本次保存未完成。"
+                        f"H3 LVM: project '{project}': failed to save clip #{seg_id_1based}. "
+                        "Check disk space, write permission and file locks; this save did not complete."
                     ) from e
 
             print(f"[H3 LVM] save complete: {total_segments} segments → '{project}' "
-                  f"(素材精度 {normalize_save_dtype(save_dtype)})")
+                  f"(storage precision {normalize_save_dtype(save_dtype)})")
             # Project-level playback metadata: the Long Builder reads this to
             # restore the original speed after joining, so the factor never has
             # to be retyped (and mis-typed) at merge time. Written on every save
@@ -474,7 +474,7 @@ class H3LongVideoManager(io.ComfyNode):
                     "segments": saved_ids,
                 })
         elif save_enabled and not STORE_AVAILABLE:
-            raise RuntimeError("H3 LVM: 素材存储模块不可用，无法保存片段。")
+            raise RuntimeError("H3 LVM: the clip storage module is unavailable, so clips cannot be saved.")
         else:
             print("[H3 LVM] save disabled (pure live mode)")
 
@@ -555,25 +555,25 @@ class H3SegmentPicker(io.ComfyNode):
             display_name='H3 Segment Picker',
             category='H3/Video',
             inputs=[
-                io.String.Input('project_name', default=DEFAULT_PROJECT, placeholder='库名（默认 H3_LVM）'),
+                io.String.Input('project_name', default=DEFAULT_PROJECT, placeholder='Library name (default H3_LVM)'),
                 io.Int.Input('segment_id', default=1, min=1, max=999),
                 # Appended last on purpose: ComfyUI restores widget values by position, so
                 # a workflow saved before this field existed keeps its two old values and
                 # keeps reading the cut bin.
                 io.Combo.Input('source_mode', options=[MODE_SEGMENTS, MODE_UPLOADS], default=MODE_SEGMENTS,
-                    tooltip='裁切片段 = 本插件 Manager / Smart Split 保存的切片；投放视频 = 在节点面板里拖入或载入的完整视频。两个素材库完全独立，同名项目互不影响。'),
+                    tooltip='Cut clips = slices saved by the Manager / Smart Split of this plugin; uploaded videos = whole videos dropped or loaded in the node panel. The two libraries are fully independent; projects with the same name do not affect each other.'),
                 # Appended last again for the same reason: a workflow saved before this field
                 # existed keeps its three values and decodes at the original size.
                 io.Combo.Input('output_size', options=list(RESIZE_OPTIONS), default=DEFAULT_RESIZE,
-                    tooltip='只作用于投放视频：执行时把画面等比缩小到该最长边，磁盘上的原文件不变。'
-                            '4K/2K 素材建议选 1920 或 1280，交给 MiniMax 的压力会小很多。'
-                            '选「' + RESIZE_CUSTOM + '」时用下面的「自定义最长边」填像素数。裁切片段模式不受影响。'),
+                    tooltip='Only affects uploaded videos: at run time the picture is scaled down proportionally to this longest side; the file on disk is unchanged. '
+                            '1920 or 1280 is recommended for 4K/2K material, which greatly reduces the load on MiniMax. '
+                            'With "' + RESIZE_CUSTOM + '" selected, enter the pixel count in "Custom longest side" below. Cut-clip mode is unaffected.'),
                 # Only used when 输出分辨率 is set to 自定义（自己填最长边）. Kept visible with a
                 # label that says so rather than hidden: a control that appears and disappears
                 # looks broken, and the node body would jump in height.
                 io.Int.Input('custom_max_side', default=CUSTOM_MAX_SIDE_DEFAULT,
                     min=MIN_MAX_SIDE, max=MAX_MAX_SIDE, step=2,
-                    tooltip='只在「输出分辨率」选择自定义时生效：解码时把画面等比缩小到这个最长边（像素）。等比缩放、对齐偶数、不会放大，磁盘上的原文件不变。'),
+                    tooltip='Only applies when "Output resolution" is set to custom: the picture is scaled down proportionally to this longest side (pixels) while decoding. Proportional, aligned to even numbers, never upscaled; the file on disk is unchanged.'),
             ],
             outputs=[
                 io.Image.Output(display_name='IMAGE'),
@@ -598,7 +598,7 @@ class H3SegmentPicker(io.ComfyNode):
                                        custom_max_side)
         if mode != MODE_SEGMENTS:
             raise ValueError(
-                "未知的素材库模式：%r。只能是 %s（裁切片段）或 %s（投放视频）。"
+                "Unknown library mode: %r. It must be %s (cut clips) or %s (uploaded videos)."
                 % (source_mode, MODE_SEGMENTS, MODE_UPLOADS)
             )
         return cls._execute_segment(project_name, segment_id)
@@ -718,26 +718,26 @@ class H3SmartSplit(io.ComfyNode):
             inputs=[
                 io.Image.Input('video'),
                 io.Int.Input('fps', default=24, min=1, max=240,
-                    tooltip='输入素材的真实源帧率。节点会先按真实时长转换为 24fps，再检测镜头、裁切和保存；60fps 不会再被当作 24fps 慢放'),
+                    tooltip='True source frame rate of the input. The node first converts to 24fps by real duration, then detects shots, splits and saves; 60fps is no longer treated as slowed-down 24fps'),
                 io.Combo.Input('detection_sensitivity', options=['low', 'medium', 'high'], default='medium',
-                    tooltip='镜头切点检测灵敏度：漏切选 high，误切过多选 low。只影响检测，不改变“不丢帧/不重复/不补帧”的切分结果'),
+                    tooltip='Shot cut detection sensitivity: choose high if cuts are missed, low if there are too many false cuts. Only affects detection, not the "no dropped / repeated / padded frames" split result'),
                 io.Combo.Input('motion_context_frames', options=['0', '5', '22', '39', '56'], default='0',
-                    tooltip='Motion Context 只增加当前镜头提取时的前置上下文，不改变镜头切点，也不进行 H3 17n+5 对齐'),
+                    tooltip='Motion Context only adds leading context when the current shot is extracted; it does not change shot cuts or apply the H3 17n+5 alignment'),
                 io.Int.Input('segment_id', default=1, min=1, max=999),
                 io.Audio.Input('audio', optional=True),
                 io.Float.Input('scale_percent', optional=True, default=100.0, min=10.0, max=100.0, step=1.0),
-                io.String.Input('project_name', optional=True, default=DEFAULT_PROJECT, placeholder='留空 → 默认库：H3_LVM'),
+                io.String.Input('project_name', optional=True, default=DEFAULT_PROJECT, placeholder='Empty → default library: H3_LVM'),
                 io.Boolean.Input('save_enabled', optional=True, default=True),
                 io.Boolean.Input('save_preview_mp4', optional=True, default=False),
                 io.Combo.Input('save_dtype', options=['int8', 'fp16'], optional=True, default='int8',
-                    tooltip='素材存盘精度：int8 体积只有 fp16 的一半（源视频本身是 8-bit，读回后画质一致）；fp16 是旧格式，需要保留原始浮点张量时再选'),
+                    tooltip='Storage precision: int8 is half the size of fp16 (the source video is 8-bit, so quality is identical when read back); fp16 is the legacy format, choose it only to keep the original float tensors'),
                 # Appended last on purpose (same rule as the Manager's tail fields):
                 # configure() restores widget values by position, so a workflow
                 # saved before this pair keeps every older value.
                 io.Combo.Input('playback_speed', options=list(PLAYBACK_SPEED_OPTIONS), default='1.0x',
-                    tooltip='参考视频慢放倍率：在镜头检测与切分之前把整条视频放慢（帧复制，不插帧），之后所有镜头切点、Motion Context 与保存片段都在慢放后的时间轴上计算。1.0x = 原有行为。合并时请在 Long Builder 里选择相同倍率恢复原速'),
+                    tooltip='Slow-motion factor for the reference video: the whole video is slowed before shot detection and splitting (frames duplicated, not interpolated), and all shot cuts, Motion Context and saved clips are then computed on the slowed timeline. 1.0x = original behavior. When merging, pick the same factor in Long Builder to restore the original speed'),
                 io.Float.Input('playback_speed_custom', optional=True, default=1.0, min=0.1, max=1.0, step=0.1,
-                    tooltip='只在播放速度选 custom 时生效：0~1.0 之间的一位小数（如 0.6），表示慢放到原速的 60%'),
+                    tooltip='Only applies when playback speed is custom: a one-decimal value between 0 and 1.0 (e.g. 0.6), meaning slowed to 60% of the original speed'),
             ],
             outputs=[
                 io.Image.Output(display_name='IMAGE'),
@@ -789,7 +789,7 @@ class H3SmartSplit(io.ComfyNode):
                 print(f"[H3 Smart Split] frame-rate conform: {source_frames} frames @ {fps}fps -> "
                       f"{total_frames} frames @ {TARGET_FPS}fps (same wall-clock duration)")
         if total_frames <= 0:
-            raise ValueError("H3 Smart Split: 输入视频没有帧，无法检测镜头。")
+            raise ValueError("H3 Smart Split: the input video has no frames, so shots cannot be detected.")
 
         # --- 1. Detect on the FULL timeline, never on a pre-sliced one ---
         try:
@@ -855,7 +855,7 @@ class H3SmartSplit(io.ComfyNode):
         # --- Save all segments into the existing Project Segment Store ---
         if save_enabled:
             if not STORE_AVAILABLE:
-                raise RuntimeError("H3 Smart Split: 素材存储模块不可用，无法保存片段。")
+                raise RuntimeError("H3 Smart Split: the clip storage module is unavailable, so clips cannot be saved.")
             project = project_name if project_name and str(project_name).strip() else DEFAULT_PROJECT
             # The store upserts by segment_id; a longer previous cut may have left
             # higher ids behind. They are removed after every new segment saved.
@@ -889,11 +889,11 @@ class H3SmartSplit(io.ComfyNode):
                     saved_ids.append(seg_id_1based)
                 except Exception as e:
                     raise RuntimeError(
-                        f"H3 Smart Split: 保存项目 '{project}' 的片段 #{seg_id_1based} 失败。"
-                        "请检查磁盘空间、写入权限或文件占用；本次保存未完成。"
+                        f"H3 Smart Split: project '{project}': failed to save clip #{seg_id_1based}. "
+                        "Check disk space, write permission and file locks; this save did not complete."
                     ) from e
             print(f"[H3 Smart Split] save complete: {total_segments} segments -> '{project}' "
-                  f"(素材精度 {normalize_save_dtype(save_dtype)})")
+                  f"(storage precision {normalize_save_dtype(save_dtype)})")
             # Same project-level playback block the Manager writes, so the Long
             # Builder can restore the speed without the user retyping it.
             set_project_playback_meta(project, {

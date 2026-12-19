@@ -1,27 +1,27 @@
 // Pure state for the H3 reference hub panel. Mirrors refs_module/core.py.
 export const NODE_ID = "AmiaomiaoH3_ReferenceHub";
 export const LIMITS = { image: 9, audio: 3, video: 3 };
-export const KIND_NAMES = { image: "图片", audio: "音频", video: "视频" };
+export const KIND_NAMES = { image: "Image", audio: "Audio", video: "Video" };
 export const UPLOAD_ROOT = "amiaomiao-h3-refs";
-export const CARD_DENSITIES = [["xlarge", "expand", "特大卡片"], ["large", "stop", "大卡片"], ["medium", "th-large", "中卡片"]];
+export const CARD_DENSITIES = [["xlarge", "expand", "Extra-large cards"], ["large", "stop", "Large cards"], ["medium", "th-large", "Medium cards"]];
 
 export function normalizeCardDensity(value) {
     return CARD_DENSITIES.some(([density]) => density === value) ? value : "large";
 }
 
 export const PURPOSES = {
-    image: [["", "未设置"], ["subject.character", "角色"], ["subject.object", "物体"],
-        ["subject.scene", "场景"], ["subject.costume", "服装"], ["frame.first", "首帧"],
-        ["frame.key", "关键帧"], ["frame.last", "尾帧"], ["layout", "构图 / 分镜"], ["style", "画风参考"]],
-    video: [["", "未设置"], ["edit_source", "剪辑源"], ["continuation", "续写源"],
-        ["motion", "动作 / 运镜参考"], ["subject.character", "角色"], ["style", "画风参考"]],
-    audio: [["", "未设置"], ["voice", "角色音色"], ["speech_reuse", "角色原声"],
-        ["reuse", "直接复用"], ["ambience", "环境声参考"], ["music", "配乐参考"]],
+    image: [["", "Not set"], ["subject.character", "Character"], ["subject.object", "Object"],
+        ["subject.scene", "Scene"], ["subject.costume", "Costume"], ["frame.first", "First frame"],
+        ["frame.key", "Keyframe"], ["frame.last", "Last frame"], ["layout", "Layout / Storyboard"], ["style", "Style reference"]],
+    video: [["", "Not set"], ["edit_source", "Edit source"], ["continuation", "Continuation source"],
+        ["motion", "Motion / Camera reference"], ["subject.character", "Character"], ["style", "Style reference"]],
+    audio: [["", "Not set"], ["voice", "Character voice"], ["speech_reuse", "Character speech"],
+        ["reuse", "Reuse as-is"], ["ambience", "Ambience reference"], ["music", "Music reference"]],
 };
 // 0 = auto: decode to the canvas H3 resizes reference videos to (long side 1344 for 16:9).
 // 8192 never shrinks anything in practice, so it stands for the original size.
-export const VIDEO_SIZES = [[0, "自动（H3 尺寸）"], [8192, "原始尺寸"], [1920, "最长边 1920"],
-    [1280, "最长边 1280"], [960, "最长边 960"], [640, "最长边 640"], ["custom", "自定义"]];
+export const VIDEO_SIZES = [[0, "Auto (H3 size)"], [8192, "Original size"], [1920, "Long side 1920"],
+    [1280, "Long side 1280"], [960, "Long side 960"], [640, "Long side 640"], ["custom", "Custom"]];
 
 export function customVideoSide(value) {
     const side = Math.round((Number(value) || 1024) / 32) * 32;
@@ -377,7 +377,7 @@ export function trimWindow(total, start = 0, duration = 0) {
     return { start: first, end: Math.max(first, last) };
 }
 
-// ---------- H3 生成设置: mirrors refs_module/core.py ----------
+// ---------- H3 Generation Settings: mirrors refs_module/core.py ----------
 export const SETTINGS_NODE_ID = "AmiaomiaoH3_GenerationSettings";
 export const SINGLE_SETTINGS_NODE_ID = "AmiaomiaoH3_GenerationSettingsSingle";
 export const isGenerationSettingsNode = type => type === SETTINGS_NODE_ID || type === SINGLE_SETTINGS_NODE_ID;
@@ -414,7 +414,7 @@ export function secondsToLength(seconds) {
     return align17n5(roundHalfEven(Number(seconds) * 24));
 }
 
-// ---------- H3 提示词: plain text with @ references to the hub's active cards ----------
+// ---------- H3 Prompt: plain text with @ references to the hub's active cards ----------
 export const PROMPT_NODE_ID = "AmiaomiaoH3_Prompt";
 const LABEL_PATTERN = /<(Picture|Video|Audio) (\d+)>/g;
 
@@ -480,8 +480,8 @@ export function danglingLabels(text, items) {
 
 
 // ---------- dialogue: H3 writes spoken lines as <d>[Language] ...</d> ----------
-export const DIALOGUE_LANGUAGES = [["auto", "自动"], ["Chinese", "中文"], ["English", "英文"],
-    ["Japanese", "日文"], ["Korean", "韩文"]];
+export const DIALOGUE_LANGUAGES = [["auto", "Auto"], ["Chinese", "Chinese"], ["English", "English"],
+    ["Japanese", "Japanese"], ["Korean", "Korean"]];
 const DIALOGUE_BLOCK = /^<d>(?:\[[^\]\n]*\]\s*)?([\s\S]*)<\/d>$/;
 
 export function detectLanguage(text) {
@@ -535,8 +535,8 @@ export function dialogueIssues(text) {
 }
 
 // ---------- format skeletons (section titles only) ----------
-// 首尾帧 = FL2VA, which shares the basic guide's three fields with T2VA / I2VA;
-// 多参考 = the Full-Reference guide's six fields, in its fixed order.
+// First/last frame = FL2VA, which shares the basic guide's three fields with T2VA / I2VA;
+// Multi-reference = the Full-Reference guide's six fields, in its fixed order.
 export const PROMPT_TEMPLATES = {
     keyframes: ["integrated_multimodal_description", "overall_soundscape", "non_diegetic_music"],
     reference: ["subject_definitions", "summary", "retention_analysis", "detailed_description",

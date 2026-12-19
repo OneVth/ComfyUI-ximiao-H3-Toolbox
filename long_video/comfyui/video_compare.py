@@ -65,7 +65,7 @@ def _find_video(value, label):
             if os.path.isfile(path):
                 return path
     raise ValueError(
-        f"找不到{label}视频。请连接已生成视频的 Filenames 输出，或使用面板选择本地视频。"
+        f"Cannot find the {label} video. Connect the Filenames output of a generated video, or pick a local video in the panel."
     )
 
 
@@ -75,7 +75,7 @@ def _images_to_video(images, fps, label):
     if getattr(images, "ndim", None) == 3:
         images = images.unsqueeze(0)
     if getattr(images, "ndim", None) != 4 or images.shape[0] < 1:
-        raise ValueError(f"{label}图像输入必须是非空的 IMAGE 批次。")
+        raise ValueError(f"The {label} image input must be a non-empty IMAGE batch.")
     output_dir = folder_paths.get_temp_directory()
     os.makedirs(output_dir, exist_ok=True)
     path = os.path.join(
@@ -87,7 +87,7 @@ def _images_to_video(images, fps, label):
         except OSError:
             pass
         raise RuntimeError(
-            f"无法把{label}IMAGE 批次编码为 MP4。请确认 FFmpeg 在 PATH 中，且输入帧形状正确。"
+            f"Could not encode the {label} IMAGE batch to MP4. Make sure FFmpeg is on PATH and the input frames have the right shape."
         )
     return path
 
@@ -206,16 +206,16 @@ def _inside_directory(path, directory):
 def _readable_media(raw_path):
     path = os.path.realpath(os.path.normpath(os.path.abspath(str(raw_path or "").strip())))
     if os.path.splitext(path)[1].lower() not in VIDEO_EXTENSIONS:
-        raise ValueError("不支持的视频格式。")
+        raise ValueError("Unsupported video format.")
     allowed_roots = (
         os.path.realpath(os.path.normpath(os.path.abspath(folder_paths.get_input_directory()))),
         os.path.realpath(os.path.normpath(os.path.abspath(folder_paths.get_output_directory()))),
         os.path.realpath(os.path.normpath(os.path.abspath(folder_paths.get_temp_directory()))),
     )
     if not any(_inside_directory(path, root) for root in allowed_roots):
-        raise PermissionError("只允许预览 ComfyUI 的 input、output 和 temp 目录内的视频。")
+        raise PermissionError("Only videos inside ComfyUI's input, output and temp folders can be previewed.")
     if not os.path.isfile(path):
-        raise FileNotFoundError("视频文件不存在。")
+        raise FileNotFoundError("The video file does not exist.")
     return path
 
 
@@ -237,17 +237,17 @@ async def _write_part_limited(part, path, maximum, label):
                 break
             total += len(chunk)
             if total > maximum:
-                raise ValueError(f"{label}超过 {maximum // (1024 ** 2)} MiB 限制。")
+                raise ValueError(f"{label} exceeds the {maximum // (1024 ** 2)} MiB limit.")
             stream.write(chunk)
     if total < 1:
-        raise ValueError(f"{label}是空文件。")
+        raise ValueError(f"{label} is an empty file.")
     return total
 
 
 def _convert_recording(source, destination):
     executable = _ffmpeg_executable()
     if not executable:
-        raise RuntimeError("保存 MP4 需要 FFmpeg。")
+        raise RuntimeError("Saving MP4 requires FFmpeg.")
     command = [
         executable, "-y", "-loglevel", "error", "-i", source,
         "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
@@ -259,10 +259,10 @@ def _convert_recording(source, destination):
             timeout=RECORDING_TRANSCODE_TIMEOUT,
         )
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("录制视频转码超过 15 分钟，已停止。") from exc
+        raise RuntimeError("Transcoding the recording took longer than 15 minutes and was stopped.") from exc
     if (completed.returncode != 0 or not os.path.isfile(destination)
             or os.path.getsize(destination) < 1):
-        raise RuntimeError(f"录制视频转码失败：{completed.stderr[-800:]}")
+        raise RuntimeError(f"Transcoding the recording failed: {completed.stderr[-800:]}")
 
 
 def register_video_compare_routes():
@@ -302,16 +302,16 @@ def register_video_compare_routes():
                 original_name = os.path.basename(str(part.filename)).replace(" ", "_")
                 extension = os.path.splitext(original_name)[1].lower()
                 if extension not in VIDEO_EXTENSIONS:
-                    raise ValueError("请选择 MP4、MOV、WebM、MKV、AVI 或 M4V 视频。")
+                    raise ValueError("Please choose an MP4, MOV, WebM, MKV, AVI or M4V video.")
                 os.makedirs(folder_paths.get_input_directory(), exist_ok=True)
                 saved_path = os.path.join(
                     folder_paths.get_input_directory(),
                     f"h3_compare_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}_{original_name}",
                 )
-                await _write_part_limited(part, saved_path, MAX_UPLOAD_BYTES, "视频")
+                await _write_part_limited(part, saved_path, MAX_UPLOAD_BYTES, "The video")
                 break
             if not saved_path:
-                raise ValueError("没有收到视频文件。")
+                raise ValueError("No video file was received.")
             return web.json_response({
                 "ok": True,
                 "path": saved_path,
@@ -338,10 +338,10 @@ def register_video_compare_routes():
                     f"h3_compare_recording_{uuid.uuid4().hex}.webm",
                 )
                 os.makedirs(folder_paths.get_temp_directory(), exist_ok=True)
-                await _write_part_limited(part, upload_path, MAX_RECORDING_BYTES, "录制文件")
+                await _write_part_limited(part, upload_path, MAX_RECORDING_BYTES, "The recording")
                 break
             if not upload_path:
-                raise ValueError("没有收到录制文件。")
+                raise ValueError("No recording file was received.")
             os.makedirs(folder_paths.get_output_directory(), exist_ok=True)
             output_path = os.path.join(
                 folder_paths.get_output_directory(),
@@ -369,38 +369,38 @@ class H3VideoCompareSlider(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id=NODE_ID,
-            display_name="H3 视频对比滑块",
+            display_name="H3 Video Compare Slider",
             category="H3/Video",
             description=(
-                "并排同步播放两个视频，用可拖动的分割线比较处理前后效果。"
-                "支持 IMAGE 批次、Video Helper Suite 的 Filenames，以及面板直接选择视频；"
-                "也可以全屏缩放和录制对比画面。此节点由 H3LVM 独立实现，不依赖 VRGDG。"
+                "Plays two videos side by side in sync, with a draggable divider to compare before and after. "
+                "Supports IMAGE batches, Filenames from Video Helper Suite, and picking videos directly in the panel; "
+                "it can also zoom fullscreen and record the comparison. This node is implemented independently by H3LVM and does not depend on VRGDG."
             ),
             search_aliases=["video compare", "before after", "对比", "滑块", "VRGDG Video Compare Slider"],
             is_output_node=True,
             inputs=[
-                io.Float.Input("slider_position", display_name="初始分割位置", default=0.5,
+                io.Float.Input("slider_position", display_name="Initial split position", default=0.5,
                                min=0.0, max=1.0, step=0.01),
-                io.String.Input("before_label", display_name="左侧标签", default="原视频"),
-                io.String.Input("after_label", display_name="右侧标签", default="处理后"),
-                io.Boolean.Input("show_labels", display_name="显示标签", default=True),
-                io.Boolean.Input("loop", display_name="循环播放", default=True),
-                io.Boolean.Input("muted", display_name="静音", default=True,
-                                 tooltip="关闭静音后播放当前所选音源的声音。"),
-                io.Float.Input("record_duration", display_name="录制时长（秒）", default=5.0,
+                io.String.Input("before_label", display_name="Left label", default="原视频"),
+                io.String.Input("after_label", display_name="Right label", default="处理后"),
+                io.Boolean.Input("show_labels", display_name="Show labels", default=True),
+                io.Boolean.Input("loop", display_name="Loop", default=True),
+                io.Boolean.Input("muted", display_name="Mute", default=True,
+                                 tooltip="When unmuted, plays the audio of the selected audio source."),
+                io.Float.Input("record_duration", display_name="Record duration (s)", default=5.0,
                                min=0.5, max=300.0, step=0.5),
-                io.Float.Input("fps", display_name="IMAGE 帧率", default=24.0,
+                io.Float.Input("fps", display_name="IMAGE frame rate", default=24.0,
                                min=1.0, max=240.0, step=0.1,
-                               tooltip="只用于把 IMAGE 批次转成预览视频；文件输入保留自身帧率。"),
-                io.Image.Input("before_images", display_name="原视频 IMAGE", optional=True),
-                io.Image.Input("after_images", display_name="处理后 IMAGE", optional=True),
-                VHS_FILENAMES.Input("before_video", display_name="原视频 Filenames", optional=True),
-                VHS_FILENAMES.Input("after_video", display_name="处理后 Filenames", optional=True),
+                               tooltip="Only used to turn IMAGE batches into a preview video; file inputs keep their own frame rate."),
+                io.Image.Input("before_images", display_name="Before IMAGE", optional=True),
+                io.Image.Input("after_images", display_name="After IMAGE", optional=True),
+                VHS_FILENAMES.Input("before_video", display_name="Before Filenames", optional=True),
+                VHS_FILENAMES.Input("after_video", display_name="After Filenames", optional=True),
                 io.String.Input("before_selected", default="", optional=True),
                 io.String.Input("after_selected", default="", optional=True),
-                io.Combo.Input("audio_source", display_name="音频来源",
+                io.Combo.Input("audio_source", display_name="Audio source",
                                options=["before", "after"], default="before", optional=True,
-                               tooltip="选择播放原视频或处理后视频的声音。"),
+                               tooltip="Choose whether to play the audio of the before video or the after video."),
             ],
             outputs=[
                 VHS_FILENAMES.Output(display_name="before_video"),
@@ -419,7 +419,7 @@ class H3VideoCompareSlider(io.ComfyNode):
             before_path = (
                 _images_to_video(before_images, fps, "before")
                 if before_images is not None
-                else _find_video(before_selected or before_video, "原")
+                else _find_video(before_selected or before_video, "before")
             )
             after_path = (
                 _images_to_video(after_images, fps, "after")

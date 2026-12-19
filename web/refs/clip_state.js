@@ -1,4 +1,4 @@
-// Pure rules for「H3 片段选择 v2」. Mirrors toolbox/clipstream/clipbin/v2_core.py.
+// Pure rules for "H3 Clip Picker v2". Mirrors toolbox/clipstream/clipbin/v2_core.py.
 export const CLIP_PICKER_ID = "AmiaomiaoH3_MiniMaxClipPickerV2";
 export const CLIP_SAVER_ID = "AmiaomiaoH3_MiniMaxClipSaverV2";
 export const STAGE_PICKER_ID = "AmiaomiaoH3_MiniMaxClipStagePicker";
@@ -53,7 +53,7 @@ export function isLatest(selection) {
     return ["", "latest", "auto", "default", "0"].includes(String(selection ?? "").trim().toLowerCase());
 }
 
-// {一采: seconds, 二采: seconds} for the variants a card really has; old single cards are 一采.
+// {1st pass: seconds, 2nd pass: seconds} for the variants a card really has; old single cards are 1st pass.
 export function variantsOf(clip) {
     const out = {};
     const variants = clip?.variants;
@@ -93,29 +93,29 @@ export function resolveTarget(clips, selection) {
 export function plannedStatus({ project, mode, passes, clips, selection }) {
     mode = normalizeMode(mode);
     passes = normalizePasses(passes);
-    if (mode === MODE_NEW) return { text: `全新段落 · 保存到「${project}」`, tone: "new" };
+    if (mode === MODE_NEW) return { text: `New segment · saving to “${project}”`, tone: "new" };
     const target = resolveTarget(clips, selection);
-    if (target === null && isLatest(selection)) return { text: `「${project}」里还没有片段，本次按全新段落生成`, tone: "new" };
-    if (!target) return { text: "固定的片段无法用于当前阶段，请重新选卡", tone: "error", missing: true };
+    if (target === null && isLatest(selection)) return { text: `“${project}” has no clips yet; this run generates a new segment`, tone: "new" };
+    if (!target) return { text: "The pinned clip cannot be used for this stage; pick another card", tone: "error", missing: true };
     const have = variantsOf(target);
     const shown = passes === FLOW_SINGLE ? { [PASS_ONE]: have[PASS_ONE] } : have;
     const parts = Object.entries(shown).filter(([, s]) => s !== undefined)
-        .map(([name, s]) => (s ? `${name} ${s.toFixed(1)} 秒` : name));
-    let text = `接续 ${shotLabel(target)}${parts.length ? `（${parts.join(" / ")}）` : ""}`;
+        .map(([name, s]) => [name === PASS_ONE ? "1st pass" : "2nd pass", s]).map(([name, s]) => (s ? `${name} ${s.toFixed(1)} s` : name));
+    let text = `Continue ${shotLabel(target)}${parts.length ? ` (${parts.join(" / ")})` : ""}`;
     let tone = "continue";
     if (passes === FLOW_DUAL && have[PASS_TWO] === undefined) {
-        text += " · 这一段没有二采，二采按全新段落生成";
+        text += " · this clip has no 2nd pass; the 2nd pass runs as a new segment";
         tone = "warn";
     }
     return { text, tone, target };
 }
 
-// Lineage label: "接自 Shot 3" from the parent id, looked up among the loaded cards.
+// Lineage label: "From Shot 3" from the parent id, looked up among the loaded cards.
 export function parentLabel(clip, clips) {
     const parent = String(clip?.parent_clip_id ?? "").trim();
     if (!parent || parent.toUpperCase().startsWith("[INITIAL")) return "";
     const found = (clips || []).find(c => c.clip_id === parent);
-    return found ? shotLabel(found) : "已删除的片段";
+    return found ? shotLabel(found) : "Deleted clip";
 }
 
 // The chain the next run continues: the target, its parent, the parent's parent... newest first.

@@ -5,7 +5,7 @@ export function referencePosition(config) {
 }
 export function releaseFromPosition(raw, previous = { threshold: 0.9 }) {
     const value = Number(raw);
-    if (typeof raw === 'boolean' || raw === null || !Number.isFinite(value) || raw === '' || value < 0 || value > 100) throw new Error('无效的图片参考约束');
+    if (typeof raw === 'boolean' || raw === null || !Number.isFinite(value) || raw === '' || value < 0 || value > 100) throw new Error('Invalid image reference constraint');
     return value === 100
         ? { enabled: false, threshold: Number(previous.threshold ?? 0.9) }
         : { enabled: true, threshold: Math.round((1 - value / 100) * 1e6) / 1e6 };
@@ -14,10 +14,10 @@ export function referenceDescription(config) {
     // A relative slider scale, not an actual conditioning weight or sampling percentage.
     const position = referencePosition(config);
     const value = Number(position.toFixed(1));
-    const description = !config?.enabled || Number(config.threshold) === 0 ? '全程保留图片条件'
-        : position >= 65 ? '较晚释放 · 更持久地参考画面'
-        : position >= 30 ? '适度保留图片条件' : '较早释放 · 后期交给模型发挥';
-    return `约束程度 ${value} / 100 · ${description}`;
+    const description = !config?.enabled || Number(config.threshold) === 0 ? 'image condition kept throughout'
+        : position >= 65 ? 'late release · follows the image longer'
+        : position >= 30 ? 'image condition kept moderately' : 'early release · the model takes over later';
+    return `Constraint ${value} / 100 · ${description}`;
 }
 // History contains executable document data only, never selection, zoom or run metadata.
 function content(doc) {
@@ -73,9 +73,9 @@ export function stripLayout(open, room, requested) {
 }
 
 export function summaryStatus({ unreadable, validation, inactive, active }) {
-    if (unreadable) return ["列表读取失败", "error"];
-    if (validation.level === "error") return [`问题 ${validation.problems.length}`, "error"];
-    if (validation.level === "pending") return ["音频读取中", "pending"];
-    if (inactive) return [`未生效 ${inactive}`, "pending"];
-    return active ? ["校验通过", "ok"] : ["暂无生效素材", ""];
+    if (unreadable) return ["List unreadable", "error"];
+    if (validation.level === "error") return [`Issues ${validation.problems.length}`, "error"];
+    if (validation.level === "pending") return ["Reading audio", "pending"];
+    if (inactive) return [`Inactive ${inactive}`, "pending"];
+    return active ? ["Valid", "ok"] : ["No active references", ""];
 }

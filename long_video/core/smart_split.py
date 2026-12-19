@@ -70,9 +70,9 @@ def _require_detector():
         raise ImportError(
             "H3 Smart Split requires PySceneDetect. Please install the "
             f"project's declared dependency: {SCENEDETECT_REQUIREMENT}\n"
-            "H3 Smart Split 需要 PySceneDetect，请在 ComfyUI 所用的 Python 里执行："
+            "H3 Smart Split needs PySceneDetect; run this in the Python that ComfyUI uses: "
             f"{scenedetect_install_hint()}\n"
-            "（H3 Long Video Manager 与 H3 Segment Picker 不依赖它，仍然可用。）"
+            "(H3 Long Video Manager and H3 Segment Picker do not depend on it and still work.)"
         ) from exc
     return AdaptiveDetector, FrameTimecode
 

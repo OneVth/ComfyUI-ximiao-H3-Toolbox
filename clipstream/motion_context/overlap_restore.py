@@ -126,46 +126,46 @@ class MiniMaxH3OverlapRestoreClipStream(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="MiniMaxH3OverlapRestoreClipStream",
-            display_name="H3 Overlap Restore / 原始重叠恢复 (ClipStream)",
+            display_name="H3 Overlap Restore (ClipStream)",
             category="latent/minimax",
             description=(
-                "最终采样后恢复上一段原始视频重叠 token，接在解码和 latent 保存之前。"
-                "可选实验性局部颜色补偿，通过重叠区估计逐通道偏移，"
-                "在接点后的短窗口内衰减施加。检测值和修正量记录到控制台。"
+                "Restores the previous segment's original video overlap tokens after final sampling; place it before decoding and latent saving. "
+                "Optional experimental local color compensation estimates a per-channel offset from the overlap region "
+                "and applies it with a fade over a short window after the join. Detected values and corrections are logged to the console."
             ),
             inputs=[
-                io.Latent.Input("samples", tooltip="当前段最终采样输出，尚未解码或裁切。"),
+                io.Latent.Input("samples", tooltip="Final sampling output of the current segment, not yet decoded or trimmed."),
                 io.Int.Input(
                     "trim_frames", default=0, min=0, max=56, force_input=True,
-                    tooltip="连接本段 Motion Context 的 trim_frames；首段 0 自动透传。",
+                    tooltip="Connect trim_frames from this segment's Motion Context; 0 for the first segment passes through automatically.",
                 ),
-                io.Boolean.Input("enabled", default=True, tooltip="关闭后原样透传，便于对比。"),
+                io.Boolean.Input("enabled", default=True, tooltip="When off, passes through unchanged for easy comparison."),
                 io.Latent.Input(
                     "context_latent", optional=True,
-                    tooltip="上一段同采样阶段、同分辨率的原始 latent。"
-                            "若使用上下文加噪，必须从加噪之前分支接入这里。",
+                    tooltip="Original latent of the previous segment from the same sampling pass and resolution. "
+                            "If context noise is used, branch it off before the noise is added.",
                 ),
                 io.Boolean.Input(
                     "color_compensation", default=False, optional=True,
-                    display_name="局部颜色补偿（实验）",
-                    tooltip="从嫁接前的新旧重叠区估计稳定偏移，仅补偿接点后的短窗口。"
-                            "需用解码画面验证；旧工作流默认关闭。",
+                    display_name="Local color compensation (experimental)",
+                    tooltip="Estimates a stable offset from the old and new overlap regions before grafting and compensates only a short window after the join. "
+                            "Verify with decoded frames; off by default for old workflows.",
                 ),
                 io.Float.Input(
                     "color_strength", default=0.25, min=0, max=1, step=0.05, optional=True,
-                    display_name="补偿强度",
-                    tooltip="逐通道偏移经置信度与幅度限制后乘此强度。0 只恢复重叠。",
+                    display_name="Compensation strength",
+                    tooltip="The per-channel offset, after confidence and magnitude limits, is multiplied by this strength. 0 only restores the overlap.",
                 ),
                 io.Int.Input(
                     "color_fade_frames", default=22, min=0, max=120, optional=True,
-                    display_name="手动衰减帧数",
-                    tooltip="接点后按余弦曲线衰减。仅覆盖窗口内完整 latent 时间步，"
-                            "实际范围向下对齐；0 只恢复重叠。这不是空间分区调色。",
+                    display_name="Manual fade frames",
+                    tooltip="Fades along a cosine curve after the join. Only covers whole latent time steps inside the window, "
+                            "so the actual range is rounded down; 0 only restores the overlap. This is not spatial region grading.",
                 ),
                 io.Boolean.Input(
                     "color_follow_overlap", default=False, optional=True,
-                    display_name="补偿衰减范围", label_on="跟随重叠", label_off="手动",
-                    tooltip="使用对应采样阶段 Motion Context 实际输出的重叠帧数，无需额外接线。",
+                    display_name="Compensation fade range", label_on="Follow overlap", label_off="Manual",
+                    tooltip="Uses the overlap frame count actually output by the Motion Context of the matching sampling pass; no extra wiring needed.",
                 ),
             ],
             outputs=[io.Latent.Output(display_name="latent")],
@@ -184,5 +184,5 @@ class MiniMaxH3OverlapRestoreClipStream(io.ComfyNode):
 NODE_LIST = [MiniMaxH3OverlapRestoreClipStream]
 NODE_CLASS_MAPPINGS = {"MiniMaxH3OverlapRestoreClipStream": MiniMaxH3OverlapRestoreClipStream}
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "MiniMaxH3OverlapRestoreClipStream": "H3 Overlap Restore / 原始重叠恢复 (ClipStream)",
+    "MiniMaxH3OverlapRestoreClipStream": "H3 Overlap Restore (ClipStream)",
 }

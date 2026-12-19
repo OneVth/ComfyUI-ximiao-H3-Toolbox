@@ -30,9 +30,9 @@ def iter_fixed_segment_batches(frames, slice_frames, context_frames):
         raise ValueError("context_frames must be >= 0")
     if slice_frames - context_frames < 5:
         raise ValueError(
-            f"每段 {slice_frames} 帧里 Motion Context 占 {context_frames} 帧，"
-            f"正文只剩 {slice_frames - context_frames} 帧（至少需要 5 帧）。"
-            "请增大每段时长，或减小 Motion Context 帧数。"
+            f"Each clip has {slice_frames} frames and Motion Context takes {context_frames} of them, "
+            f"leaving only {slice_frames - context_frames} frames of content (at least 5 are needed). "
+            "Increase the clip duration, or reduce the Motion Context frames."
         )
     buffer = []
     main_start = 0
@@ -75,7 +75,7 @@ def iter_smart_segment_batches(frames, segments, context_frames):
             current += 1
             buffer = None
     if current != len(segments):
-        raise ValueError("流式解码提前结束，无法覆盖全部镜头；请检查源视频是否损坏。")
+        raise ValueError("Streaming decode ended early and cannot cover all shots; check whether the source video is corrupted.")
 
 
 __all__ = ["iter_fixed_segment_batches", "iter_smart_segment_batches"]

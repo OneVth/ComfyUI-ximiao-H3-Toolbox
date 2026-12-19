@@ -1,4 +1,4 @@
-// H3 提示词: Scheme B Soft Luminous Studio Split.
+// H3 Prompt: Scheme B Soft Luminous Studio Split.
 // Left: syntax-highlighted prompt editor with integrated 1px hairline status footer.
 // Right: visual reference card rail (auto-hides when disconnected; collapses to top strip on narrow nodes).
 // Zero backend/widget changes: reads/writes the existing hidden "text" widget & h3_dialogue_language property.
@@ -6,8 +6,8 @@ import { DIALOGUE_LANGUAGES, KIND_NAMES, PROMPT_TEMPLATES, danglingLabels, detec
     filterItems, filterLanguages, insertTemplate, referenceItems, toggleDialogue, triggerAt } from "./refs_state.js";
 
 const TEMPLATES = [
-    ["keyframes", "添加首尾帧结构", "images", "插入首尾帧格式（三段）：integrated_multimodal_description / overall_soundscape / non_diegetic_music"],
-    ["reference", "添加多参考结构", "clone", "插入多参考格式（六段）：subject_definitions / summary / retention_analysis / detailed_description / overall_soundscape / non_diegetic_music"],
+    ["keyframes", "First/last frame structure", "images", "Insert the first/last-frame format (3 sections): integrated_multimodal_description / overall_soundscape / non_diegetic_music"],
+    ["reference", "Multi-reference structure", "clone", "Insert the multi-reference format (6 sections): subject_definitions / summary / retention_analysis / detailed_description / overall_soundscape / non_diegetic_music"],
 ];
 const FIELD_PATTERN = new RegExp(`^(?:${[...new Set(Object.values(PROMPT_TEMPLATES).flat())].join("|")}):`, "gm");
 const FONT_SIZE_KEY = "amiaomiao-h3.prompt.font-size";
@@ -37,7 +37,7 @@ function storedRailWidth() {
 }
 
 const KIND_ICONS = { image: "image", video: "video", audio: "volume-up" };
-const KIND_SHORT = { image: "图", video: "视", audio: "音" };
+const KIND_SHORT = { image: "I", video: "V", audio: "A" };
 // reference tags and dialogue tags (<d>, </d> and the [Language] right after <d>)
 const TAG_PATTERN = /(<(?:Picture|Video|Audio) \d+>|<d>(?:\[[^\]\n]*\])?|<\/d>)/g;
 const REF_LABEL_PATTERN = /<(?:Picture|Video|Audio) \d+>/g;
@@ -91,17 +91,17 @@ export class PromptPanel {
 
         const header = el("div", "ahp-header");
         const brand = el("div", "ahp-brand");
-        brand.append(el("span", "ahp-title-dot"), el("span", "ahp-title", "H3 提示词"));
+        brand.append(el("span", "ahp-title-dot"), el("span", "ahp-title", "H3 Prompt"));
         this.sourceBadge = el("span", "ahp-conn");
         brand.append(this.sourceBadge);
 
         const barRight = el("div", "ahp-bar-right");
         this.copyButton = el("button", "ahp-icon-act");
         this.copyButton.type = "button";
-        this.copyButton.title = "复制当前提示词";
-        this.copyButton.setAttribute("aria-label", "复制提示词");
+        this.copyButton.title = "Copy the current prompt";
+        this.copyButton.setAttribute("aria-label", "Copy prompt");
         this.copyIcon = icon("copy");
-        this.copyLabel = el("span", "", "复制");
+        this.copyLabel = el("span", "", "Copy");
         this.copyButton.append(this.copyIcon, this.copyLabel);
         this.copyButton.addEventListener("pointerdown", event => event.preventDefault());
         this.copyButton.addEventListener("click", () => this.copyText());
@@ -111,21 +111,21 @@ export class PromptPanel {
 
         this.tools = el("div", "ahp-tools");
         this.tools.setAttribute("role", "toolbar");
-        this.tools.setAttribute("aria-label", "格式与结构");
+        this.tools.setAttribute("aria-label", "Format and structure");
 
         const dialogue = el("div", "ahp-dialogue");
         this.dialogueButton = el("button", "ahp-tool is-dialogue");
         this.dialogueButton.type = "button";
-        this.dialogueButton.title = "添加对白结构：选中台词后点击套上 <d>[语言] …</d>，再点一次取消（Ctrl+D）";
-        this.dialogueButton.setAttribute("aria-label", "添加对白结构");
-        this.dialogueText = el("span", "", "添加对白结构");
+        this.dialogueButton.title = "Add dialogue structure: select a line and click to wrap it in <d>[Language] …</d>; click again to unwrap (Ctrl+D)";
+        this.dialogueButton.setAttribute("aria-label", "Add dialogue structure");
+        this.dialogueText = el("span", "", "Add dialogue");
         this.dialogueButton.append(icon("comment"), this.dialogueText, el("code", "", "<d>"));
         this.dialogueButton.addEventListener("pointerdown", event => event.preventDefault());
         this.dialogueButton.addEventListener("click", () => this.dialogue());
 
         this.languageSelect = el("select", "ahp-lang");
-        this.languageSelect.title = "对白语言，自动 = 按台词文字判断";
-        this.languageSelect.setAttribute("aria-label", "对白语言");
+        this.languageSelect.title = "Dialogue language; Auto = detected from the line text";
+        this.languageSelect.setAttribute("aria-label", "Dialogue language");
         for (const [value, text] of DIALOGUE_LANGUAGES) {
             const option = el("option", "", text);
             option.value = value;
@@ -159,8 +159,8 @@ export class PromptPanel {
         this.backdrop.setAttribute("aria-hidden", "true");
         this.input = el("textarea", "ahp-input");
         this.input.spellcheck = false;
-        this.input.placeholder = "输入或粘贴提示词，按 @ 引用素材，按 # 插入对白…";
-        this.input.setAttribute("aria-label", "提示词");
+        this.input.placeholder = "Type or paste a prompt; press @ to reference material, # to insert dialogue…";
+        this.input.setAttribute("aria-label", "Prompt");
         editor.append(this.backdrop, this.input);
 
         this.foot = el("div", "ahp-foot");
@@ -184,10 +184,10 @@ export class PromptPanel {
         this.rail = el("aside", "ahp-ref-rail");
         const railHead = el("div", "ahp-ref-rail-head");
         this.railCount = el("span", "ahp-rail-count");
-        railHead.append(el("span", "", "已启用素材"), this.railCount);
+        railHead.append(el("span", "", "Enabled references"), this.railCount);
         this.chips = el("div", "ahp-ref-rail-list");
         this.chips.setAttribute("role", "toolbar");
-        this.chips.setAttribute("aria-label", "插入素材编号");
+        this.chips.setAttribute("aria-label", "Insert reference label");
         this.rail.append(railHead, this.chips);
 
         this.splitBody.append(stage, this.splitter, this.rail);
@@ -223,9 +223,9 @@ export class PromptPanel {
         const splitter = el("div", "ahp-splitter");
         splitter.setAttribute("role", "separator");
         splitter.setAttribute("aria-orientation", "vertical");
-        splitter.setAttribute("aria-label", "拖动调整提示词与素材栏宽度");
+        splitter.setAttribute("aria-label", "Drag to resize the prompt and reference columns");
         splitter.tabIndex = 0;
-        splitter.title = "左右拖动调整提示词与素材栏宽度，双击恢复默认";
+        splitter.title = "Drag left or right to resize the prompt and reference columns; double-click to reset";
         splitter.append(el("span", "ahp-splitter-grip"));
 
         splitter.addEventListener("dblclick", event => {
@@ -312,16 +312,16 @@ export class PromptPanel {
             item.append(el("kbd", "ahp-kbd", key), document.createTextNode(desc));
             wrap.append(item);
         };
-        add("@", "引用素材");
-        add("#", "插对白");
-        add("Ctrl+D", "开关对白", true);
+        add("@", "Reference");
+        add("#", "Dialogue");
+        add("Ctrl+D", "Toggle dialogue", true);
         return wrap;
     }
 
     buildFontControls() {
         const group = el("div", "ahp-font-controls");
         group.setAttribute("role", "group");
-        group.setAttribute("aria-label", "正文字号");
+        group.setAttribute("aria-label", "Text size");
         const button = (label, glyph, action) => {
             const control = el("button", "ahp-tool");
             control.type = "button";
@@ -332,10 +332,10 @@ export class PromptPanel {
             control.addEventListener("click", action);
             return control;
         };
-        this.fontSmaller = button("缩小字号", "minus", () => this.setFontSize(this.fontSize - 1, true));
-        this.fontDefault = button("恢复默认字号", null, () => this.setFontSize(DEFAULT_FONT_SIZE, true));
+        this.fontSmaller = button("Smaller text", "minus", () => this.setFontSize(this.fontSize - 1, true));
+        this.fontDefault = button("Reset text size", null, () => this.setFontSize(DEFAULT_FONT_SIZE, true));
         this.fontDefault.classList.add("ahp-font-value");
-        this.fontLarger = button("放大字号", "plus", () => this.setFontSize(this.fontSize + 1, true));
+        this.fontLarger = button("Larger text", "plus", () => this.setFontSize(this.fontSize + 1, true));
         group.append(this.fontSmaller, this.fontDefault, this.fontLarger);
         return group;
     }
@@ -363,11 +363,11 @@ export class PromptPanel {
         clearTimeout(this.copyTimer);
         this.copyButton.classList.toggle("is-copied", ok);
         this.copyIcon.className = `pi pi-${ok ? "check" : "copy"}`;
-        this.copyLabel.textContent = ok ? "已复制" : "复制失败";
+        this.copyLabel.textContent = ok ? "Copied" : "Copy failed";
         this.copyTimer = setTimeout(() => {
             this.copyButton.classList.remove("is-copied");
             this.copyIcon.className = "pi pi-copy";
-            this.copyLabel.textContent = "复制";
+            this.copyLabel.textContent = "Copy";
         }, 1400);
     }
 
@@ -375,7 +375,7 @@ export class PromptPanel {
         this.fontSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, size));
         this.root.style.setProperty("--ahp-font-size", `${this.fontSize}px`);
         this.fontDefault.textContent = String(this.fontSize);
-        this.fontDefault.setAttribute("aria-label", `当前字号 ${this.fontSize}，恢复默认字号`);
+        this.fontDefault.setAttribute("aria-label", `Text size ${this.fontSize}; reset to default`);
         this.fontSmaller.disabled = this.fontSize <= MIN_FONT_SIZE;
         this.fontLarger.disabled = this.fontSize >= MAX_FONT_SIZE;
         if (remember) {
@@ -426,7 +426,7 @@ export class PromptPanel {
         this.onChange(this.input.value);
     }
 
-    // The button shows "取消对白结构" while the selection is a whole <d> block or sits right inside one.
+    // The button shows "Remove dialogue" while the selection is a whole <d> block or sits right inside one.
     updateTools() {
         const { value, selectionStart: s, selectionEnd: e } = this.input;
         const selected = value.slice(s, e);
@@ -434,11 +434,11 @@ export class PromptPanel {
             || (/<d>(?:\[[^\]\n]*\]\s*)?$/.test(value.slice(0, s)) && value.startsWith("</d>", e));
         this.dialogueButton.classList.toggle("is-on", inside);
         this.dialogueButton.setAttribute("aria-pressed", String(inside));
-        this.dialogueText.textContent = inside ? "取消对白结构" : "添加对白结构";
+        this.dialogueText.textContent = inside ? "Remove dialogue" : "Add dialogue";
         const auto = this.languageSelect.querySelector('option[value="auto"]');
         const guess = selected.trim() && !inside ? detectLanguage(selected) : "";
         const name = DIALOGUE_LANGUAGES.find(([v]) => v === guess)?.[1];
-        if (auto) auto.textContent = name ? `自动 · ${name}` : "自动";
+        if (auto) auto.textContent = name ? `Auto · ${name}` : "Auto";
     }
 
     refresh() {
@@ -447,15 +447,15 @@ export class PromptPanel {
         this.items = source ? referenceItems(source.doc) : [];
         this.sourceBadge.replaceChildren();
         this.sourceBadge.classList.toggle("is-off", !source);
-        this.sourceBadge.title = source ? source.title || "H3 参考素材" : "未连接素材包";
-        this.sourceBadge.append(el("span", "ahp-conn-dot"), el("span", "ahp-conn-name", source ? (source.title || "H3 参考素材") : "未连接素材包"));
+        this.sourceBadge.title = source ? source.title || "H3 References" : "No reference pack connected";
+        this.sourceBadge.append(el("span", "ahp-conn-dot"), el("span", "ahp-conn-name", source ? (source.title || "H3 References") : "No reference pack connected"));
         if (source) {
             const counts = ["image", "video", "audio"].map(kind => [kind, this.items.filter(i => i.kind === kind).length]).filter(([, n]) => n > 0);
             if (counts.length) {
                 const pills = el("span", "ahp-conn-pills");
                 for (const [kind, count] of counts) {
                     const pill = el("span", `ahp-mini-count is-${kind}`, `${KIND_SHORT[kind]}${count}`);
-                    pill.title = `启用的${KIND_NAMES[kind]}：${count}`;
+                    pill.title = `${KIND_NAMES[kind]} enabled: ${count}`;
                     pills.append(pill);
                 }
                 this.sourceBadge.append(pills);
@@ -471,7 +471,7 @@ export class PromptPanel {
         this.splitBody.classList.toggle("is-no-rail", !this.connected);
         this.splitter.hidden = !this.connected;
         this.rail.hidden = !this.connected;
-        this.railCount.textContent = `${this.items.length} 项`;
+        this.railCount.textContent = `${this.items.length} items`;
         // refresh() runs on every pointer enter; rebuilding would swallow a click in progress
         const signature = JSON.stringify([this.connected, this.items.map(item => [item.id, item.label, item.name, item.purpose,
             item.withAudio, item.card.filename, item.card.view?.cover_url])]);
@@ -481,7 +481,7 @@ export class PromptPanel {
         this.railCards = [];
         if (!this.connected) return;
         if (!this.items.length) {
-            this.chips.append(el("div", "ahp-rail-empty", "素材包暂无启用素材"));
+            this.chips.append(el("div", "ahp-rail-empty", "The reference pack has no enabled references"));
             return;
         }
         const used = usedLabelsInText(this.input.value);
@@ -489,12 +489,12 @@ export class PromptPanel {
             const card = el("button", `ahp-rail-card is-${item.kind}`);
             card.type = "button";
             card.classList.toggle("is-used", used.has(item.label) || (item.audioLabel && used.has(item.audioLabel)));
-            card.title = `点击插入 ${item.label}${item.purpose ? " · " + item.purpose : ""}${item.withAudio ? "（含原声）" : ""}`;
+            card.title = `Click to insert ${item.label}${item.purpose ? " · " + item.purpose : ""}${item.withAudio ? " (with audio)" : ""}`;
             const info = el("div", "ahp-rail-info");
             const rowTop = el("div", "ahp-rail-top");
             rowTop.append(el("span", "ahp-rail-tag", item.display));
             if (item.purpose) rowTop.append(el("span", "ahp-rail-purpose", item.purpose));
-            else if (item.withAudio) rowTop.append(el("span", "ahp-rail-purpose is-audio", "含音"));
+            else if (item.withAudio) rowTop.append(el("span", "ahp-rail-purpose is-audio", "Audio"));
             info.append(rowTop, el("span", "ahp-rail-name", item.name));
             card.append(this.thumb(item, "ahp-rail-thumb"), info);
             // keep the caret in the textarea
@@ -574,11 +574,11 @@ export class PromptPanel {
         this.warning.replaceChildren();
         const problems = [];
         if (missing.length) {
-            problems.push(`${missing.join("、")} 没有对应的启用素材`);
+            problems.push(`${missing.join(", ")}: no matching enabled reference`);
         }
         const issues = dialogueIssues(text);
-        if (issues.unclosed) problems.push(`${issues.unclosed} 处 <d> 没有闭合`);
-        if (issues.stray) problems.push(`${issues.stray} 处多余的 </d>`);
+        if (issues.unclosed) problems.push(`${issues.unclosed} unclosed <d>`);
+        if (issues.stray) problems.push(`${issues.stray} stray </d>`);
 
         const hasError = problems.length > 0;
         this.editorCard.classList.toggle("has-error", hasError);
@@ -591,8 +591,8 @@ export class PromptPanel {
         const used = usedLabelsInText(text);
         this.syncRailUsedState(used);
         this.usedStat.hidden = used.size === 0;
-        if (used.size) this.usedStat.textContent = `已引 ${used.size}`;
-        this.counter.textContent = text.length ? `${text.length} 字` : "0 字";
+        if (used.size) this.usedStat.textContent = `Used ${used.size}`;
+        this.counter.textContent = text.length ? `${text.length} chars` : "0 chars";
     }
 
     // Section titles at the start of a line ("summary:") get a quiet highlight in the backdrop.
@@ -731,7 +731,7 @@ export class PromptPanel {
 
     // "#": insert <d>[Language] </d> at the caret, caret between the tags.
     openDialogueMenu(languages) {
-        const fresh = this.menuShell("插入对白结构", "dialogue");
+        const fresh = this.menuShell("Insert dialogue structure", "dialogue");
         // start on the toolbar's language (Chinese when it is on auto)
         if (fresh || this.lastQuery !== this.mention.query) {
             const chosen = this.languageSelect.value === "auto" ? "Chinese" : this.languageSelect.value;
@@ -741,9 +741,9 @@ export class PromptPanel {
         this.menuItems = languages.map(lang => ({ dialogue: lang.value }));
         this.active = Math.min(this.active ?? 0, Math.max(0, languages.length - 1));
         const head = el("div", "ahp-menu-head");
-        head.append(icon("comment"), el("span", "", "插入对白结构"), el("code", "", "<d>[…] </d>"));
+        head.append(icon("comment"), el("span", "", "Insert dialogue"), el("code", "", "<d>[…] </d>"));
         this.menu.append(head);
-        if (!languages.length) this.menu.append(el("div", "ahp-menu-empty", "没有这种语言"));
+        if (!languages.length) this.menu.append(el("div", "ahp-menu-empty", "No such language"));
         languages.forEach((lang, index) => {
             const row = el("div", "ahp-option is-dialogue");
             row.setAttribute("role", "option");
@@ -786,15 +786,15 @@ export class PromptPanel {
     }
 
     openMenu(items) {
-        if (this.menuShell("选择素材", "refs")) this.active = 0;
+        if (this.menuShell("Choose reference", "refs")) this.active = 0;
         this.menuItems = items;
         this.active = Math.min(this.active ?? 0, Math.max(0, items.length - 1));
         const head = el("div", "ahp-menu-head is-refs");
-        head.append(icon("at"), el("span", "", "引用参考素材"), el("code", "", "@"));
+        head.append(icon("at"), el("span", "", "Reference material"), el("code", "", "@"));
         this.menu.append(head);
         if (!items.length) {
-            this.menu.append(el("div", "ahp-menu-empty", !this.connected ? "未连接素材包"
-                : this.items.length ? "没有匹配的素材" : "素材包里没有启用的素材"));
+            this.menu.append(el("div", "ahp-menu-empty", !this.connected ? "No reference pack connected"
+                : this.items.length ? "No matching references" : "The reference pack has no enabled references"));
         }
         items.forEach((item, index) => {
             const row = el("div", `ahp-option is-${item.kind}`);

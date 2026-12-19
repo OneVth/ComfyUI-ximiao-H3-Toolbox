@@ -1,4 +1,4 @@
-/* H3 视频对比滑块：外壳与通用控件来自 refs.css（.ahr-*），这里只放舞台和本节点布局。 */
+/* H3 video compare slider: the shell and shared controls come from refs.css (.ahr-*); only the stage and this node layout live here. */
 .amiao-h3-vc-root { min-height: 430px; user-select: none; }
 .amiao-h3-vc-header .ahr-actions .ahr-btn { gap: 6px; }
 .amiao-h3-vc-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 14px; }

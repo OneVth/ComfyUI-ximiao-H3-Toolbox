@@ -20,7 +20,7 @@ def _inside(root, *parts):
     root = Path(root).resolve()
     target = root.joinpath(*map(str, parts)).resolve()
     if target == root or root not in target.parents:
-        raise ValueError("素材路径超出库范围。")
+        raise ValueError("The reference path is outside the library.")
     return target
 
 
@@ -28,10 +28,10 @@ def _json(path):
     if not path.is_file():
         return {}
     if path.stat().st_size > 8_000_000:
-        raise ValueError("素材索引过大。")
+        raise ValueError("The reference index is too large.")
     value = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(value, dict):
-        raise ValueError("素材索引格式错误。")
+        raise ValueError("The reference index is malformed.")
     return value
 
 
@@ -48,28 +48,28 @@ def _identity(parts):
 
 def read_assets(selectors, roots):
     if not isinstance(selectors, list) or len(selectors) > 300:
-        raise ValueError("素材来源数量超出范围。")
+        raise ValueError("The number of reference sources is out of range.")
     output, errors, notices = [], [], []
     for selection in selectors:
         try:
             if not isinstance(selection, dict):
-                raise ValueError("素材来源格式错误。")
+                raise ValueError("The reference source is malformed.")
             node_id = str(selection["node_id"])
             kind = selection["kind"]
             label = str(selection.get("node_title", node_id))
             if kind in ("image", "audio"):
                 entries = selection.get("entries", [])
                 if not isinstance(entries, list) or len(entries) > 100:
-                    raise ValueError("参考素材列表格式错误。")
+                    raise ValueError("The reference list is malformed.")
                 active_slot = 0
                 for raw in entries:
                     entry = {"filename": raw} if isinstance(raw, str) else raw
                     if not isinstance(entry, dict):
-                        raise ValueError("参考卡片格式错误。")
+                        raise ValueError("The reference card is malformed.")
                     root_type = entry.get("type", "input")
                     root = roots.get(root_type)
                     if root is None:
-                        raise ValueError("不支持的素材路径类型。")
+                        raise ValueError("Unsupported reference path type.")
                     filename = entry.get("filename", "")
                     subfolder = entry.get("subfolder", "")
                     path = _inside(root, subfolder, filename)
@@ -93,15 +93,15 @@ def read_assets(selectors, roots):
                     })
                 continue
             if kind != "video":
-                raise ValueError("不支持的素材类型。")
+                raise ValueError("Unsupported reference type.")
             root = roots["output"]
             legacy = bool(selection.get("legacy"))
             project = str(selection.get("project") or "")
             if not project:
-                notices.append({"node_id": node_id, "message": "尚未选择视频素材库。"})
+                notices.append({"node_id": node_id, "message": "No video library selected yet."})
                 continue
             if project in (".", "..") or "/" in project or "\\" in project:
-                raise ValueError("项目名称无效。")
+                raise ValueError("Invalid project name.")
             family = selection["family"]
             if family == "clipstream":
                 if str(selection.get("mode", "")).startswith("Force Initial"):
@@ -127,13 +127,13 @@ def read_assets(selectors, roots):
                     matches = exact or [r for r in records if selected in str(r.get("clip_id", ""))
                                         or selected in str(r.get("shot_tag", ""))]
                     if len(matches) > 1:
-                        raise ValueError("视频选择匹配多个归档，请选择明确 clip_id。")
+                        raise ValueError("The video selection matches several archives; choose an explicit clip_id.")
                     record = matches[0] if matches else None
                 if not record:
                     if not records and selected.lower() in ("latest", "", "0", "auto", "default") and not selection.get("previously_loaded"):
-                        notices.append({"node_id": node_id, "message": "尚未选择视频，当前素材库没有可用卡片。"})
+                        notices.append({"node_id": node_id, "message": "No video selected yet; the current library has no usable cards."})
                         continue
-                    raise ValueError("所选归档视频已不可用，请重新选择视频卡片。")
+                    raise ValueError("The selected archived video is no longer available; choose a video card again.")
                 directory = _inside(project_path, record["clip_id"])
                 video_name = record.get("video_file") or "video.mp4"
                 if want_dual:
@@ -152,7 +152,7 @@ def read_assets(selectors, roots):
             else:
                 selected_id = selection.get("segment_id")
                 if selected_id in (None, "", 0):
-                    notices.append({"node_id": node_id, "message": "尚未选择视频卡片。"})
+                    notices.append({"node_id": node_id, "message": "No video card selected yet."})
                     continue
                 uploads = selection.get("source_mode") == "uploads"
                 folder = ("h3-lvm-video-uploads" if legacy else "amiaomiao-h3-video-uploads") if uploads else (
@@ -164,9 +164,9 @@ def read_assets(selectors, roots):
                                if isinstance(r, dict) and r.get("segment_id") == selected_id), None)
                 if not record:
                     if not records and not selection.get("previously_loaded"):
-                        notices.append({"node_id": node_id, "message": "尚未选择视频，当前素材库没有可用卡片。"})
+                        notices.append({"node_id": node_id, "message": "No video selected yet; the current library has no usable cards."})
                         continue
-                    raise ValueError(f"所选视频卡片（编号 {selected_id}）已不可用，请重新选择。")
+                    raise ValueError(f"The selected video card (number {selected_id}) is no longer available; choose again.")
                 directory = _inside(project_path, "files" if uploads else record.get("dir", record.get("tag", "")))
                 filename = record.get("storage_name" if uploads else "mp4")
                 video = _inside(directory, filename) if filename else None
@@ -191,7 +191,7 @@ def read_assets(selectors, roots):
         if asset["id"] in seen:
             seen[asset["id"]]["slot"] = None
             seen[asset["id"]]["ambiguous"] = True
-            errors.append({"node_id": asset["node_id"], "message": "同一来源包含重复路径，请手动确认正式编号。"})
+            errors.append({"node_id": asset["node_id"], "message": "The same source contains duplicate paths; confirm the official number manually."})
         else:
             seen[asset["id"]] = asset
     return {"assets": list(seen.values()), "errors": errors, "notices": notices}

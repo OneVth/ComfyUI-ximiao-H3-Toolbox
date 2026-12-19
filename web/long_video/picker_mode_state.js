@@ -17,20 +17,20 @@ export const MODE_ORDER = [MODE_SEGMENTS, MODE_UPLOADS];
 // the backend node compares against.
 export const MODE_LABELS = {
     [MODE_SEGMENTS]: {
-        button: "🎬 裁切片段",
-        title: "读取 H3 Long Video Manager / H3 Smart Split 保存的裁切片段",
-        hint: "读取本插件裁切并保存的片段；先在 Manager 或 Smart Split 里保存，这里就会出现卡片。",
-        footer: "👉 点卡片＝选片段 · ▶＝预览 · 🗑＝永久删除",
-        emptyTitle: "还没有已保存片段",
-        emptyHint: "先在「H3 Long Video Manager」节点裁切并保存，或用上方菜单新建项目",
+        button: "🎬 Cut clips",
+        title: "Load cut clips saved by H3 Long Video Manager / H3 Smart Split",
+        hint: "Loads clips cut and saved by this plugin; save them in Manager or Smart Split first and their cards appear here.",
+        footer: "👉 Click card = pick clip · ▶ = preview · 🗑 = delete permanently",
+        emptyTitle: "No saved clips yet",
+        emptyHint: "Cut and save in the 'H3 Long Video Manager' node first, or create a project from the menu above",
     },
     [MODE_UPLOADS]: {
-        button: "📥 投放视频",
-        title: "读取你自己导入的完整视频（原文件保存，不裁切、不转码）",
-        hint: "把视频文件拖进卡片区，或点「＋ 载入视频」；导入不需要运行工作流。",
-        footer: "👉 拖入或「＋ 载入视频」＝导入 · 点卡片＝选视频 · ▶＝预览 · 🗑＝删除该视频",
-        emptyTitle: "将视频拖入此区域，或点击＋载入视频",
-        emptyHint: "原文件按原样保存，运行时按 24fps 采样输出 IMAGE/AUDIO；不裁切、不补黑帧。",
+        button: "📥 Imported videos",
+        title: "Load full videos you imported yourself (original file kept, no cutting or transcoding)",
+        hint: "Drag video files into the card area, or click '＋ Load video'; importing does not require running the workflow.",
+        footer: "👉 Drag in or '＋ Load video' = import · Click card = pick video · ▶ = preview · 🗑 = delete this video",
+        emptyTitle: "Drag videos here, or click ＋ Load video",
+        emptyHint: "The original file is kept as is and sampled at 24fps to IMAGE/AUDIO at run time; no cutting, no black-frame padding.",
     },
 };
 
@@ -105,15 +105,15 @@ export function seedState(state, mode, entry) {
 
 export function formatDuration(seconds) {
     // null/"" mean "the index has no duration", which is not the same as 0 seconds.
-    if (seconds === null || seconds === "" || seconds === undefined) return "时长未知";
+    if (seconds === null || seconds === "" || seconds === undefined) return "Duration unknown";
     const value = Number(seconds);
-    if (!Number.isFinite(value) || value < 0) return "时长未知";
-    return `${value.toFixed(1)} 秒`;
+    if (!Number.isFinite(value) || value < 0) return "Duration unknown";
+    return `${value.toFixed(1)} s`;
 }
 
 export function formatFps(value) {
     const fps = Number(value);
-    if (!Number.isFinite(fps) || fps <= 0) return "帧率未知";
+    if (!Number.isFinite(fps) || fps <= 0) return "Frame rate unknown";
     return `${Math.round(fps * 100) / 100} fps`;
 }
 
@@ -130,21 +130,21 @@ export function uploadInfoLines(record) {
     const height = Number(record?.height);
     const size = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
         ? `${width}×${height}`
-        : "尺寸未知";
+        : "Size unknown";
     const lines = [`${size} · ${formatDuration(record?.duration_sec)}`];
-    // The node's 输出分辨率 caps the decode, never the file, so the card has to say which
+    // The node's output resolution caps the decode, never the file, so the card has to say which
     // of the two numbers a run produces. The server plans the size; this only formats it.
     const outWidth = Number(record?.out_width);
     const outHeight = Number(record?.out_height);
     if (record?.out_scaled && Number.isFinite(outWidth) && Number.isFinite(outHeight)) {
-        lines.push(`源 ${size} → 输出 ${outWidth}×${outHeight}（原文件不变）`);
+        lines.push(`Source ${size} → output ${outWidth}×${outHeight} (original file unchanged)`);
     }
     if (needsFpsNote(record)) {
-        lines.push(`${formatFps(record?.source_fps)} → 输出按 ${TARGET_FPS}fps 采样`);
+        lines.push(`${formatFps(record?.source_fps)} → output sampled at ${TARGET_FPS}fps`);
     } else {
-        lines.push(`${TARGET_FPS}fps（与输出一致）`);
+        lines.push(`${TARGET_FPS}fps (same as output)`);
     }
-    lines.push(record?.has_audio ? "含音频" : "无音轨（输出静音）");
+    lines.push(record?.has_audio ? "Has audio" : "No audio track (silent output)");
     return lines;
 }
 
@@ -155,8 +155,8 @@ export function canBrowserPreview(record) {
 
 export function browserPreviewHint(record) {
     const suffix = String(record?.storage_name ?? "").toLowerCase();
-    return `这个封装（${suffix.slice(suffix.lastIndexOf(".")) || "未知"}）浏览器不能直接播放，`
-        + "但节点执行不受影响；需要预览请先转成 MP4。";
+    return `The browser cannot play this container (${suffix.slice(suffix.lastIndexOf(".")) || "unknown"}) directly,`
+        + " but node execution is unaffected; convert to MP4 first if you need a preview.";
 }
 // --- Card order in the upload library (pure, so it is testable without a browser) ---
 //

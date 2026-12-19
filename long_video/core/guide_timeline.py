@@ -338,11 +338,11 @@ def parse_guides(raw, max_total: int = MAX_GUIDE_TOTAL, with_strength: bool = Fa
         running[guide["kind"]] += 1
     over = []
     if running[IMAGE_KIND] > MAX_GUIDE_IMAGES:
-        over.append(f"启用的图片 Guide 有 {running[IMAGE_KIND]} 个，最多 {MAX_GUIDE_IMAGES} 个")
+        over.append(f"{running[IMAGE_KIND]} enabled image Guides, at most {MAX_GUIDE_IMAGES}")
     if running[AUDIO_KIND] > MAX_GUIDE_AUDIOS:
-        over.append(f"启用的音频 Guide 有 {running[AUDIO_KIND]} 个，最多 {MAX_GUIDE_AUDIOS} 个")
+        over.append(f"{running[AUDIO_KIND]} enabled audio Guides, at most {MAX_GUIDE_AUDIOS}")
     if sum(running.values()) > max_total:
-        over.append(f"启用的 Guide 合计 {sum(running.values())} 个，最多 {max_total} 个")
+        over.append(f"{sum(running.values())} enabled Guides in total, at most {max_total}")
     if over:
         raise ValueError("；".join(over))
     return guides
@@ -519,7 +519,7 @@ def validate_guides(guides: list, frame_count: int, spans: dict | None = None,
     image_frames = image_frames or {}
     errors = []
     if frame_count <= 0:
-        return ["上游没有给出可用的 H3 AV latent，无法确定视频总帧数。"]
+        return ["Upstream gave no usable H3 AV latent, so the total video frame count cannot be determined."]
 
     runnable = runnable_guides(guides)
     counts = count_runnable(guides)
@@ -529,22 +529,22 @@ def validate_guides(guides: list, frame_count: int, spans: dict | None = None,
         held = int(image_frames.get(guide["id"], 1) or 1) if guide["kind"] == IMAGE_KIND else 1
         if frame < 0 or frame >= frame_count:
             errors.append(
-                f"{guide['label']} 在第 {frame} 帧（{(frame / float(fps)):.3f} 秒），"
-                f"超出视频范围 0–{frame_count - 1} 帧。")
+                f"{guide['label']} is at frame {frame} ({(frame / float(fps)):.3f} s), "
+                f"outside the video range of frames 0–{frame_count - 1}.")
             continue
         if guide["kind"] == IMAGE_KIND and frame + guide_frames_for(held) > frame_count:
             errors.append(
-                f"{guide['label']} 是一段 {guide_frames_for(held)} 帧的片段，放在第 {frame} 帧放不下"
-                f"（视频只有 {frame_count} 帧）。")
+                f"{guide['label']} is a {guide_frames_for(held)}-frame clip and does not fit at frame {frame} "
+                f"(the video has only {frame_count} frames).")
         if guide["kind"] == AUDIO_KIND:
             start = int(guide.get("source_start_sample") or 0)
             end = int(guide.get("source_end_sample") or 0)
             if end and end <= start:
-                errors.append(f"{guide['label']} 的裁切区间是空的：起点 {start} 采样点已经在终点 {end} 之后。")
+                errors.append(f"The trim range of {guide['label']} is empty: start sample {start} is already past end sample {end}.")
             if frame + float(spans.get(guide["id"], 0.0)) > frame_count + 1e-6:
                 errors.append(
-                    f"{guide['label']} 从第 {frame} 帧开始，音频长 "
-                    f"{frame_to_seconds(frame + spans.get(guide['id'], 0.0), fps):.3f} 秒，超出视频结尾。")
+                    f"{guide['label']} starts at frame {frame} and its audio runs until "
+                    f"{frame_to_seconds(frame + spans.get(guide['id'], 0.0), fps):.3f} s, past the end of the video.")
 
     seen_frames = {}
     for guide in runnable:
@@ -553,22 +553,22 @@ def validate_guides(guides: list, frame_count: int, spans: dict | None = None,
         frame = int(guide["frame_index"])
         if frame in seen_frames:
             errors.append(
-                f"{seen_frames[frame]['label']} 和 {guide['label']} 都在第 {frame} 帧："
-                "同一帧只能锚一张图片，请错开时间。")
+                f"{seen_frames[frame]['label']} and {guide['label']} are both at frame {frame}: "
+                "only one image can be anchored per frame; move one of them.")
         else:
             seen_frames[frame] = guide
 
     for first, second, window in find_audio_overlaps(runnable, spans):
         errors.append(
-            f"{first['label']} 和 {second['label']} 在 "
-            f"{int(math.floor(window[0]))}–{int(math.ceil(window[1]))} 帧重叠：音频 Guide 不能互相覆盖。")
+            f"{first['label']} and {second['label']} overlap at frames "
+            f"{int(math.floor(window[0]))}–{int(math.ceil(window[1]))}: audio Guides cannot cover each other.")
 
     if counts[IMAGE_KIND] > MAX_GUIDE_IMAGES:
-        errors.append(f"启用的图片 Guide 有 {counts[IMAGE_KIND]} 个，最多 {MAX_GUIDE_IMAGES} 个。")
+        errors.append(f"{counts[IMAGE_KIND]} enabled image Guides, at most {MAX_GUIDE_IMAGES}.")
     if counts[AUDIO_KIND] > MAX_GUIDE_AUDIOS:
-        errors.append(f"启用的音频 Guide 有 {counts[AUDIO_KIND]} 个，最多 {MAX_GUIDE_AUDIOS} 个。")
+        errors.append(f"{counts[AUDIO_KIND]} enabled audio Guides, at most {MAX_GUIDE_AUDIOS}.")
     if len(runnable) > MAX_GUIDE_TOTAL:
-        errors.append(f"启用的 Guide 合计 {len(runnable)} 个，最多 {MAX_GUIDE_TOTAL} 个。")
+        errors.append(f"{len(runnable)} enabled Guides in total, at most {MAX_GUIDE_TOTAL}.")
     return errors
 
 

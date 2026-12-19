@@ -64,10 +64,10 @@ def _iter_ffmpeg_frames(path, width, height):
                 code = process.wait()
                 if code:
                     detail = process.stderr.read().decode("utf-8", "replace").strip()[-1200:]
-                    raise MediaError(f"FFmpeg 流式解码失败：{detail or f'退出码 {code}'}")
+                    raise MediaError(f"FFmpeg streaming decode failed: {detail or f'exit code {code}'}")
                 return
             if received != frame_size:
-                raise MediaError("FFmpeg 流式解码提前结束，最后一帧不完整。")
+                raise MediaError("FFmpeg streaming decode ended early; the last frame is incomplete.")
             yield torch.from_numpy(array)
     finally:
         if process.poll() is None:
@@ -117,7 +117,7 @@ def _iter_pyav_frames(
     try:
         container = av.open(path)
     except _ffmpeg_errors(av) as exc:
-        raise MediaError("解码失败：这个视频读不出来（%s）。" % (getattr(exc, "message", exc))) from exc
+        raise MediaError("Decode failed: this video cannot be read (%s)." % (getattr(exc, "message", exc))) from exc
     try:
         stream = container.streams.video[0]
         num, den = _rate_pair(stream)
@@ -126,7 +126,7 @@ def _iter_pyav_frames(
         width, height = target_size or (source_width, source_height)
         width, height = int(width), int(height)
         if width <= 0 or height <= 0:
-            raise MediaError("输出分辨率无效。")
+            raise MediaError("Invalid output resolution.")
 
         def pixels(frame) -> np.ndarray:
             if (width, height) == (source_width, source_height):
@@ -153,12 +153,12 @@ def _iter_pyav_frames(
                 continue
             if (int(getattr(frame, "width", source_width)) != source_width
                     or int(getattr(frame, "height", source_height)) != source_height):
-                raise MediaError("这个视频在播放过程中改变了分辨率，无法作为一段连续输出。")
+                raise MediaError("This video changes resolution during playback and cannot be output as one continuous clip.")
             array = pixels(frame)
             if shape is None:
                 shape = array.shape
             elif tuple(array.shape) != tuple(shape):
-                raise MediaError("这个视频在播放过程中改变了分辨率，无法作为一段连续输出。")
+                raise MediaError("This video changes resolution during playback and cannot be output as one continuous clip.")
             tensor = torch.from_numpy(array)
             while filled < target:
                 yield tensor
@@ -174,7 +174,7 @@ def _iter_pyav_frames(
 def stack_uint8(frames) -> torch.Tensor:
     """Stack one segment without first expanding every frame to float32."""
     if not frames:
-        raise ValueError("片段没有视频帧。")
+        raise ValueError("The clip has no video frames.")
     return torch.stack(frames) if len(frames) > 1 else frames[0].unsqueeze(0)
 
 

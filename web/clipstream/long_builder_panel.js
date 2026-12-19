@@ -121,9 +121,9 @@ function parseExcluded(text) {
 const PANEL_MIN_HEIGHT = 680;
 
 const JOIN_OPTION_LABELS = {
-    "auto（参数一致无损直拷，否则重编码）": "auto · 自动",
-    "copy（只允许无损直拷，参数不一致报错）": "copy · 无损直拷",
-    "reencode（统一重编码）": "reencode · 重编码",
+    "auto（参数一致无损直拷，否则重编码）": "auto",
+    "copy（只允许无损直拷，参数不一致报错）": "copy · lossless",
+    "reencode（统一重编码）": "reencode",
 };
 
 function createSection(index, title, className) {
@@ -169,32 +169,32 @@ function setupLongBuilderPanel(node) {
     const container = document.createElement("div");
     container.className = "amiao-minimax-clip-bin-container amiao-h3-lb-container";
 
-    const library = createSection("02", "项目与卡片", "amiao-h3-lb-library");
+    const library = createSection("02", "Project & cards", "amiao-h3-lb-library");
     const refreshBtn = document.createElement("button");
     refreshBtn.className = "amiao-minimax-clip-bin-refresh-btn";
-    refreshBtn.textContent = "🔄 刷新";
+    refreshBtn.textContent = "🔄 Refresh";
     const cardToolbar = document.createElement("div");
     cardToolbar.className = "amiao-h3-lb-card-toolbar";
     const cardToolLabel = document.createElement("span");
     cardToolLabel.className = "amiao-h3-lb-tool-label";
-    cardToolLabel.textContent = "卡片显示";
+    cardToolLabel.textContent = "Card display";
     const actionsWrap = document.createElement("div");
     actionsWrap.className = "amiao-minimax-clip-bin-actions";
     const zoomOutBtn = document.createElement("button");
     zoomOutBtn.className = "amiao-minimax-clip-bin-refresh-btn";
     zoomOutBtn.textContent = "−";
-    zoomOutBtn.title = "缩小卡片（100%-400%，不改变节点宽度）";
+    zoomOutBtn.title = "Shrink cards (100%-400%; node width unchanged)";
     const zoomLabel = document.createElement("span");
     zoomLabel.className = "amiao-minimax-clip-bin-zoom-label";
     zoomLabel.textContent = "100%";
     const zoomInBtn = document.createElement("button");
     zoomInBtn.className = "amiao-minimax-clip-bin-refresh-btn";
     zoomInBtn.textContent = "+";
-    zoomInBtn.title = "放大卡片（100%-400%，不改变节点宽度）";
+    zoomInBtn.title = "Enlarge cards (100%-400%; node width unchanged)";
     const fitBtn = document.createElement("button");
     fitBtn.className = "amiao-minimax-clip-bin-refresh-btn";
-    fitBtn.textContent = "⤢ 适应";
-    fitBtn.title = "按当前宽度显示两行卡片（其余滚动）";
+    fitBtn.textContent = "⤢ Fit";
+    fitBtn.title = "Show two rows of cards at the current width (scroll for the rest)";
     actionsWrap.appendChild(zoomOutBtn);
     actionsWrap.appendChild(zoomLabel);
     actionsWrap.appendChild(zoomInBtn);
@@ -216,8 +216,8 @@ function setupLongBuilderPanel(node) {
     const orderReset = document.createElement("button");
     orderReset.className = "amiao-h3-lb-order-reset";
     orderReset.type = "button";
-    orderReset.textContent = "↺ 按镜头序号";
-    orderReset.title = "清除手动顺序，恢复按镜头序号拼接";
+    orderReset.textContent = "↺ By shot number";
+    orderReset.title = "Clear the manual order and join by shot number again";
     orderReset.hidden = true;
     orderBar.appendChild(orderHint);
     orderBar.appendChild(orderReset);
@@ -227,7 +227,7 @@ function setupLongBuilderPanel(node) {
     deck.className = "amiao-minimax-clip-bin-deck amiao-h3-lb-deck";
     library.body.appendChild(deck);
 
-    const settings = createSection("01", "拼接与速度", "amiao-h3-lb-settings");
+    const settings = createSection("01", "Join & speed", "amiao-h3-lb-settings");
     const settingsGrid = document.createElement("div");
     settingsGrid.className = "amiao-h3-lb-settings-grid";
     settings.body.appendChild(settingsGrid);
@@ -235,15 +235,15 @@ function setupLongBuilderPanel(node) {
     speedNote.className = "amiao-h3-lb-speed-note";
     settings.body.appendChild(speedNote);
 
-    const preview = createSection("03", "成片预览", "amiao-h3-lb-preview");
+    const preview = createSection("03", "Final clip preview", "amiao-h3-lb-preview");
     const footerText = document.createElement("span");
     footerText.className = "amiao-h3-lb-footer-text";
-    footerText.textContent = "运行后在这里显示成片位置，节点上可直接预览。";
+    footerText.textContent = "After a run the final clip location appears here; you can preview it on the node.";
     const filmToggle = document.createElement("button");
     filmToggle.className = "amiao-h3-lb-film-toggle";
     filmToggle.type = "button";
     filmToggle.disabled = true;
-    filmToggle.textContent = "▶ 展开成片";
+    filmToggle.textContent = "▶ Show final clip";
     preview.actions.appendChild(filmToggle);
     preview.body.appendChild(footerText);
 
@@ -335,28 +335,28 @@ function setupLongBuilderPanel(node) {
         const sourceSpeed = sourcePlaybackSpeed(speedWidget?.value, speedCustomWidget?.value);
         const copyConflict = sourceSpeed < 1 && String(joinWidget?.value || "").startsWith("copy");
         speedNote.textContent = speedDescription(speedWidget?.value, speedCustomWidget?.value, fpsWidget?.value)
-            + (copyConflict ? " 当前 copy 不可恢复，请改用 auto / reencode。" : "");
+            + (copyConflict ? " Speed cannot be restored in copy mode; use auto / reencode instead." : "");
         speedNote.classList.toggle("is-warning", copyConflict);
     }
 
-    addSetting(kindWidget, "卡片类型", "combo", { values: ["dual", "single"], labels: { dual: "Dual 双采卡片", single: "普通卡片" } });
-    addSetting(variantWidget, "视频变体", "combo");
-    addSetting(joinWidget, "拼接方式", "combo", { labels: JOIN_OPTION_LABELS });
-    addSetting(fpsWidget, "基准帧率", "number", {
+    addSetting(kindWidget, "Card type", "combo", { values: ["dual", "single"], labels: { dual: "Dual (two-pass) cards", single: "Standard cards" } });
+    addSetting(variantWidget, "Video variant", "combo");
+    addSetting(joinWidget, "Join mode", "combo", { labels: JOIN_OPTION_LABELS });
+    addSetting(fpsWidget, "Base frame rate", "number", {
         min: 1, max: 240, step: 0.001,
         enabled: () => !String(joinWidget?.value || "").startsWith("copy"),
-        note: () => String(joinWidget?.value || "").startsWith("copy") ? "copy 不用" : "",
+        note: () => String(joinWidget?.value || "").startsWith("copy") ? "unused by copy" : "",
     });
-    addSetting(outputNameWidget, "输出文件名", "text", { placeholder: "留空自动命名" });
-    addSetting(speedWidget, "切片慢放倍率", "combo", {
+    addSetting(outputNameWidget, "Output filename", "text", { placeholder: "Leave empty to auto-name" });
+    addSetting(speedWidget, "Clip slow-motion factor", "combo", {
         values: PLAYBACK_SPEED_OPTIONS,
         labels: Object.fromEntries(PLAYBACK_SPEED_OPTIONS.map(value => [value, speedOptionLabel(value)])),
     });
-    addSetting(speedCustomWidget, "自定义慢放倍率", "number", {
+    addSetting(speedCustomWidget, "Custom slow-motion factor", "number", {
         min: 0.1, max: 1, step: 0.1,
         normalize: normalizeCustomSpeed,
         enabled: () => speedWidget?.value === "custom",
-        note: () => speedWidget?.value === "custom" ? "" : "仅 custom",
+        note: () => speedWidget?.value === "custom" ? "" : "custom only",
     });
     refreshSettings();
     const previewCleanups = new Set();
@@ -545,10 +545,10 @@ function setupLongBuilderPanel(node) {
     function updateFilmToggle() {
         const has = Boolean(filmWidget());
         filmToggle.disabled = !has;
-        filmToggle.textContent = filmHidden ? "▶ 展开成片" : "▼ 收起成片";
+        filmToggle.textContent = filmHidden ? "▶ Show final clip" : "▼ Hide final clip";
         filmToggle.title = !has
-            ? "运行后这里可以收起/展开成片预览"
-            : (filmHidden ? "展开拼接好的视频预览" : "收起视频预览，节点可以更小");
+            ? "After a run you can show/hide the final clip preview here"
+            : (filmHidden ? "Show the joined video preview" : "Hide the video preview to make the node smaller");
     }
 
     function setFilmShown(shown, options) {
@@ -650,17 +650,17 @@ function setupLongBuilderPanel(node) {
         const restoredTotal = restoredDuration(total, speedWidget?.value, speedCustomWidget?.value);
         const durationText = timed
             ? sourceSpeed < 1
-                ? ` · 慢放 ${total.toFixed(1)} 秒 → 成片 ${restoredTotal.toFixed(1)} 秒`
-                : ` · 约 ${total.toFixed(1)} 秒`
+                ? ` · slow-mo ${total.toFixed(1)} s → final ${restoredTotal.toFixed(1)} s`
+                : ` · about ${total.toFixed(1)} s`
             : "";
         lines.push(joined.length
-            ? `将拼接 ${joined.length} 段${durationText}：${shown}`
-            : "没有可拼接的片段：卡片全被排除，或都没有归档视频");
+            ? `Will join ${joined.length} clips${durationText}: ${shown}`
+            : "No clips to join: all cards are excluded, or none has an archived video");
         const usable = cards.filter(card => card.has_video);
         const offCount = usable.length - joined.length;
         const noVideo = cards.filter(card => !card.has_video);
         if (noVideo.length) {
-            lines.push(`⚠ ${noVideo.length} 段没有归档视频，会自动跳过：${noVideo.map(card => card.shot_tag || card.clip_id).slice(0, 6).join("、")}`);
+            lines.push(`⚠ ${noVideo.length} clips have no archived video and will be skipped: ${noVideo.map(card => card.shot_tag || card.clip_id).slice(0, 6).join(", ")}`);
         }
         const numbers = usable.map(card => shotNumber(card.shot_tag)).filter(n => n !== null);
         if (numbers.length > 1) {
@@ -669,7 +669,7 @@ function setupLongBuilderPanel(node) {
             for (let n = Math.min(...numbers); n <= Math.max(...numbers); n++) {
                 if (!present.has(n)) holes.push("Shot " + n);
             }
-            if (holes.length) lines.push("⚠ 库里没有 " + holes.join("、") + " 这段卡片");
+            if (holes.length) lines.push("⚠ The library has no card for " + holes.join(", ") + "");
         }
         summary.innerHTML = lines.map(line => `<div>${line}</div>`).join("");
         // Saying "you can add them back" is not a way to do it: the row carries the button.
@@ -677,13 +677,13 @@ function setupLongBuilderPanel(node) {
             const row = document.createElement("div");
             row.className = "amiao-h3-lb-restore-row";
             const note = document.createElement("span");
-            note.textContent = `已排除 ${offCount} 段，排在卡片墙最后`;
+            note.textContent = `${offCount} clips excluded; shown at the end of the card wall`;
             row.appendChild(note);
             const restore = document.createElement("button");
             restore.type = "button";
             restore.className = "amiao-h3-lb-restore-all";
-            restore.textContent = "↺ 全部加回";
-            restore.title = "清空排除列表，所有有归档视频的卡片重新进入成片";
+            restore.textContent = "↺ Restore all";
+            restore.title = "Clear the exclusion list; every card with an archived video goes back into the final clip";
             restore.onclick = (e) => {
                 e.stopPropagation();
                 restoreAll();
@@ -695,8 +695,8 @@ function setupLongBuilderPanel(node) {
 
     function showOrderMode(isManual) {
         orderHint.textContent = isManual
-            ? "顺序：手动（拖动卡片可继续调整）"
-            : "顺序：按镜头序号（把卡片拖到别处即可手动排序）";
+            ? "Order: manual (drag cards to keep adjusting)"
+            : "Order: by shot number (drag a card elsewhere to sort manually)";
         orderHint.classList.toggle("amiao-h3-lb-order-manual", isManual);
         orderReset.hidden = !isManual;
     }
@@ -729,7 +729,7 @@ function setupLongBuilderPanel(node) {
             releasePreviews();
             deck.innerHTML = "";
             if (!res.ok) {
-                summary.innerHTML = "<div>未连接到后台服务，请刷新 ComfyUI 页面后重试。</div>";
+                summary.innerHTML = "<div>Not connected to the backend; refresh the ComfyUI page and try again.</div>";
                 return;
             }
             const data = await res.json();
@@ -748,7 +748,7 @@ function setupLongBuilderPanel(node) {
             if (!cards.length) {
                 const empty = document.createElement("div");
                 empty.className = "amiao-h3-lb-empty";
-                empty.textContent = "这个项目还没有卡片。先用 Saver 生成并归档几段视频。";
+                empty.textContent = "This project has no cards yet. Generate and archive a few videos with the Saver first.";
                 deck.appendChild(empty);
                 return;
             }
@@ -800,12 +800,12 @@ function setupLongBuilderPanel(node) {
                 if (!card.has_video) {
                     const badge = document.createElement("div");
                     badge.className = "amiao-minimax-clip-video-badge amiao-h3-lb-badge-off";
-                    badge.textContent = "无归档视频";
+                    badge.textContent = "No archived video";
                     thumbWrap.appendChild(badge);
                 } else if (off) {
                     const badge = document.createElement("div");
                     badge.className = "amiao-minimax-clip-active-badge amiao-h3-lb-badge-off";
-                    badge.textContent = "已排除";
+                    badge.textContent = "Excluded";
                     thumbWrap.appendChild(badge);
                 } else {
                     // Where this segment sits in the film, so a dragged deck can be read.
@@ -813,7 +813,7 @@ function setupLongBuilderPanel(node) {
                     const position = joinIds.indexOf(String(card.clip_id));
                     place.className = "amiao-minimax-clip-active-badge amiao-h3-lb-place";
                     place.textContent = "#" + (position + 1);
-                    place.title = "成片里的位置";
+                    place.title = "Position in the final clip";
                     thumbWrap.appendChild(place);
                 }
 
@@ -863,9 +863,9 @@ function setupLongBuilderPanel(node) {
                 metrics.className = "amiao-minimax-clip-metrics";
                 metrics.textContent = videoSpec(card);
                 metrics.title = card.has_video
-                    ? (card.video_file || "") + " · " + (card.video_frames || "?") + " 帧 · "
-                        + (card.video_fps || "?") + " fps（已按归档视频实测）"
-                    : "没有归档视频，读不到分辨率和时长";
+                    ? (card.video_file || "") + " · " + (card.video_frames || "?") + " frames · "
+                        + (card.video_fps || "?") + " fps (measured from the archived video)"
+                    : "No archived video; resolution and duration are unavailable";
                 body.appendChild(metrics);
                 // The switch is a labelled button on the card, not a click anywhere on it.
                 // Aiming at the metrics line used to take a segment out of the film, and a
@@ -875,10 +875,10 @@ function setupLongBuilderPanel(node) {
                     const toggle = document.createElement("button");
                     toggle.type = "button";
                     toggle.className = "amiao-h3-lb-join-toggle" + (off ? " amiao-h3-lb-join-off" : "");
-                    toggle.textContent = off ? "↺ 加入成片" : "⊘ 移出成片";
+                    toggle.textContent = off ? "↺ Add to final" : "⊘ Remove from final";
                     toggle.title = off
-                        ? "重新参与拼接：手动排过序会回到原来的位置，否则排在成片末尾"
-                        : "这一段不进成片：卡片会移到卡片墙最后，随时可以加回来";
+                        ? "Join again: returns to its place in a manual order, otherwise goes to the end of the final clip"
+                        : "Leave this clip out of the final clip: the card moves to the end of the card wall and can be added back any time";
                     toggle.onclick = (e) => {
                         e.stopPropagation();
                         setExcluded(card.clip_id, !off);
@@ -1011,7 +1011,7 @@ function setupLongBuilderPanel(node) {
         const first = message?.output?.images?.[0];
         if (!first) return;
         const where = first.subfolder ? `${first.subfolder}/${first.filename}` : first.filename;
-        footerText.textContent = `上次输出：${where}`;
+        footerText.textContent = `Last output: ${where}`;
         // The preview widget appears a moment after the run finishes; the switch follows it.
         requestAnimationFrame(() => {
             if (!signal.aborted) updateFilmToggle();

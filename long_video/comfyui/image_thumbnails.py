@@ -39,7 +39,7 @@ def _cache_dir():
 def _source(entry, roots):
     cleaned = parse_media_list([entry], 1)[0]
     if media_kind(cleaned["filename"]) != "image":
-        raise ValueError("只有图片文件可以生成缩略图。")
+        raise ValueError("Thumbnails can only be generated for image files.")
     path = resolve_media_path(roots or _media_roots(), cleaned)
     return path, os.stat(path)
 

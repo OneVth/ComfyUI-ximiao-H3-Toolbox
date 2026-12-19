@@ -35,9 +35,9 @@ from .video_loader_node import list_input_videos, resolve_video_path
 def _source_inputs():
     return [
         io.Combo.Input("video", options=list_input_videos() or [""],
-                       tooltip="选择 input 内的视频，或使用下方完整路径；文件在执行时分批解码，不生成完整长视频 IMAGE。"),
+                       tooltip="Pick a video inside input, or use the full path below; the file is decoded in batches at run time, without building a full-length IMAGE."),
         io.String.Input("custom_path", default="",
-                        placeholder="可选：粘贴本地完整路径，优先于上方选单"),
+                        placeholder="Optional: paste a full local path (overrides the list above)"),
     ]
 
 
@@ -53,10 +53,10 @@ def _outputs():
 def _playback_inputs():
     return [
         io.Combo.Input("playback_speed", options=list(PLAYBACK_SPEED_OPTIONS), default="1.0x",
-                       tooltip="参考视频慢放倍率：先慢放再分段；帧复制，不插帧。1.0x 保持原有行为"),
+                       tooltip="Slow-motion factor for the reference video: slowed first, then split; frames are duplicated, not interpolated. 1.0x keeps the original behavior"),
         io.Float.Input("playback_speed_custom", optional=True, default=1.0,
                        min=0.1, max=1.0, step=0.1,
-                       tooltip="只在播放速度选 custom 时生效，例如 0.6 表示原速的 60%"),
+                       tooltip="Only applies when playback speed is custom, e.g. 0.6 means 60% of the original speed"),
     ]
 
 
@@ -149,15 +149,15 @@ def _run_batches(
                 saved_ids.append(number)
             except Exception as exc:
                 raise RuntimeError(
-                    f"H3 v2：保存项目 '{project}' 的片段 #{number} 失败。"
-                    "请检查磁盘空间、写入权限或文件占用；本次保存未完成。"
+                    f"H3 v2: project '{project}': failed to save clip #{number}. "
+                    "Check disk space, write permission and file locks; this save did not complete."
                 ) from exc
         if number == segment_id:
             selected = (video, audio)
     if total == 0:
-        raise ValueError("H3 v2：输入视频没有可解码的画面。")
+        raise ValueError("H3 v2: the input video has no decodable frames.")
     if segment_id is not None and selected is None:
-        raise ValueError(f"segment_id={segment_id} 超出范围 [1, {total}]。")
+        raise ValueError(f"segment_id={segment_id} is out of range [1, {total}].")
     if save_enabled:
         source_frames = int((playback_stats or {}).get("source_frames") or
                             max(1, int(round(processed_frames * speed))))
@@ -251,7 +251,7 @@ class H3LongVideoManagerV2(_V2Schema, io.ComfyNode):
             node_id="H3 Long Video Manager v2",
             display_name="H3 Long Video Manager v2",
             category="H3/Video",
-            description="文件流式定长裁切：直接读取磁盘视频，逐段保存，内存不随原视频总长增长；稳定版 v1 保持不变。",
+            description="Streaming fixed-length split: reads the video straight from disk and saves clip by clip, so memory does not grow with the source length; the stable v1 is unchanged.",
             is_output_node=True,
             inputs=[
                 *_source_inputs(),
@@ -299,7 +299,7 @@ class H3SmartSplitV2(_V2Schema, io.ComfyNode):
             node_id="H3 Smart Split v2",
             display_name="H3 Smart Split v2",
             category="H3/Video",
-            description="文件流式镜头裁切：第一遍低内存检测，第二遍逐镜头保存；不做 17n+5 对齐，稳定版 v1 保持不变。",
+            description="Streaming shot split: a low-memory detection pass first, then a second pass that saves shot by shot; no 17n+5 alignment, the stable v1 is unchanged.",
             is_output_node=True,
             inputs=[
                 *_source_inputs(),
@@ -330,7 +330,7 @@ class H3SmartSplitV2(_V2Schema, io.ComfyNode):
             path, detection_sensitivity, estimated_total=int(round(estimated_total / speed)),
             playback_speed=speed, playback_stats=playback_stats)
         if total <= 0:
-            raise ValueError("H3 Smart Split v2：输入视频没有可解码的画面。")
+            raise ValueError("H3 Smart Split v2: the input video has no decodable frames.")
         print(f"[H3 Smart Split v2] {detect_meta['method']}: {total} frames @24fps, cuts={cuts}")
         context = int(motion_context_frames)
         segments = build_smart_segments(total, cuts, context)
@@ -357,9 +357,9 @@ class H3VideoCutterV3(_V2Schema, io.ComfyNode):
         smart = H3SmartSplitV2.define_schema()
         return io.Schema(
             node_id="H3VideoCutterV3",
-            display_name="H3 视频裁切 V3",
+            display_name="H3 Video Split V3",
             category="H3/Video",
-            description="定长裁切或智能分镜，直接将全部片段保存到裁切项目库。",
+            description="Fixed-length split or smart shot split; saves all clips straight to the split project library.",
             is_output_node=True,
             inputs=[
                 io.Combo.Input("split_mode", options=["fixed", "smart"], default="fixed"),
@@ -380,7 +380,7 @@ class H3VideoCutterV3(_V2Schema, io.ComfyNode):
                 motion_context_frames="auto", segment_id=1, save_enabled=True,
                 save_preview_mp4=True, **settings):
         if split_mode not in ("fixed", "smart"):
-            raise ValueError("未知的 H3 视频裁切模式。")
+            raise ValueError("Unknown H3 video split mode.")
         smart = split_mode == "smart"
         context = ("0" if smart else "22") if motion_context_frames == "auto" else motion_context_frames
         has_encoder = bool(save_preview_mp4 and shutil.which("ffmpeg"))
@@ -395,11 +395,11 @@ class H3VideoCutterV3(_V2Schema, io.ComfyNode):
         warning = ""
         if save_preview_mp4:
             if not has_encoder:
-                warning = ("未生成 MP4 预览：找不到 ffmpeg。请在运行 ComfyUI 的电脑安装包含 ffmpeg 和 ffprobe 的 "
-                           "FFmpeg，将其 bin 目录加入 PATH；在新终端确认 ffmpeg -version 和 ffprobe -version "
-                           "均可运行后，完整重启 ComfyUI 并重新裁切。")
+                warning = ("No MP4 preview was generated: ffmpeg was not found. On the machine running ComfyUI, install an FFmpeg build that includes ffmpeg and ffprobe, "
+                           "add its bin folder to PATH, confirm in a new terminal that ffmpeg -version and ffprobe -version "
+                           "both run, then fully restart ComfyUI and split again.")
             elif stats["previews"] < stats["segments"]:
-                warning = f"有 {stats['segments'] - stats['previews']} 段未生成 MP4 预览，请检查 ComfyUI 后端的编码日志。"
+                warning = f"{stats['segments'] - stats['previews']} clips got no MP4 preview; check the encoder log of the ComfyUI backend."
         return io.NodeOutput(ui={
             "h3v3_cut": [{**stats, "project": settings.get("project_name") or DEFAULT_PROJECT,
                           "warning": warning}],

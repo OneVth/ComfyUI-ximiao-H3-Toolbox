@@ -72,7 +72,7 @@ def _raise_explorer(folder: str, previous, timeout: float = 2.0) -> bool:
 def open_local_folder(path: str) -> None:
     """Open a folder in Explorer and attempt to raise its window."""
     if platform.system() != "Windows":
-        raise RuntimeError("打开本地目录目前仅支持 Windows。")
+        raise RuntimeError("Opening a local folder is currently supported on Windows only.")
     target = os.path.realpath(path)
     previous = set()
     try:

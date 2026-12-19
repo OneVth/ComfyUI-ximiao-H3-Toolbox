@@ -22,21 +22,21 @@ def parse_playback_speed(playback_speed, playback_speed_custom=1.0) -> float:
             value = float(playback_speed_custom)
         except (TypeError, ValueError):
             raise ValueError(
-                f"自定义播放速度必须是数字，收到 {playback_speed_custom!r}。"
+                f"Custom playback speed must be a number, got {playback_speed_custom!r}."
             )
         value = round(value, 1)
         if value <= 0 or value > 1.0:
             raise ValueError(
-                f"自定义播放速度必须在 (0, 1.0] 之间（收到 {value}）。"
+                f"Custom playback speed must be within (0, 1.0] (got {value})."
             )
         return value
     text = choice[:-1] if choice.lower().endswith("x") else choice
     try:
         value = float(text)
     except ValueError:
-        raise ValueError(f"未知的播放速度选项：{playback_speed!r}。")
+        raise ValueError(f"Unknown playback speed option: {playback_speed!r}.")
     if value <= 0 or value > 1.0:
-        raise ValueError(f"播放速度必须在 (0, 1.0] 之间（收到 {value}）。")
+        raise ValueError(f"Playback speed must be within (0, 1.0] (got {value}).")
     return value
 
 

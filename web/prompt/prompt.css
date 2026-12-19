@@ -129,7 +129,7 @@
 .h3p-task small { color: var(--h3p-muted); font-size: 12px; }
 .h3p-task details[open] { grid-column: 1 / -1; }
 .h3p-editor { display: block; min-height: 74px; max-height: 450px; overflow: auto; background: var(--h3p-field); border: 1px solid var(--h3p-rule); border-radius: 6px; padding: 9px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; caret-color: var(--h3p-focus); }
-.h3p-editor:empty::before { content: "输入正文，或输入 @ 选择素材与定义"; color: #a7a7a7; pointer-events: none; }
+.h3p-editor:empty::before { content: "Type text, or type @ to pick references and definitions"; color: #a7a7a7; pointer-events: none; }
 .h3p-editor-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .h3p-inline { border-radius: 3px; vertical-align: baseline; margin: 1px 3px; max-width: 100%; white-space: normal; }
 .h3p-reference { display: inline-flex; align-items: center; gap: 5px; padding: 1px 5px; color: #c7e7ff; background: #263a49; border: 1px solid #526878; cursor: pointer; }
@@ -139,7 +139,7 @@
 .h3p-inline-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; }
 .h3p-inline-controls select { width: auto; min-height: 25px; max-width: 150px; font-size: 12px; padding: 1px 3px; }
 .h3p-inline-text { display: inline-block; min-width: 60px; min-height: 24px; max-width: 100%; outline: none; color: #f5efd2; white-space: pre-wrap; user-select: text; overflow-wrap: anywhere; }
-.h3p-inline-text:empty::before { content: "输入内容"; color: #b9b5a2; }
+.h3p-inline-text:empty::before { content: "Type here"; color: #b9b5a2; }
 .h3p-speaker-badge { color: #d5eab9; font-size: 11px; }
 .h3p-dialogue-settings { display: inline-block; position: relative; font-size: 11px; }
 .h3p-dialogue-settings > summary { cursor: pointer; color: #d5eab9; }

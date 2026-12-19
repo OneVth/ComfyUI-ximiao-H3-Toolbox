@@ -487,7 +487,7 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": "Invalid project name"}, status=400)
         except OSError:
             logger.exception("Failed to create project bin")
-            return web.json_response({"error": "建立失败：没有写入权限或文件夹被占用，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Create failed: no write permission or the folder is in use. Close the preview and try again."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/clip_bin/project/rename")
@@ -509,7 +509,7 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": "Invalid project name"}, status=400)
         except OSError:
             logger.exception("Failed to rename project bin")
-            return web.json_response({"error": "重命名失败：文件夹可能正被预览占用，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Rename failed: the folder may be in use by a preview. Close the preview and try again."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/clip_bin/project/delete")
@@ -532,9 +532,9 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": "Invalid project name"}, status=400)
         except OSError:
             logger.exception("Failed to delete project bin")
-            return web.json_response({"error": "删除失败：文件夹可能正被预览占用，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Delete failed: the folder may be in use by a preview. Close the preview and try again."}, status=409)
         if not result["deleted"]:
-            return web.json_response({"error": "项目已不存在，请刷新列表。"}, status=404)
+            return web.json_response({"error": "The project no longer exists; refresh the list."}, status=404)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/clip_bin/project/open")
@@ -561,7 +561,7 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": str(exc)}, status=501)
         except OSError:
             logger.exception("Failed to open project bin folder")
-            return web.json_response({"error": "打开目录失败：没有权限或资源管理器没有响应。"}, status=409)
+            return web.json_response({"error": "Failed to open the folder: no permission or the file manager did not respond."}, status=409)
         return web.json_response({"opened": True}, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/clip_bin/lock")
@@ -582,7 +582,7 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": str(exc)}, status=400)
         except OSError:
             logger.exception("Failed to update card locks")
-            return web.json_response({"error": "锁定状态保存失败，请检查目录权限后重试。"}, status=409)
+            return web.json_response({"error": "Failed to save the lock state; check the folder permissions and try again."}, status=409)
         prompt_server.send_sync("amiaomiao_h3/clip_bin/changed", {"project": project})
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
@@ -605,9 +605,9 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": "Invalid project or clip_id"}, status=400)
         except OSError:
             logger.exception("Failed to delete saved asset")
-            return web.json_response({"error": "删除失败：文件可能被占用或没有写入权限，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Delete failed: the file may be in use or not writable. Close the preview and try again."}, status=409)
         if not removed:
-            return web.json_response({"error": "片段已不存在，请刷新列表。"}, status=404)
+            return web.json_response({"error": "The clip no longer exists; refresh the list."}, status=404)
         prompt_server.send_sync("amiaomiao_h3/clip_bin/changed", {"project": project, "deleted_id": asset_id})
         return web.json_response({"deleted": asset_id})
 
@@ -619,7 +619,7 @@ def register_clip_bin_routes() -> None:
             return None, web.json_response({"error": "Expected JSON"}, status=415)
         body = await request.json()
         if not isinstance(body, dict) or not isinstance(body.get("project"), str) or not body["project"].strip():
-            return None, web.json_response({"error": "缺少项目名称"}, status=400)
+            return None, web.json_response({"error": "Missing project name"}, status=400)
         return body, None
 
     @routes.post("/amiaomiao_h3/clip_bin/rename")
@@ -635,7 +635,7 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": str(exc)}, status=400)
         except OSError:
             logger.exception("Failed to rename shot")
-            return web.json_response({"error": "改名失败：文件可能被占用或没有写入权限。"}, status=409)
+            return web.json_response({"error": "Rename failed: the file may be in use or not writable."}, status=409)
         prompt_server.send_sync("amiaomiao_h3/clip_bin/changed", {"project": body["project"]})
         return web.json_response({"shot_tag": name}, headers={"Cache-Control": "no-store"})
 
@@ -650,7 +650,7 @@ def register_clip_bin_routes() -> None:
             return web.json_response({"error": str(exc)}, status=400)
         except OSError:
             logger.exception("Failed to delete shots")
-            return web.json_response({"error": "删除失败：文件可能被占用或没有写入权限，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Delete failed: the file may be in use or not writable. Close the preview and try again."}, status=409)
         prompt_server.send_sync("amiaomiao_h3/clip_bin/changed", {"project": body["project"]})
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 

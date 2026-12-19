@@ -1,14 +1,14 @@
-// Project library browser shared across「H3 片段选择 v2」「H3 参考素材」「H3 视频裁切/拼接」.
+// Project library browser shared across "H3 Clip Picker v2", "H3 References" and "H3 Video Split/Join".
 // Left: project cards (search, sort, create). Right: compact project header + full scrollable
 // content preview with positive/reverse order toggle and 2/3-column density switch.
 // Uses the same backend routes as the old nodes' project menu, so libraries stay shared.
 
 const LIBRARIES = {
-    image: { title: "图片项目库", unit: "张图片", icon: "image", field: "references" },
-    audio: { title: "音频项目库", unit: "段音频", icon: "volume-up", field: "references" },
-    segments: { title: "裁切片段库", unit: "段片段", icon: "clone", field: "segments" },
-    uploads: { title: "投放视频库", unit: "个视频", icon: "video", field: "videos" },
-    clips: { title: "片段项目库", unit: "个片段", icon: "video", field: "clips" },
+    image: { title: "Image project library", unit: "images", icon: "image", field: "references" },
+    audio: { title: "Audio project library", unit: "audio clips", icon: "volume-up", field: "references" },
+    segments: { title: "Cut segment library", unit: "segments", icon: "clone", field: "segments" },
+    uploads: { title: "Uploaded video library", unit: "videos", icon: "video", field: "videos" },
+    clips: { title: "Clip project library", unit: "clips", icon: "video", field: "clips" },
 };
 // The clip library lives in the Clip Bin store, with its own routes.
 const ROUTES = {
@@ -60,12 +60,12 @@ export function relativeTime(value, now = Date.now()) {
     const stamp = parseTime(value);
     if (!stamp) return "";
     const minutes = Math.round((now - stamp) / 60000);
-    if (minutes < 1) return "刚刚";
-    if (minutes < 60) return `${minutes} 分钟前`;
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes} min ago`;
     const hours = Math.round(minutes / 60);
-    if (hours < 24) return `${hours} 小时前`;
+    if (hours < 24) return `${hours} h ago`;
     const days = Math.round(hours / 24);
-    if (days < 30) return `${days} 天前`;
+    if (days < 30) return `${days} d ago`;
     return fullTime(value).slice(0, 10);
 }
 export function sortProjects(list, field, dir) {
@@ -138,8 +138,8 @@ class LibraryBrowser {
         badge.append(icon(this.lib.icon));
         this.countPill = el("span", "ahl-count");
         const close = button("", "times", "ahl-icon-btn ahl-close");
-        close.title = "关闭";
-        close.setAttribute("aria-label", "关闭");
+        close.title = "Close";
+        close.setAttribute("aria-label", "Close");
         close.addEventListener("click", () => this.close());
         head.append(badge, el("h2", "ahl-title", this.lib.title), this.countPill, close);
 
@@ -147,14 +147,14 @@ class LibraryBrowser {
         const searchBox = el("label", "ahl-search");
         this.searchInput = el("input");
         this.searchInput.type = "search";
-        this.searchInput.placeholder = "搜索项目…";
-        this.searchInput.setAttribute("aria-label", "搜索项目");
+        this.searchInput.placeholder = "Search projects…";
+        this.searchInput.setAttribute("aria-label", "Search projects");
         this.searchInput.addEventListener("input", () => { this.search = this.searchInput.value; this.renderGrid(); });
         searchBox.append(icon("search"), this.searchInput);
         this.sortGroup = el("div", "ahl-seg");
         this.sortGroup.setAttribute("role", "group");
-        this.sortGroup.setAttribute("aria-label", "排序");
-        for (const [field, label] of [["updated", "最近修改"], ["name", "名称"]]) {
+        this.sortGroup.setAttribute("aria-label", "Sort");
+        for (const [field, label] of [["updated", "Last modified"], ["name", "Name"]]) {
             const option = button(label, "", "ahl-seg-btn");
             option.dataset.field = field;
             option.addEventListener("click", () => {
@@ -166,7 +166,7 @@ class LibraryBrowser {
             });
             this.sortGroup.append(option);
         }
-        const create = button("新建项目", "plus", "ahl-btn is-primary-outline");
+        const create = button("New project", "plus", "ahl-btn is-primary-outline");
         create.addEventListener("click", () => this.showCreate());
         this.createRow = el("form", "ahl-create");
         this.createRow.hidden = true;
@@ -176,7 +176,7 @@ class LibraryBrowser {
         const leftPane = el("div", "ahl-left");
         this.grid = el("div", "ahl-grid");
         this.grid.setAttribute("role", "listbox");
-        this.grid.setAttribute("aria-label", "项目");
+        this.grid.setAttribute("aria-label", "Projects");
         this.grid.addEventListener("keydown", event => this.onGridKey(event));
         const listPane = el("div", "ahl-list");
         listPane.append(this.createRow, this.grid);
@@ -233,7 +233,7 @@ class LibraryBrowser {
             this.projects = (data.projects || []).filter(row => row && row.name);
         } catch (error) {
             this.projects = [];
-            this.toast(`读取项目失败：${error.message}`, true);
+            this.toast(`Failed to load projects: ${error.message}`, true);
         }
         if (!this.projects.some(row => row.name === this.current)) {
             this.projects.unshift({ name: this.current, [this.lib.field]: 0, cover_url: "", updated_at: "" });
@@ -241,7 +241,7 @@ class LibraryBrowser {
         this.loading = false;
         if (selectName) this.selected = selectName;
         if (!this.projects.some(row => row.name === this.selected)) this.selected = this.current;
-        this.countPill.textContent = `${this.projects.length} 个项目`;
+        this.countPill.textContent = `${this.projects.length} projects`;
         this.renderGrid();
         this.renderDetail();
     }
@@ -264,7 +264,7 @@ class LibraryBrowser {
             option.setAttribute("aria-pressed", String(on));
             option.querySelector(".pi")?.remove();
             if (on) option.append(icon(this.sort.dir === "asc" ? "sort-amount-up-alt" : "sort-amount-down"));
-            option.title = on ? (this.sort.dir === "asc" ? "当前正序，再点一次倒序" : "当前倒序，再点一次正序") : "";
+            option.title = on ? (this.sort.dir === "asc" ? "Ascending now; click again for descending" : "Descending now; click again for ascending") : "";
         }
         this.grid.replaceChildren();
         if (this.loading) {
@@ -274,8 +274,8 @@ class LibraryBrowser {
         const list = this.visibleProjects();
         if (!list.length) {
             const empty = el("div", "ahl-empty");
-            empty.append(icon("search"), el("strong", "", `没有名称包含「${this.search.trim()}」的项目`));
-            const clear = button("清除搜索", "", "ahl-btn");
+            empty.append(icon("search"), el("strong", "", `No project name contains “${this.search.trim()}”`));
+            const clear = button("Clear search", "", "ahl-btn");
             clear.addEventListener("click", () => { this.searchInput.value = ""; this.search = ""; this.renderGrid(); });
             empty.append(clear);
             this.grid.append(empty);
@@ -311,7 +311,7 @@ class LibraryBrowser {
         node.dataset.name = row.name;
         node.title = row.name;
         const cover = this.cover(row, "ahl-card-cover");
-        if (row.name === this.current) cover.append(el("span", "ahl-in-use", "使用中"));
+        if (row.name === this.current) cover.append(el("span", "ahl-in-use", "In use"));
         const check = el("span", "ahl-check");
         check.append(icon("check"));
         cover.append(check);
@@ -319,11 +319,11 @@ class LibraryBrowser {
         body.append(el("strong", "ahl-card-name", row.name));
         const meta = el("div", "ahl-card-meta");
         const total = this.count(row);
-        meta.append(el("span", total ? "" : "is-zero", total ? `${total} ${this.lib.unit}` : "空"));
+        meta.append(el("span", total ? "" : "is-zero", total ? `${total} ${this.lib.unit}` : "Empty"));
         const when = relativeTime(row.updated_at);
         if (when) {
             const time = el("span", "ahl-time", when);
-            time.title = `最后修改 ${fullTime(row.updated_at)}`;
+            time.title = `Last modified ${fullTime(row.updated_at)}`;
             meta.append(time);
         }
         body.append(meta);
@@ -366,8 +366,8 @@ class LibraryBrowser {
     }
 
     orderButtonText() {
-        if (this.scope === "clips") return this.contentReversed ? "最早在前" : "最新在前";
-        return this.contentReversed ? "倒序" : "正序";
+        if (this.scope === "clips") return this.contentReversed ? "Oldest first" : "Newest first";
+        return this.contentReversed ? "Reversed" : "In order";
     }
 
     renderDetail() {
@@ -389,12 +389,12 @@ class LibraryBrowser {
             const h3 = el("h3", "", row.name);
             h3.title = row.name;
             titleLine.append(h3);
-            if (isCurrent) titleLine.append(el("span", "ahl-in-use is-inline", "使用中"));
+            if (isCurrent) titleLine.append(el("span", "ahl-in-use is-inline", "In use"));
 
             const metaLine = el("div", "ahl-meta-line");
             const full = fullTime(row.updated_at);
-            if (full) metaLine.title = `最后修改：${full}`;
-            const countSpan = el("strong", total ? "" : "is-zero", total ? `${total} ${this.lib.unit}` : "空库");
+            if (full) metaLine.title = `Last modified: ${full}`;
+            const countSpan = el("strong", total ? "" : "is-zero", total ? `${total} ${this.lib.unit}` : "Empty");
             metaLine.append(countSpan);
             if (full) metaLine.append(el("span", "ahl-meta-dot", "·"), el("span", "ahl-meta-time", full));
             titleCol.append(titleLine, metaLine);
@@ -406,15 +406,15 @@ class LibraryBrowser {
         actions.append(...this.primaryButtons(row, isCurrent));
 
         const more = el("div", "ahl-more");
-        const folder = button("目录", "folder-open", "ahl-btn is-quiet");
-        folder.title = "在资源管理器中打开文件夹";
+        const folder = button("Folder", "folder-open", "ahl-btn is-quiet");
+        folder.title = "Open the folder in the file manager";
         folder.addEventListener("click", () => this.openFolder(row.name, folder));
-        const rename = button("改名", "pencil", "ahl-btn is-quiet");
-        rename.title = "重命名项目";
+        const rename = button("Rename", "pencil", "ahl-btn is-quiet");
+        rename.title = "Rename project";
         rename.addEventListener("click", () => { this.mode = "rename"; this.renderDetail(); });
         const remove = button("", "trash", "ahl-icon-btn is-danger");
-        remove.title = "删除项目";
-        remove.setAttribute("aria-label", "删除项目");
+        remove.title = "Delete project";
+        remove.setAttribute("aria-label", "Delete project");
         remove.addEventListener("click", () => { this.mode = "delete"; this.renderDetail(); });
         more.append(folder, rename, remove);
 
@@ -426,12 +426,12 @@ class LibraryBrowser {
         const contents = el("section", "ahl-contents");
         const contentsHead = el("div", "ahl-section-head");
         const headLeft = el("div", "ahl-contents-title");
-        headLeft.append(el("span", "ahl-dot"), el("span", "", "内容预览"), el("span", "ahl-contents-num", String(total)));
+        headLeft.append(el("span", "ahl-dot"), el("span", "", "Contents"), el("span", "ahl-contents-num", String(total)));
 
         const ctrls = el("div", "ahl-contents-ctrls");
         const orderBtn = el("button", "ahl-order-btn");
         orderBtn.type = "button";
-        orderBtn.title = "切换内容排列顺序（正序 / 倒序），切换自动记住";
+        orderBtn.title = "Toggle the content order (in order / reversed); the choice is remembered";
         const syncOrderBtn = () => {
             orderBtn.replaceChildren(
                 el("span", "", this.orderButtonText()),
@@ -451,9 +451,9 @@ class LibraryBrowser {
         if (this.scope !== "audio") {
             const colSeg = el("div", "ahl-seg is-compact");
             colSeg.setAttribute("role", "group");
-            colSeg.setAttribute("aria-label", "预览列数");
+            colSeg.setAttribute("aria-label", "Preview columns");
             for (const cols of [2, 3]) {
-                const btn = el("button", "ahl-seg-btn", `${cols}列`);
+                const btn = el("button", "ahl-seg-btn", `${cols} col`);
                 btn.type = "button";
                 btn.setAttribute("aria-pressed", String(this.contentCols === cols));
                 btn.addEventListener("click", () => {
@@ -479,16 +479,16 @@ class LibraryBrowser {
     primaryButtons(row, isCurrent) {
         const isRef = this.scope === "image" || this.scope === "audio";
         if (isRef && !this.directReferenceSwitch) {
-            const load = button("载入到卡片", "download", "ahl-btn is-primary");
-            load.title = `切换到「${row.name}」，并用它保存的${this.scope === "image" ? "图片" : "音频"}替换当前卡片`;
+            const load = button("Load into cards", "download", "ahl-btn is-primary");
+            load.title = `Switch to “${row.name}” and replace the current cards with its saved ${this.scope === "image" ? "images" : "audio"}`;
             load.disabled = !this.count(row);
             load.addEventListener("click", () => this.primary(row.name));
-            const use = button(isCurrent ? "正在使用" : "只切换项目", isCurrent ? "check" : "", "ahl-btn");
+            const use = button(isCurrent ? "In use" : "Switch project only", isCurrent ? "check" : "", "ahl-btn");
             use.disabled = isCurrent;
             use.addEventListener("click", () => this.use(row.name));
             return [load, use];
         }
-        const use = button(isCurrent ? "正在使用" : this.directReferenceSwitch ? "切换到此项目" : "使用这个库", isCurrent ? "check" : "", "ahl-btn is-primary");
+        const use = button(isCurrent ? "In use" : this.directReferenceSwitch ? "Switch to this project" : "Use this library", isCurrent ? "check" : "", "ahl-btn is-primary");
         use.disabled = isCurrent;
         use.addEventListener("click", () => this.use(row.name));
         return [use];
@@ -512,10 +512,10 @@ class LibraryBrowser {
     async fillContents(row, box) {
         const total = this.count(row);
         if (!total) {
-            box.replaceChildren(el("div", "ahl-contents-empty", "这个项目还没有内容"));
+            box.replaceChildren(el("div", "ahl-contents-empty", "This project is empty"));
             return;
         }
-        box.replaceChildren(el("div", "ahl-contents-loading", "读取中…"));
+        box.replaceChildren(el("div", "ahl-contents-loading", "Loading…"));
         const key = `${this.scope}:${row.name}`;
         try {
             if (!this.contents.has(key)) this.contents.set(key, this.loadContents(row.name));
@@ -523,7 +523,7 @@ class LibraryBrowser {
         } catch (error) {
             this.contents.delete(key);
             if (!box.isConnected || this.selected !== row.name) return;
-            box.replaceChildren(el("p", "ahl-faint is-error", `读取内容失败：${error.message}`));
+            box.replaceChildren(el("p", "ahl-faint is-error", `Failed to load contents: ${error.message}`));
             return;
         }
         if (!box.isConnected || this.selected !== row.name) return;
@@ -544,7 +544,7 @@ class LibraryBrowser {
         const ordered = this.contentReversed ? items.slice().reverse() : items;
         box.replaceChildren();
         if (!ordered.length) {
-            box.append(el("div", "ahl-contents-empty", "这个项目还没有内容"));
+            box.append(el("div", "ahl-contents-empty", "This project is empty"));
             return;
         }
         if (this.scope === "audio") {
@@ -552,7 +552,7 @@ class LibraryBrowser {
             for (const item of ordered) {
                 const li = el("li", item.skip ? "is-off" : "");
                 li.append(icon("volume-up"), el("span", "ahl-ellipsis", item.label || item.filename));
-                if (item.skip) li.append(el("span", "ahl-tag", "停用"));
+                if (item.skip) li.append(el("span", "ahl-tag", "Disabled"));
                 li.title = item.filename;
                 list.append(li);
             }
@@ -568,8 +568,8 @@ class LibraryBrowser {
             if (pickable) {
                 card.type = "button";
                 card.title = this.scope === "clips"
-                    ? (item.raw?.clip_stage === "draft" ? `用「${item.title}」做二采` : `接续「${item.title}」`)
-                    : `用「${item.title}」作为这张视频卡的视频`;
+                    ? (item.raw?.clip_stage === "draft" ? `Run the 2nd pass on “${item.title}”` : `Continue “${item.title}”`)
+                    : `Use “${item.title}” as the video for this card`;
                 card.addEventListener("click", () => {
                     this.close();
                     this.handlers.onPickClip(row.name, item.raw);
@@ -592,7 +592,7 @@ class LibraryBrowser {
             }
             if (item.badge) media.append(el("span", "ahl-thumb-stage", item.badge));
             if (item.duration) media.append(el("span", "ahl-thumb-dur", item.duration));
-            if (item.skip) media.append(el("span", "ahl-tag is-over", "停用"));
+            if (item.skip) media.append(el("span", "ahl-tag is-over", "Disabled"));
             const cap = el("div", "ahl-thumb-cap");
             cap.append(el("span", "", item.title || item.caption || ""));
             card.append(media, cap);
@@ -611,7 +611,7 @@ class LibraryBrowser {
                 const seconds = Number(item.variants?.["二采"]?.duration_seconds || item.variants?.["一采"]?.duration_seconds
                     || item.duration_seconds) || 0;
                 const title = item.shot_tag || item.clip_id;
-                const badge = item.clip_stage === "draft" ? "一采草稿" : "";
+                const badge = item.clip_stage === "draft" ? "1st-pass draft" : "";
                 const duration = seconds ? `${seconds.toFixed(1)}s` : "";
                 return {
                     raw: item,
@@ -658,12 +658,12 @@ class LibraryBrowser {
         this.createRow.hidden = false;
         this.createRow.replaceChildren();
         const input = el("input", "ahl-input");
-        input.placeholder = "新项目名称";
-        input.setAttribute("aria-label", "新项目名称");
-        const confirm = button("建立", "check", "ahl-btn is-primary");
+        input.placeholder = "New project name";
+        input.setAttribute("aria-label", "New project name");
+        const confirm = button("Create", "check", "ahl-btn is-primary");
         confirm.type = "submit";
         confirm.disabled = true;
-        const cancel = button("取消", "", "ahl-btn");
+        const cancel = button("Cancel", "", "ahl-btn");
         const error = el("span", "ahl-error");
         input.addEventListener("input", () => { confirm.disabled = !input.value.trim(); error.textContent = ""; });
         cancel.addEventListener("click", () => this.hideCreate());
@@ -677,7 +677,7 @@ class LibraryBrowser {
                     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: name, scope: this.scope }) });
                 this.hideCreate();
                 await this.refresh(data.name || name);
-                this.toast(`已新建「${data.name || name}」`);
+                this.toast(`Created “${data.name || name}”`);
             } catch (err) {
                 error.textContent = err.message;
                 confirm.disabled = false;
@@ -696,13 +696,13 @@ class LibraryBrowser {
         const form = el("form", "ahl-rename");
         const input = el("input", "ahl-input");
         input.value = row.name;
-        input.setAttribute("aria-label", "新名称");
-        const save = button("保存", "check", "ahl-btn is-primary");
+        input.setAttribute("aria-label", "New name");
+        const save = button("Save", "check", "ahl-btn is-primary");
         save.type = "submit";
-        const cancel = button("取消", "", "ahl-btn");
+        const cancel = button("Cancel", "", "ahl-btn");
         cancel.addEventListener("click", () => { this.mode = "view"; this.renderDetail(); });
-        const note = el("p", "ahl-note", this.scope === "clips" ? "只改片段项目库里的这个项目。"
-            : "图片、音频、裁切片段、投放视频里同名的项目会一起改名。");
+        const note = el("p", "ahl-note", this.scope === "clips" ? "Only renames this project in the clip project library."
+            : "Projects with the same name under images, audio, cut segments and uploaded videos are renamed together.");
         const error = el("p", "ahl-error");
         form.onsubmit = async event => {
             event.preventDefault();
@@ -718,7 +718,7 @@ class LibraryBrowser {
                 this.mode = "view";
                 this.handlers.onRenamed?.(row.name, name, data);
                 await this.refresh(name);
-                this.toast(`已改名为「${name}」`);
+                this.toast(`Renamed to “${name}”`);
             } catch (err) {
                 error.textContent = err.message;
                 save.disabled = false;
@@ -735,28 +735,28 @@ class LibraryBrowser {
         const total = this.count(row);
         if (this.scope === "clips") {
             const locked = Number(row.locked_clips) || 0;
-            if (locked) return `项目里有 ${locked} 个已锁定的片段，请先解除锁定再删除。`;
-            return total ? `会同时删除 ${total} 个片段（latent、封面和视频），无法撤销。` : "会删除这个空项目。";
+            if (locked) return `This project has ${locked} locked clips. Unlock them before deleting.`;
+            return total ? `This also deletes ${total} clips (latents, covers and videos) and cannot be undone.` : "This deletes the empty project.";
         }
         if (this.scope === "image" || this.scope === "audio") {
             return total
-                ? `会删除这个项目保存的 ${total} 条卡片记录。素材文件本身仍保留在 input 文件夹。`
-                : "会删除这个空项目。";
+                ? `This deletes the ${total} card records saved in this project. The media files themselves stay in the input folder.`
+                : "This deletes the empty project.";
         }
-        if (!total) return "会删除这个空的素材库文件夹。";
+        if (!total) return "This deletes the empty library folder.";
         return this.scope === "segments"
-            ? `会同时删除 ${total} 个已保存片段（含缩略图和预览），无法撤销。`
-            : `会同时删除 ${total} 个投放视频（原文件与封面），无法撤销。裁切片段库里的同名项目不受影响。`;
+            ? `This also deletes ${total} saved segments (with thumbnails and previews) and cannot be undone.`
+            : `This also deletes ${total} uploaded videos (original files and covers) and cannot be undone. The same-named project in the cut segment library is not affected.`;
     }
 
     deleteConfirm(row) {
         const box = el("div", "ahl-confirm");
         box.setAttribute("role", "alertdialog");
-        box.append(el("strong", "", `删除「${row.name}」？`), el("p", "", this.deleteWarning(row)));
+        box.append(el("strong", "", `Delete “${row.name}”?`), el("p", "", this.deleteWarning(row)));
         const actions = el("div", "ahl-confirm-actions");
-        const cancel = button("取消", "", "ahl-btn");
+        const cancel = button("Cancel", "", "ahl-btn");
         cancel.addEventListener("click", () => { this.mode = "view"; this.renderDetail(); });
-        const confirm = button("确认删除", "trash", "ahl-btn is-danger-solid");
+        const confirm = button("Delete", "trash", "ahl-btn is-danger-solid");
         const error = el("p", "ahl-error");
         confirm.addEventListener("click", async () => {
             confirm.disabled = true;
@@ -775,7 +775,7 @@ class LibraryBrowser {
                 this.handlers.onDeleted?.(row.name, wasCurrent ? this.current : null);
                 this.projects = this.projects.filter(item => item.name !== row.name);
                 await this.refresh(this.current);
-                this.toast(`已删除「${row.name}」`);
+                this.toast(`Deleted “${row.name}”`);
             } catch (err) {
                 error.textContent = err.message;
                 confirm.disabled = false;
@@ -792,9 +792,9 @@ class LibraryBrowser {
         try {
             await this.fetchJson(this.routes.open, { method: "POST",
                 headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: name, scope: this.scope }) });
-            this.toast("已在资源管理器中打开");
+            this.toast("Opened in the file manager");
         } catch (error) {
-            this.toast(`打不开文件夹：${error.message}`, true);
+            this.toast(`Cannot open folder: ${error.message}`, true);
         } finally {
             node.disabled = false;
         }

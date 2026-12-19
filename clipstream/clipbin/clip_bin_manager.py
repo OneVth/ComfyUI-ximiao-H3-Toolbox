@@ -136,7 +136,7 @@ def _read_card_locks(project_name):
     except FileNotFoundError:
         return set()
     except (ValueError, OSError) as exc:
-        raise ClipLockedError("锁卡记录无法读取，为保护素材已停止操作，请检查项目的 .card_locks.json。") from exc
+        raise ClipLockedError("The card lock record cannot be read; the operation was stopped to protect your material. Check the project's .card_locks.json.") from exc
 
 
 def _with_card_locks(project_name, index):
@@ -150,17 +150,17 @@ def _with_card_locks(project_name, index):
 def set_clip_locks(project_name: str, clip_ids: list, locked: bool):
     """Publish one atomic batch; invalid or missing cards leave all locks intact."""
     if not isinstance(project_name, str) or not project_name.strip():
-        raise ValueError("请选择项目。")
+        raise ValueError("Please select a project.")
     if type(locked) is not bool or not isinstance(clip_ids, list) or not clip_ids:
-        raise ValueError("请选择需要锁定或解锁的卡片。")
+        raise ValueError("Please select the cards to lock or unlock.")
     if any(not isinstance(item, str) or not item for item in clip_ids):
-        raise ValueError("卡片编号无效。")
+        raise ValueError("Invalid card ID.")
     existing_project_dir(project_name)
     index = load_project_index(project_name)
     available = {card.get("clip_id") for card in index.get("clips", [])}
     ids = set(clip_ids)
     if not ids <= available:
-        raise ValueError("部分卡片已不存在，请刷新后重试。")
+        raise ValueError("Some cards no longer exist; refresh and try again.")
     locks = _read_card_locks(project_name)
     locks = locks | ids if locked else locks - ids
     atomic_write_json(os.path.join(_project_dir_for(project_name), LOCKS_NAME), sorted(locks))
@@ -219,7 +219,7 @@ def existing_project_dir(project_name: Any) -> str:
     """Return an existing project folder without creating it."""
     path = _project_dir_for(project_name)
     if not os.path.isdir(path):
-        raise FileNotFoundError("项目目录不存在，请先保存至少一张卡片。")
+        raise FileNotFoundError("The project folder does not exist; save at least one card first.")
     return path
 
 
@@ -257,10 +257,10 @@ def create_project(project_name: str) -> Dict[str, Any]:
     """
     typed = str(project_name or "").strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("h3_clipstream: 项目名称里至少要有一个字母或数字（例如「科幻短片 01」）。")
+        raise ValueError("h3_clipstream: the project name needs at least one letter or digit (e.g. 'Sci-fi Short 01').")
     safe_name = sanitize_project_name(typed)
     if len(safe_name) > MAX_PROJECT_NAME_LENGTH:
-        raise ValueError("h3_clipstream: 项目名称太长，请控制在 %d 个字符以内。" % MAX_PROJECT_NAME_LENGTH)
+        raise ValueError("h3_clipstream: the project name is too long; keep it within %d characters." % MAX_PROJECT_NAME_LENGTH)
     existed = os.path.isdir(os.path.join(get_base_bin_dir(), safe_name))
     index = load_project_index(safe_name)
     logger.info("[Clip Bin] %s project bin '%s'", "Reusing existing" if existed else "Created", safe_name)
@@ -282,20 +282,20 @@ def delete_project(project_name: str, confirm: str = "") -> Dict[str, Any]:
     """
     typed = str(project_name or "").strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("h3_clipstream: 项目名称里至少要有一个字母或数字。")
+        raise ValueError("h3_clipstream: the project name needs at least one letter or digit.")
     safe_name = sanitize_project_name(typed)
     if str(confirm or "").strip() != safe_name:
-        raise ValueError("h3_clipstream: 请先确认要删除的项目名称，再按删除。")
+        raise ValueError("h3_clipstream: confirm the name of the project to delete before pressing delete.")
     with _project_lock(safe_name):
         base_dir = os.path.realpath(get_base_bin_dir())
         target = os.path.realpath(os.path.join(base_dir, safe_name))
         if target == base_dir or os.path.dirname(target) != base_dir:
-            raise ValueError("h3_clipstream: 项目名称无效，只能删除素材库内的项目文件夹。")
+            raise ValueError("h3_clipstream: invalid project name; only project folders inside the library can be deleted.")
         if not os.path.isdir(target):
             return {"name": safe_name, "deleted": False, "clips": 0}
         locks = _read_card_locks(safe_name)
         if locks:
-            raise ClipLockedError("项目中有 %d 张已锁定的 shot，请先解除锁定再删除整个项目。" % len(locks))
+            raise ClipLockedError("The project has %d locked shots; unlock them before deleting the whole project." % len(locks))
         cards = len(load_project_index(safe_name).get("clips", []))
         shutil.rmtree(target)
     logger.info("[Clip Bin] Deleted project bin '%s' (%d cards)", safe_name, cards)
@@ -313,10 +313,10 @@ def rename_project(project_name: str, new_name: str) -> Dict[str, Any]:
     old = sanitize_project_name(str(project_name or "").strip())
     typed = str(new_name or "").strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("h3_clipstream: 项目名称里至少要有一个字母或数字（例如「科幻短片 01」）。")
+        raise ValueError("h3_clipstream: the project name needs at least one letter or digit (e.g. 'Sci-fi Short 01').")
     new = sanitize_project_name(typed)
     if len(new) > MAX_PROJECT_NAME_LENGTH:
-        raise ValueError("h3_clipstream: 项目名称太长，请控制在 %d 个字符以内。" % MAX_PROJECT_NAME_LENGTH)
+        raise ValueError("h3_clipstream: the project name is too long; keep it within %d characters." % MAX_PROJECT_NAME_LENGTH)
     if old == new:
         return {"old": old, "name": new, "renamed": False}
 
@@ -325,11 +325,11 @@ def rename_project(project_name: str, new_name: str) -> Dict[str, Any]:
         old_dir = _project_dir_for(old)
         new_dir = _project_dir_for(new)
         if os.path.dirname(os.path.realpath(old_dir)) != base_dir:
-            raise ValueError("h3_clipstream: 项目名称无效，只能重命名素材库内的项目文件夹。")
+            raise ValueError("h3_clipstream: invalid project name; only project folders inside the library can be renamed.")
         if not os.path.isdir(old_dir):
-            raise ValueError("项目「%s」不存在。" % old)
+            raise ValueError("Project '%s' does not exist." % old)
         if os.path.exists(new_dir):
-            raise ValueError("项目「%s」已存在，请换一个名字。" % new)
+            raise ValueError("Project '%s' already exists; choose another name." % new)
         shutil.move(old_dir, new_dir)
         try:
             index_path = os.path.join(new_dir, INDEX_NAME)
@@ -488,7 +488,7 @@ def delete_clip_asset(project_name: str, clip_id: str) -> bool:
     """Remove exactly one archived clip, including both variants; never its source video."""
     directory = checked_asset_dir(get_base_bin_dir(), get_project_dir(project_name), clip_id)
     if clip_id in _read_card_locks(project_name):
-        raise ClipLockedError("这张 shot 已锁定，请先解除锁定再删除。")
+        raise ClipLockedError("This shot is locked; unlock it before deleting.")
     idx = load_project_index(project_name)
     if not any(c.get("clip_id") == clip_id for c in idx.get("clips", [])):
         return False
@@ -514,9 +514,9 @@ def rename_clip(project_name: str, clip_id: str, shot_tag: Any) -> str:
     """Rename one shot (its card title) in both the index and meta.json. Returns the new name."""
     name = " ".join(str(shot_tag or "").split())
     if not name:
-        raise ValueError("镜头名不能为空。")
+        raise ValueError("The shot name cannot be empty.")
     if len(name) > MAX_SHOT_TAG_LENGTH:
-        raise ValueError("镜头名太长，请控制在 %d 个字符以内。" % MAX_SHOT_TAG_LENGTH)
+        raise ValueError("The shot name is too long; keep it within %d characters." % MAX_SHOT_TAG_LENGTH)
     checked_asset_dir(get_base_bin_dir(), get_project_dir(project_name), clip_id)
     idx = load_project_index(project_name)
     found = False
@@ -525,7 +525,7 @@ def rename_clip(project_name: str, clip_id: str, shot_tag: Any) -> str:
             clip["shot_tag"] = name
             found = True
     if not found:
-        raise FileNotFoundError("片段已不存在，请刷新列表。")
+        raise FileNotFoundError("The clip no longer exists; refresh the list.")
     save_project_index(project_name, idx)
     meta_path = os.path.join(get_project_dir(project_name), clip_id, "meta.json")
     if os.path.isfile(meta_path):
@@ -540,7 +540,7 @@ def rename_clip(project_name: str, clip_id: str, shot_tag: Any) -> str:
 def delete_clip_assets(project_name: str, clip_ids: list) -> Dict[str, list]:
     """Delete several shots; locked or missing ones are reported, never removed."""
     if not isinstance(clip_ids, list) or not clip_ids or len(clip_ids) > 500:
-        raise ValueError("请选择要删除的片段。")
+        raise ValueError("Please select the clips to delete.")
     locks = _read_card_locks(project_name)
     deleted, locked, missing = [], [], []
     for clip_id in dict.fromkeys(str(c) for c in clip_ids):
@@ -1028,8 +1028,8 @@ def clip_asset_kind(clip_dir: str) -> str:
 
 def require_clip_kind(clip_dir: str, asset_kind: str) -> None:
     if clip_asset_kind(clip_dir) != asset_kind:
-        saver = "普通 Clip Bin Saver" if asset_kind == "single" else "Dual Clip Saver"
-        raise ValueError(f"此 Picker 只能读取{saver}保存的素材；卡片类型不匹配或 latent 文件缺失。")
+        saver = "standard Clip Bin Saver" if asset_kind == "single" else "Dual Clip Saver"
+        raise ValueError(f"This Picker can only read material saved by the {saver}; the card type does not match or the latent file is missing.")
 
 
 def stage_card_category(clip_dir: str, card: dict) -> str:

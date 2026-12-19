@@ -79,12 +79,12 @@ app.registerExtension({
 });
 
 function dualVariantName(label, clip) {
-    if (label === "一采") return "一采·原始";
+    if (label === "一采") return "1st pass · raw";
     if (label === "二采") {
         const parent = String(clip?.parent_clip_id || "").trim();
         const initial = ["[INITIAL]", "[INITIAL_GENERATION]"].includes(parent.toUpperCase());
-        if (initial) return "二采·原始";
-        if (parent) return "二采·裁切后";
+        if (initial) return "2nd pass · raw";
+        if (parent) return "2nd pass · trimmed";
     }
     return label;
 }
@@ -104,18 +104,18 @@ function setupClipBinPickerWidget(node, assetKind) {
     const modeDefinitions = [
         {
             prefix: "Auto",
-            label: "🔁 自动接续",
-            hint: "空项目自动生成首段；已有卡片时自动接续最新镜头。",
+            label: "🔁 Auto continue",
+            hint: "An empty project generates the first clip; when cards exist it continues from the latest shot.",
         },
         {
             prefix: "Force Initial",
-            label: "🎬 强制首段",
-            hint: "忽略库内历史素材，本次始终按无上下文的首段生成。",
+            label: "🎬 Force first clip",
+            hint: "Ignores the library history; this run is always generated as a first clip without context.",
         },
         {
             prefix: "Strict Chaining",
-            label: "🔗 严格接续",
-            hint: "必须接续指定或最新镜头；项目为空时明确报错。",
+            label: "🔗 Strict continue",
+            hint: "Must continue from the specified or latest shot; raises an error if the project is empty.",
         },
     ];
     const modeRow = document.createElement("div");
@@ -139,7 +139,7 @@ function setupClipBinPickerWidget(node, assetKind) {
 
     if (modeWidget) {
         const values = Array.isArray(modeWidget.options?.values) ? modeWidget.options.values : [];
-        modeWidget.label = "运行模式";
+        modeWidget.label = "Run mode";
         modeWidget.options = modeWidget.options || {};
         modeWidget.options.hidden = true;
         for (const item of modeDefinitions) {
@@ -149,7 +149,7 @@ function setupClipBinPickerWidget(node, assetKind) {
             button.className = "amiao-minimax-clip-bin-mode-btn";
             button.dataset.mode = item.prefix;
             button.textContent = item.label;
-            button.title = `${item.hint}\n保存值：${value || item.prefix}`;
+            button.title = `${item.hint}\nSaved value: ${value || item.prefix}`;
             button.disabled = !value;
             button.onclick = event => {
                 event.stopPropagation();
@@ -183,13 +183,13 @@ function setupClipBinPickerWidget(node, assetKind) {
     const batchModeButton = document.createElement("button");
     batchModeButton.type = "button";
     batchModeButton.className = "amiao-minimax-clip-bin-refresh-btn";
-    batchModeButton.textContent = "批量锁定";
+    batchModeButton.textContent = "Batch lock";
     batchModeButton.setAttribute("aria-pressed", "false");
     actionsWrap.appendChild(batchModeButton);
 
     const refreshBtn = document.createElement("button");
     refreshBtn.className = "amiao-minimax-clip-bin-refresh-btn";
-    refreshBtn.innerText = "🔄 刷新";
+    refreshBtn.innerText = "🔄 Refresh";
     actionsWrap.appendChild(refreshBtn);
 
     // Zoom controls
@@ -199,11 +199,11 @@ function setupClipBinPickerWidget(node, assetKind) {
     const btnZoomIn = document.createElement("button");
     btnZoomIn.className = "amiao-minimax-clip-bin-refresh-btn";
     btnZoomIn.textContent = "+";
-    btnZoomIn.title = "放大卡片";
+    btnZoomIn.title = "Enlarge cards";
     const btnZoomOut = document.createElement("button");
     btnZoomOut.className = "amiao-minimax-clip-bin-refresh-btn";
     btnZoomOut.textContent = "−";
-    btnZoomOut.title = "缩小卡片";
+    btnZoomOut.title = "Shrink cards";
     actionsWrap.appendChild(btnZoomOut);
     actionsWrap.appendChild(zoomLabel);
     actionsWrap.appendChild(btnZoomIn);
@@ -224,12 +224,12 @@ function setupClipBinPickerWidget(node, assetKind) {
     const allLabel = document.createElement("label");
     const selectAll = document.createElement("input");
     selectAll.type = "checkbox";
-    allLabel.append(selectAll, document.createTextNode(" 全选"));
+    allLabel.append(selectAll, document.createTextNode(" Select all"));
     const markedCount = document.createElement("span");
     const batchLock = document.createElement("button");
     const batchUnlock = document.createElement("button");
-    batchLock.textContent = "锁定所选";
-    batchUnlock.textContent = "解锁所选";
+    batchLock.textContent = "Lock selected";
+    batchUnlock.textContent = "Unlock selected";
     for (const button of [batchLock, batchUnlock]) {
         button.type = "button";
         button.className = "amiao-minimax-clip-bin-refresh-btn";
@@ -241,14 +241,14 @@ function setupClipBinPickerWidget(node, assetKind) {
     container.appendChild(batchRow);
     function syncMarked() {
         batchRow.style.display = batchMode ? "flex" : "none";
-        batchModeButton.textContent = batchMode ? "退出批量" : "批量锁定";
+        batchModeButton.textContent = batchMode ? "Exit batch" : "Batch lock";
         batchModeButton.setAttribute("aria-pressed", String(batchMode));
         batchModeButton.disabled = lockBusy;
         deck.querySelectorAll("input[data-clip-id]").forEach(input => {
             input.hidden = !batchMode;
             input.checked = marked.has(input.dataset.clipId);
         });
-        markedCount.textContent = `已勾选 ${marked.size}`;
+        markedCount.textContent = `${marked.size} checked`;
         selectAll.checked = visibleClips.length > 0 && marked.size === visibleClips.length;
         selectAll.indeterminate = marked.size > 0 && !selectAll.checked;
         selectAll.disabled = lockBusy || !visibleClips.length;
@@ -276,7 +276,7 @@ function setupClipBinPickerWidget(node, assetKind) {
     async function changeLocks(ids, locked, project) {
         if (lockBusy || signal.aborted) return;
         lockBusy = true;
-        lockStatus.textContent = "保存中…";
+        lockStatus.textContent = "Saving…";
         syncMarked();
         try {
             const response = await api.fetchApi("/amiaomiao_h3/clip_bin/lock", {
@@ -284,13 +284,13 @@ function setupClipBinPickerWidget(node, assetKind) {
                 body: JSON.stringify({ project, clip_ids: ids, locked }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || `保存失败 (${response.status})，请确认已重启 ComfyUI。`);
+            if (!response.ok) throw new Error(data.error || `Save failed (${response.status}); make sure ComfyUI has been restarted.`);
             if ((projectWidget?.value || "Default_Project") === project && !signal.aborted) {
                 await loadClips();
-                lockStatus.textContent = `${ids.length} 张已${locked ? "锁定" : "解锁"}`;
+                lockStatus.textContent = `${ids.length} ${locked ? "locked" : "unlocked"}`;
             }
         } catch (error) {
-            lockStatus.textContent = error.message || "保存失败，请重试。";
+            lockStatus.textContent = error.message || "Save failed; please try again.";
         } finally {
             lockBusy = false;
             syncMarked();
@@ -340,10 +340,10 @@ function setupClipBinPickerWidget(node, assetKind) {
     footer.className = "amiao-minimax-clip-bin-footer";
     const selectionInfo = document.createElement("div");
     selectionInfo.className = "amiao-minimax-clip-bin-selection-info";
-    selectionInfo.innerHTML = `选中镜头: <span class="amiao-minimax-clip-bin-selected-target">${selectionWidget?.value || "latest"}</span>`;
+    selectionInfo.innerHTML = `Selected shot: <span class="amiao-minimax-clip-bin-selected-target">${selectionWidget?.value || "latest"}</span>`;
 
     const hintText = document.createElement("div");
-    hintText.innerText = "👉 点选片段作为接续源";
+    hintText.innerText = "👉 Click a clip to use it as the continuation source";
     footer.appendChild(selectionInfo);
     footer.appendChild(hintText);
     container.appendChild(footer);
@@ -387,7 +387,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                 <span class="amiao-minimax-modal-shot-title">🎬 ${clip.shot_tag || "Shot"}</span>
                 <span class="amiao-minimax-modal-clip-id">${clip.clip_id}</span>
             </div>
-            <button class="amiao-minimax-modal-close-btn" title="关闭 (Esc)">✕</button>
+            <button class="amiao-minimax-modal-close-btn" title="Close (Esc)">✕</button>
         `;
 
         // Modal Body
@@ -407,9 +407,9 @@ function setupClipBinPickerWidget(node, assetKind) {
         const metaPanel = document.createElement("div");
         metaPanel.className = "amiao-minimax-modal-meta";
         metaPanel.innerHTML = `
-            <div class="amiao-minimax-modal-meta-title">镜头属性看板</div>
+            <div class="amiao-minimax-modal-meta-title">Shot properties</div>
             <div class="amiao-minimax-modal-row">
-                <span class="label">归属项目:</span>
+                <span class="label">Project:</span>
                 <span class="value">${projectName}</span>
             </div>
             ${(() => {
@@ -418,26 +418,26 @@ function setupClipBinPickerWidget(node, assetKind) {
                         .filter(([, v]) => v && v.has_latent)
                         .map(([label, v]) => `
                             <div class="amiao-minimax-modal-row">
-                                <span class="label">${dualVariantName(label, clip)} 时长:</span>
-                                <span class="value">${v.duration_seconds != null ? Number(v.duration_seconds).toFixed(2) + " 秒" : "?"}${v.frames ? ` (${v.frames} 帧)` : ""}</span>
+                                <span class="label">${dualVariantName(label, clip)} duration:</span>
+                                <span class="value">${v.duration_seconds != null ? Number(v.duration_seconds).toFixed(2) + " s" : "?"}${v.frames ? ` (${v.frames} frames)` : ""}</span>
                             </div>`);
-                    return rows.join("") || `<div class="amiao-minimax-modal-row"><span class="label">规格参数:</span><span class="value">—</span></div>`;
+                    return rows.join("") || `<div class="amiao-minimax-modal-row"><span class="label">Specs:</span><span class="value">—</span></div>`;
                 }
-                const durTxt = clip.duration_seconds != null ? Number(clip.duration_seconds).toFixed(2) + " 秒" : "";
-                return `<div class="amiao-minimax-modal-row"><span class="label">规格参数:</span><span class="value">${[clip.frames ? `${clip.frames} 帧` : "", durTxt, `${clip.fps || 24} fps`].filter(Boolean).join(" | ")}</span></div>`;
+                const durTxt = clip.duration_seconds != null ? Number(clip.duration_seconds).toFixed(2) + " s" : "";
+                return `<div class="amiao-minimax-modal-row"><span class="label">Specs:</span><span class="value">${[clip.frames ? `${clip.frames} frames` : "", durTxt, `${clip.fps || 24} fps`].filter(Boolean).join(" | ")}</span></div>`;
             })()}
             <div class="amiao-minimax-modal-row">
-                <span class="label">生成时间:</span>
-                <span class="value">${clip.created_at || "未知"}</span>
+                <span class="label">Created:</span>
+                <span class="value">${clip.created_at || "unknown"}</span>
             </div>
             ${clip.parent_clip_id ? `
             <div class="amiao-minimax-modal-row">
-                <span class="label">父镜头血缘:</span>
+                <span class="label">Parent shot:</span>
                 <span class="value parent-link" title="${clip.parent_clip_id}">${clip.parent_clip_id}</span>
             </div>` : ""}
             ${clip.prompt ? `
             <div class="amiao-minimax-modal-prompt-wrap">
-                <div class="label">正向描述词 (Prompt):</div>
+                <div class="label">Positive prompt:</div>
                 <div class="prompt-content">${clip.prompt}</div>
             </div>` : ""}
         `;
@@ -451,7 +451,7 @@ function setupClipBinPickerWidget(node, assetKind) {
 
         const selectBtn = document.createElement("button");
         selectBtn.className = "amiao-minimax-modal-select-btn";
-        selectBtn.innerHTML = `🎯 设为当前接续源 (Select Context)`;
+        selectBtn.innerHTML = `🎯 Set as continuation source`;
         selectBtn.onclick = () => {
             if (selectionWidget) {
                 selectionWidget.value = clip.clip_id;
@@ -463,7 +463,7 @@ function setupClipBinPickerWidget(node, assetKind) {
 
         const closeBtn = document.createElement("button");
         closeBtn.className = "amiao-minimax-modal-cancel-btn";
-        closeBtn.innerText = "关闭";
+        closeBtn.innerText = "Close";
         closeBtn.onclick = closeModal;
 
         mFooter.appendChild(selectBtn);
@@ -543,7 +543,7 @@ function setupClipBinPickerWidget(node, assetKind) {
             if (signal.aborted || currentRequest !== requestId) return;
             if (!res.ok) {
                 releasePreviews();
-                deck.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 11px;">未连接到后台服务或素材库为空</div>`;
+                deck.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 11px;">Not connected to the backend, or the library is empty</div>`;
                 return;
             }
             const data = await res.json();
@@ -571,14 +571,14 @@ function setupClipBinPickerWidget(node, assetKind) {
             autoCard.innerHTML = `
                 <div class="amiao-minimax-clip-thumb-wrap">
                     <div class="amiao-minimax-clip-thumb-placeholder">⚡</div>
-                    ${isAutoActive ? '<div class="amiao-minimax-clip-active-badge">当前接续源</div>' : ""}
+                    ${isAutoActive ? '<div class="amiao-minimax-clip-active-badge">Current source</div>' : ""}
                 </div>
                 <div class="amiao-minimax-clip-body">
-                    <div class="amiao-minimax-clip-shot-name">✨ Auto / 自动最新</div>
+                    <div class="amiao-minimax-clip-shot-name">✨ Auto / latest</div>
                     <div class="amiao-minimax-clip-metrics">
-                        <span>首段开辟 / 持续自动</span>
+                        <span>First clip / auto continue</span>
                     </div>
-                    <div class="amiao-minimax-clip-lineage">智能递推 | 零手动配置</div>
+                    <div class="amiao-minimax-clip-lineage">Auto chaining | no manual setup</div>
                 </div>
             `;
             autoCard.onclick = () => {
@@ -594,7 +594,7 @@ function setupClipBinPickerWidget(node, assetKind) {
             if (clips.length === 0) {
                 const emptyMsg = document.createElement("div");
                 emptyMsg.style.cssText = "padding: 20px 10px; color: #64748b; font-size: 11px; white-space: nowrap;";
-                emptyMsg.innerText = "素材库暂无片段，执行生成后将自动收入...";
+                emptyMsg.innerText = "No clips in the library yet; they are added automatically after generation...";
                 deck.appendChild(emptyMsg);
             } else {
                 clips.forEach(clip => {
@@ -624,7 +624,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                         const vidBadge = document.createElement("div");
                         vidBadge.className = "amiao-minimax-clip-video-badge";
                         vidBadge.innerHTML = "▶ MP4";
-                        vidBadge.title = "点击全屏视听播放";
+                        vidBadge.title = "Click to play fullscreen with audio";
                         vidBadge.onclick = (e) => {
                             e.stopPropagation();
                             openVideoModal(clip, currentProject);
@@ -634,7 +634,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                         const playOverlay = document.createElement("button");
                         playOverlay.className = "amiao-minimax-clip-play-overlay";
                         playOverlay.innerHTML = "▶";
-                        playOverlay.title = "视听播放";
+                        playOverlay.title = "Play with audio";
                         playOverlay.onclick = (e) => {
                             e.stopPropagation();
                             openVideoModal(clip, currentProject);
@@ -689,7 +689,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                     if (isActive) {
                         const badge = document.createElement("div");
                         badge.className = "amiao-minimax-clip-active-badge";
-                        badge.innerText = "当前接续源";
+                        badge.innerText = "Current source";
                         thumbWrap.appendChild(badge);
                     }
                     card.appendChild(thumbWrap);
@@ -710,7 +710,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                         const metrics = document.createElement("div");
                         metrics.className = "amiao-minimax-clip-metrics";
                         const durTxt = clip.duration_seconds != null ? Number(clip.duration_seconds).toFixed(2) + "s" : "";
-                        metrics.innerHTML = [clip.frames ? `${clip.frames}帧` : "", durTxt].filter(Boolean).join(" ") || `<span>—</span>`;
+                        metrics.innerHTML = [clip.frames ? `${clip.frames}f` : "", durTxt].filter(Boolean).join(" ") || `<span>—</span>`;
                         body.appendChild(metrics);
                     }
 
@@ -727,8 +727,8 @@ function setupClipBinPickerWidget(node, assetKind) {
                             if (label === "二采") {
                                 const parent = String(clip.parent_clip_id || "").trim();
                                 const initial = ["[INITIAL]", "[INITIAL_GENERATION]"].includes(parent.toUpperCase());
-                                if (initial) badge.title = "首段生成，不经过接续裁切。";
-                                else if (parent) badge.title = "接续生成的二采经过裁切，与一采时长不同属于正常现象。";
+                                if (initial) badge.title = "Generated as a first clip; no continuation trim applied.";
+                                else if (parent) badge.title = "A continued 2nd pass is trimmed, so a duration different from the 1st pass is normal.";
                             }
                             const name = document.createElement("span");
                             name.className = "variant-name";
@@ -746,8 +746,8 @@ function setupClipBinPickerWidget(node, assetKind) {
                     if (clip.parent_clip_id) {
                         const lineage = document.createElement("div");
                         lineage.className = "amiao-minimax-clip-lineage";
-                        lineage.innerText = `↳ 衍生自: ${clip.parent_clip_id.slice(-8)}`;
-                        lineage.title = `父镜头: ${clip.parent_clip_id}`;
+                        lineage.innerText = `↳ From: ${clip.parent_clip_id.slice(-8)}`;
+                        lineage.title = `Parent shot: ${clip.parent_clip_id}`;
                         body.appendChild(lineage);
                     }
 
@@ -758,7 +758,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                     check.dataset.clipId = clip.clip_id;
                     check.hidden = !batchMode;
                     check.checked = marked.has(clip.clip_id);
-                    check.setAttribute("aria-label", `勾选 ${clip.shot_tag || clip.clip_id}`);
+                    check.setAttribute("aria-label", `Check ${clip.shot_tag || clip.clip_id}`);
                     check.onclick = event => event.stopPropagation();
                     check.ondblclick = event => event.stopPropagation();
                     check.onchange = () => {
@@ -770,8 +770,8 @@ function setupClipBinPickerWidget(node, assetKind) {
                     lockButton.type = "button";
                     lockButton.dataset.cardLock = clip.clip_id;
                     lockButton.className = "amiao-minimax-clip-bin-refresh-btn";
-                    lockButton.textContent = clip.locked ? "已锁定" : "锁定";
-                    lockButton.title = clip.locked ? "解除这张 shot 的删除保护" : "锁定这张 shot，防止误删";
+                    lockButton.textContent = clip.locked ? "Locked" : "Lock";
+                    lockButton.title = clip.locked ? "Remove delete protection from this shot" : "Lock this shot to prevent accidental deletion";
                     lockButton.setAttribute("aria-pressed", String(Boolean(clip.locked)));
                     lockButton.disabled = lockBusy;
                     lockButton.ondblclick = event => event.stopPropagation();
@@ -782,7 +782,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                     tools.append(check, lockButton);
                     body.appendChild(tools);
                     const deleteButton = addDeleteButton(body, {
-                        description: `项目「${currentProject}」的 ${clip.shot_tag || clip.clip_id}${clip.variants ? "（含一采、二采）" : ""}`,
+                        description: `${clip.shot_tag || clip.clip_id} of project "${currentProject}"${clip.variants ? " (1st and 2nd pass)" : ""}`,
                         signal,
                         onDelete: async () => {
                             releasePreviews();
@@ -793,7 +793,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                             });
                             if (!response.ok) {
                                 const error = await response.json().catch(() => ({}));
-                                throw new Error(error.error || `删除失败 (${response.status})；请确认已重启 ComfyUI。`);
+                                throw new Error(error.error || `Delete failed (${response.status}); make sure ComfyUI has been restarted.`);
                             }
                             if (!signal.aborted && (projectWidget?.value || "Default_Project") === currentProject) {
                                 await loadClips(clip.clip_id);
@@ -801,7 +801,7 @@ function setupClipBinPickerWidget(node, assetKind) {
                         },
                     });
                     deleteButton.disabled = Boolean(clip.locked);
-                    if (clip.locked) deleteButton.title = "请先解除锁定再删除这张 shot";
+                    if (clip.locked) deleteButton.title = "Unlock this shot before deleting it";
                     card.appendChild(body);
 
                     // Click to select
@@ -826,7 +826,7 @@ function setupClipBinPickerWidget(node, assetKind) {
     }
 
     function updateSelectionDisplay(val) {
-        selectionInfo.innerHTML = `选中镜头: <span class="amiao-minimax-clip-bin-selected-target">${val}</span>`;
+        selectionInfo.innerHTML = `Selected shot: <span class="amiao-minimax-clip-bin-selected-target">${val}</span>`;
     }
 
     // Bind refresh button

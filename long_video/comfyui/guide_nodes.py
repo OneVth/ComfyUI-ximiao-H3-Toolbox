@@ -82,9 +82,9 @@ def _native_add_guide():
         from comfy_extras.nodes_minimax_h3 import MiniMaxH3AddGuide
     except Exception as exc:  # pragma: no cover - depends on the ComfyUI build
         _NATIVE_ERROR = (
-            "本插件的「H3 Guide 时间轴」需要当前 ComfyUI 提供原生 MiniMaxH3AddGuide "
-            "(comfy_extras.nodes_minimax_h3)。这个版本里没有该节点，所以本节点不可用；"
-            "本插件的其他节点不受影响。原因：%s" % exc
+            "This plugin's 'H3 Guide Timeline' needs the native MiniMaxH3AddGuide of the current ComfyUI "
+            "(comfy_extras.nodes_minimax_h3). This version does not have that node, so this node is unavailable; "
+            "the other nodes of this plugin are not affected. Reason: %s" % exc
         )
         logger.warning("[H3 Guide Timeline] native Add Guide unavailable: %s", exc)
         raise RuntimeError(_NATIVE_ERROR)
@@ -103,12 +103,12 @@ def _latent_frame_count(latent, table=None) -> tuple:
     if isinstance(latent, dict):
         samples = latent.get("samples")
     if samples is None:
-        return 0, "latent 输入是空的：请连接 MiniMax H3 的 AV latent（例如 MiniMax H3 Reference to Video 的 latent 输出）。"
+        return 0, "The latent input is empty: connect a MiniMax H3 AV latent (e.g. the latent output of MiniMax H3 Reference to Video)."
     if not getattr(samples, "is_nested", False):
-        return 0, "latent 不是 MiniMax H3 的 AV latent（samples 不是嵌套张量）。"
+        return 0, "The latent is not a MiniMax H3 AV latent (samples is not a nested tensor)."
     tensors = getattr(samples, "tensors", None) or []
     if len(tensors) != 2 or tensors[0].ndim != 5 or tensors[0].shape[1] != 24:
-        return 0, "latent 不是 MiniMax H3 的 AV latent：需要 [视频 24 通道 + 音频] 两个张量。"
+        return 0, "The latent is not a MiniMax H3 AV latent: two tensors [video 24 channels + audio] are required."
     return frame_count_from_latent_t(int(tensors[0].shape[2]), table), ""
 
 
@@ -125,7 +125,7 @@ def _audio_window(total: int, guide: dict) -> tuple:
     end = total if end <= 0 else max(0, min(end, total))
     if end <= start:
         raise ValueError(
-            "裁切区间是空的：起点 %d 采样点已经在终点 %d 之后（文件只有 %d 个采样点）。"
+            "The trim range is empty: start sample %d is already past end sample %d (the file has only %d samples)."
             % (start, end, total))
     return start, end
 
@@ -141,7 +141,7 @@ def _image_meta(path: str) -> tuple:
             raise ValueError("%s has no usable size" % path)
         if image.width * image.height > MAX_SOURCE_PIXELS:
             raise ValueError(
-                "%dx%d 超过参考图允许的 %d 像素上限，请先缩小这张图"
+                "%dx%d exceeds the %d pixel limit for reference images; shrink this image first"
                 % (image.width, image.height, MAX_SOURCE_PIXELS))
         return int(image.width), int(image.height)
 
@@ -178,7 +178,7 @@ def _decode_image_frames(path: str) -> torch.Tensor:
             raise ValueError("%s has no usable size" % path)
         if image.width * image.height > MAX_SOURCE_PIXELS:
             raise ValueError(
-                "%dx%d 超过参考图允许的 %d 像素上限，请先缩小这张图"
+                "%dx%d exceeds the %d pixel limit for reference images; shrink this image first"
                 % (image.width, image.height, MAX_SOURCE_PIXELS))
         rgb = ImageOps.exif_transpose(image).convert("RGB")
 
@@ -190,7 +190,7 @@ def _decode_audio_window(path: str, guide: dict) -> dict:
     """Decode an audio file and cut it to the card's sample window."""
     if _decode_audio_file is None:
         raise RuntimeError(
-            "当前 ComfyUI 没有 comfy_extras.nodes_audio 的解码器，无法读取音频 Guide。")
+            "The current ComfyUI has no decoder from comfy_extras.nodes_audio, so audio Guides cannot be read.")
     waveform, sample_rate = _decode_audio_file(path)
     if waveform.ndim == 2:
         waveform = waveform.unsqueeze(0)
@@ -229,8 +229,8 @@ def _mark_new_keyframe_strength(conditioning, before: set, strength: float,
     created = [k for k in _keyframes_of(conditioning) if id(k) not in before]
     if len(created) != 1:
         raise ValueError(
-            "「%s」的引导强度无法定位：原生 Add Guide 这次新增了 %d 个 keyframe，"
-            "本节点只在恰好新增一个时写入强度，不会猜。" % (guide["label"], len(created)))
+            "The guide strength of '%s' cannot be located: the native Add Guide added %d keyframes this time; "
+            "this node only writes strength when exactly one is added and will not guess." % (guide["label"], len(created)))
     apply_image_strength(created[0], strength, slot)
 
 
@@ -301,17 +301,17 @@ class H3GuideTimeline(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id=GUIDE_NODE_ID,
-            display_name="H3 Guide 时间轴",
+            display_name="H3 Guide Timeline",
             description=(
-                "在一个节点里管理图片与音频 Guide，并按帧把它们锚定到 MiniMax H3 的 AV latent 上："
-                "内部按时间顺序逐条调用原生 Add Guide，结果依次相接，与手动串联多个 Add Guide 等价。"
-                "两个 VAE 常连即可，只有图片时不调用音频编码，只有音频时不调用视频编码；"
-                "没有任何启用且已放置的 Guide 时原样透传 positive。不输出 ref_images / ref_audios，"
-                "也不把时间吸附到 17n+5 或 Motion Context。"),
+                "Manages image and audio Guides in one node and anchors them by frame onto the MiniMax H3 AV latent: "
+                "internally it calls the native Add Guide one by one in time order and chains the results, equivalent to chaining several Add Guide nodes by hand. "
+                "Both VAEs can stay connected: audio encoding is not called with images only, and video encoding is not called with audio only; "
+                "with no enabled and placed Guide, positive is passed through unchanged. It does not output ref_images / ref_audios, "
+                "and does not snap times to 17n+5 or Motion Context."),
             category="H3/Guide",
             inputs=[
                 io.Conditioning.Input("positive"),
-                io.Latent.Input("latent", tooltip="MiniMax H3 的 AV latent。视频总帧数由它实际算出，编辑器的时间尺也用这个数。"),
+                io.Latent.Input("latent", tooltip="MiniMax H3 AV latent. The total video frame count is computed from it, and the editor's ruler uses that number."),
                 io.Float.Input(
                     "length_seconds",
                     optional=True,
@@ -320,26 +320,26 @@ class H3GuideTimeline(io.ComfyNode):
                     max=150.0,
                     step=0.1,
                     tooltip=(
-                        "只给编辑器的时间尺用：填目标时间轴长度（秒），面板按 秒 × 24fps 换算成帧并向上对齐到"
-                        " H3 的 17n+5（10 秒 → 240 → 243 帧）。0 或留空表示不设置。运行后仍以 latent 的"
-                        "实际帧数为准；这个值不参与执行，也不改变输出。"),
+                        "Only for the editor's ruler: enter the target timeline length (seconds); the panel converts seconds × 24fps to frames and rounds up to"
+                        " H3's 17n+5 (10 s → 240 → 243 frames). 0 or empty means not set. After a run the latent's"
+                        " actual frame count still wins; this value takes no part in execution and does not change the output."),
                 ),
-                io.Vae.Input("vae", optional=True, tooltip="视频 VAE：有启用且已放置的图片 Guide 时必须连接；没有图片 Guide 时可以留空。"),
-                io.Vae.Input("audio_vae", optional=True, tooltip="音频 VAE：有启用且已放置的音频 Guide 时必须连接；没有音频 Guide 时可以留空。"),
+                io.Vae.Input("vae", optional=True, tooltip="Video VAE: must be connected when there are enabled and placed image Guides; may be left empty when there are none."),
+                io.Vae.Input("audio_vae", optional=True, tooltip="Audio VAE: must be connected when there are enabled and placed audio Guides; may be left empty when there are none."),
                 io.String.Input(
                     "guides",
                     default=DEFAULT_GUIDES,
                     tooltip=(
-                        "Guide 列表的 JSON（由「打开 Guide 编辑器」的面板读写，也可以直接编辑）。"
-                        "每条包含 kind / label / enabled / frame_index 与素材路径；音频另有 "
-                        "source_start_sample / source_end_sample 两个采样点边界。enabled=false 是停用，"
-                        "frame_index 为 null 是待放置：两者都保留在列表里，但不编码、不占配额。"
-                        "文档里的 resolved_frame_count 与 view_state 只是面板状态，不参与执行。"),
+                        "JSON of the Guide list (read and written by the 'Open Guide Editor' panel; it can also be edited directly). "
+                        "Each entry has kind / label / enabled / frame_index and the media path; audio also has "
+                        "source_start_sample / source_end_sample as its two sample boundaries. enabled=false means disabled, "
+                        "frame_index null means unplaced: both stay in the list but are not encoded and use no quota. "
+                        "resolved_frame_count and view_state in the document are panel state only and take no part in execution."),
                 ),
                 io.Boolean.Input(
-                    "enable_guide", display_name="启用时间轴", optional=True, default=True,
-                    label_on="启用", label_off="忽略",
-                    tooltip="关闭后忽略本节点全部图片和音频时间轴信息，positive 原样透传；卡片与编排保留。v2 共享文档仍传递，二采由自己的开关控制。"),
+                    "enable_guide", display_name="Enable timeline", optional=True, default=True,
+                    label_on="Enabled", label_off="Ignored",
+                    tooltip="When off, all image and audio timeline data of this node is ignored and positive is passed through unchanged; cards and arrangement are kept. The v2 shared document is still passed on, and the second pass is controlled by its own switch."),
             ],
             outputs=[io.Conditioning.Output(display_name="positive")],
         )
@@ -401,20 +401,20 @@ class H3GuideTimeline(io.ComfyNode):
             missing = [channel["name"] for channel in channels
                        if channel["active"] and channel["conditioning"] is None]
             if missing:
-                raise ValueError("%s：%s通道已启用，但没有连接对应的 positive。"
+                raise ValueError("%s: the %s channel is enabled, but no matching positive is connected."
                                  % (cls.LOG_TAG, "、".join(missing)))
         active_channels = [channel for channel in channels if channel["active"]]
         second = channels[1]["conditioning"] if cls.DUAL_CHANNEL else None
         if not ordered:
             muted = [guide for guide in parsed if is_muted_image(guide)]
             if muted:
-                print("[%s] %d 张图片 Guide 的引导强度是 0.00，本次没有要编码的素材，positive 原样透传"
+                print("[%s] %d image Guides have guide strength 0.00; nothing to encode this run, positive passed through unchanged"
                       % (cls.LOG_TAG, len(muted)))
             else:
-                print("[%s] 没有启用且已放置的 Guide，positive 原样透传" % cls.LOG_TAG)
+                print("[%s] No enabled and placed Guide; positive passed through unchanged" % cls.LOG_TAG)
             return cls._node_output(channels[0]["conditioning"], second, parsed, 0, guides)
         if not active_channels:
-            print("[%s] 一采与二采 Guide 均已停用，两路 positive 原样透传" % cls.LOG_TAG)
+            print("[%s] First-pass and second-pass Guides are both disabled; both positives passed through unchanged" % cls.LOG_TAG)
             return cls._node_output(channels[0]["conditioning"], second, parsed, 0, guides)
 
         native, table = _native_add_guide()
@@ -433,9 +433,9 @@ class H3GuideTimeline(io.ComfyNode):
         roots = _media_roots()
         problems = []
         if counts[IMAGE_KIND] and vae is None:
-            problems.append("有 %d 个启用的图片 Guide，需要连接视频 VAE（vae 输入）。" % counts[IMAGE_KIND])
+            problems.append("%d enabled image Guides need a video VAE (the vae input)." % counts[IMAGE_KIND])
         if counts[AUDIO_KIND] and audio_vae is None:
-            problems.append("有 %d 个启用的音频 Guide，需要连接音频 VAE（audio_vae 输入）。" % counts[AUDIO_KIND])
+            problems.append("%d enabled audio Guides need an audio VAE (the audio_vae input)." % counts[AUDIO_KIND])
 
         # Pass 1 - headers only. An image's size and a WAV's sample count come from
         # the file header, so an out-of-range or empty-trim guide at position 30 is
@@ -462,7 +462,7 @@ class H3GuideTimeline(io.ComfyNode):
                     start, end = _audio_window(meta["sample_count"], guide)
                     spans[guide["id"]] = audio_span_frames(end - start, meta["sample_rate"])
             except (ValueError, OSError, RuntimeError) as exc:
-                problems.append("%s 的素材不可用：%s" % (guide["label"], exc))
+                problems.append("The media of %s is unavailable: %s" % (guide["label"], exc))
 
         for channel in active_channels:
             channel_problems = cls._validate(
@@ -473,7 +473,7 @@ class H3GuideTimeline(io.ComfyNode):
             else:
                 problems.extend(channel_problems)
         if problems:
-            raise ValueError("Guide 校验未通过：\n  - " + "\n  - ".join(problems))
+            raise ValueError("Guide validation failed:\n  - " + "\n  - ".join(problems))
 
         # Pass 2 - one media at a time: decode, hand it to the native node, drop it.
         # The conditioning is what grows across the loop, never the media, so thirty
@@ -484,7 +484,7 @@ class H3GuideTimeline(io.ComfyNode):
         # card is not in the ordered list at all, so it never asks for the adaptation.
         per_image = cls.STRENGTH_ENABLED and has_reduced_strength(ordered)
         if per_image and not install_strength_patch():
-            raise ValueError("%s 需要逐图引导强度，但它无法在当前 ComfyUI 上启用：%s"
+            raise ValueError("%s needs per-image guide strength, but it cannot be enabled on the current ComfyUI: %s"
                              % (cls.LOG_TAG, install_reason()))
 
         for guide in ordered:
@@ -511,13 +511,13 @@ class H3GuideTimeline(io.ComfyNode):
                 if release["enabled"] and guide["kind"] == IMAGE_KIND:
                     created = [k for k in _keyframes_of(conditioned) if id(k) not in before]
                     if len(created) != 1:
-                        raise ValueError("关键帧阶段控制无法唯一定位本时间轴新增的图片条件。")
+                        raise ValueError("Keyframe stage control cannot uniquely locate the image conditions added by this timeline.")
                     created[0][RELEASE_KEY] = release["threshold"]
             del image, audio
 
         keyframe_counts = [len(_keyframes_of(channel["conditioning"]))
                            for channel in active_channels]
-        channel_note = ("；通道：" + "、".join(channel["name"] for channel in active_channels)
+        channel_note = ("; channels: " + ", ".join(channel["name"] for channel in active_channels)
                         if cls.DUAL_CHANNEL else "")
         print("[%s] %d guides anchored (%d image / %d audio) on a %d frame video "
               "(%.3f s @ %d FPS); conditioning now carries %s keyframes%s%s"
@@ -551,26 +551,26 @@ class H3GuideTimelineV2(H3GuideTimeline):
     def define_schema(cls) -> io.Schema:
         schema = super().define_schema()
         schema.node_id = GUIDE_NODE_V2_ID
-        schema.display_name = "H3 Guide 时间轴 v2"
+        schema.display_name = "H3 Guide Timeline v2"
         schema.description = (
-            "与「H3 Guide 时间轴」同等的图片/音频时间轴，另外可以为每张图片 Guide 单独设置引导强度："
-            "1.00 与原生 Add Guide 一致；0.05-0.95 数值越低，这张图对画面的约束越弱，动作与场景衔接的自由度越大；"
-            "0.00 表示这张图片不加入 conditioning：卡片、插入位置和强度值都保留，但本次不解码、不编码。"
-            "强度只作用于本节点新建的图片条件：首尾帧、上游已有的 Guide、普通参考图和全部音频条件都保持原生参数。"
-            "强度范围 0.00-1.00、步进 0.05，音频没有强度项。两个 VAE 端口和接线方式与旧节点一致，可以一直连着，"
-            "执行时按实际生效的素材决定是否调用：强度 0.00 的图片不需要视频 VAE。"
-            "当前 ComfyUI 无法启用逐图强度时本节点会明确报错，不会静默退回全局强度。"
-            "本节点只负责一采；二采使用独立的信息传输节点，避免跨采样阶段形成依赖环。")
+            "The same image/audio timeline as 'H3 Guide Timeline', plus a separate guide strength for each image Guide: "
+            "1.00 matches the native Add Guide; 0.05-0.95: the lower the value, the weaker the image constrains the picture and the more freedom motion and scene transitions get; "
+            "0.00 means the image is not added to the conditioning: the card, position and strength value are kept, but it is neither decoded nor encoded this run. "
+            "Strength only affects image conditions created by this node: first/last frames, Guides already present upstream, plain reference images and all audio conditions keep their native parameters. "
+            "Strength range 0.00-1.00 in steps of 0.05; audio has no strength. Both VAE ports and the wiring match the old node and can stay connected; "
+            "at run time they are called only as the media in effect requires: images at strength 0.00 need no video VAE. "
+            "When the current ComfyUI cannot enable per-image strength this node raises a clear error and never silently falls back to global strength. "
+            "This node handles the first pass only; the second pass uses a separate relay node to avoid a dependency loop across sampling stages.")
         schema.outputs.append(io.String.Output(
-            display_name="共享 Guide 文档",
-            tooltip="连接到「H3 Guide 时间轴 v2（二采信息传输）」的共享 Guide 文档输入；只传编辑数据，不传 conditioning 或 latent。"))
+            display_name="Shared Guide document",
+            tooltip="Connect to the shared Guide document input of 'H3 Guide Timeline v2 (2nd-pass relay)'; carries edit data only, not conditioning or latent."))
         for item in schema.inputs:
             if getattr(item, "id", None) == "guides":
                 item.tooltip = (
-                    "Guide 列表的 JSON（由「打开 Guide 编辑器」的面板读写，也可以直接编辑）。格式与"
-                    "「H3 Guide 时间轴」一致，只是图片条目多一个 strength（0.00-1.00，缺省 1.00，"
-                    "缺字段按 1.00 读取；0.00 表示这张图片不加入 conditioning）。strength 计入执行指纹："
-                    "改强度会重新编码，改选中卡片、缩放或滚动时间轴不会。")
+                    "JSON of the Guide list (read and written by the 'Open Guide Editor' panel; it can also be edited directly). Same format as "
+                    "'H3 Guide Timeline', except that image entries have an extra strength (0.00-1.00, default 1.00, "
+                    "a missing field reads as 1.00; 0.00 means the image is not added to the conditioning). strength is part of the execution fingerprint: "
+                    "changing strength re-encodes; changing the selected card, zoom or timeline scroll does not.")
         return schema
 
 class H3GuideTimelineV2B(H3GuideTimelineV2):
@@ -587,30 +587,30 @@ class H3GuideTimelineV2B(H3GuideTimelineV2):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id=GUIDE_NODE_V2_B_ID,
-            display_name="H3 Guide 时间轴 v2（二采信息传输）",
+            display_name="H3 Guide Timeline v2 (2nd-pass relay)",
             description=(
-                "把一采 v2 的共享 Guide 文档应用到独立的二采 positive / latent。"
-                "本节点没有编辑器、时间轴或本地 Guide 文档；素材、时间位置和逐图强度都在一采 v2 中编辑。"
-                "关闭「启用二采 Guide」时不读取文档、不校验 latent、不调用 VAE，positive 原样透传。"),
+                "Applies the shared Guide document of the first-pass v2 node to a separate second-pass positive / latent. "
+                "This node has no editor, timeline or local Guide document; media, time positions and per-image strength are all edited in the first-pass v2 node. "
+                "With 'Enable 2nd-pass Guide' off, the document is not read, the latent is not validated, no VAE is called and positive is passed through unchanged."),
             category="H3/Guide",
             inputs=[
                 io.Conditioning.Input(
-                    "positive", display_name="二采 positive",
-                    tooltip="二采 Reference to Video 的 positive；关闭 Guide 或没有生效素材时原样透传。"),
+                    "positive", display_name="2nd-pass positive",
+                    tooltip="positive of the second-pass Reference to Video; passed through unchanged when Guide is off or no media takes effect."),
                 io.Latent.Input(
-                    "latent", display_name="二采 latent",
-                    tooltip="二采 MiniMax H3 AV latent，尺寸、帧数与音频轨长度均从本输入读取。"),
+                    "latent", display_name="2nd-pass latent",
+                    tooltip="Second-pass MiniMax H3 AV latent; size, frame count and audio track length are all read from this input."),
                 io.String.Input(
-                    "shared_guides", display_name="共享 Guide 文档", optional=True, force_input=True,
-                    tooltip="连接一采 v2 的「共享 Guide 文档」输出。本端口只传编辑数据，不传 conditioning 或 latent。"),
-                io.Vae.Input("vae", optional=True, tooltip="视频 VAE：共享文档中有实际生效的图片 Guide 时必须连接。"),
-                io.Vae.Input("audio_vae", optional=True, tooltip="音频 VAE：共享文档中有实际生效的音频 Guide 时必须连接。"),
+                    "shared_guides", display_name="Shared Guide document", optional=True, force_input=True,
+                    tooltip="Connect the 'Shared Guide document' output of the first-pass v2 node. This port carries edit data only, not conditioning or latent."),
+                io.Vae.Input("vae", optional=True, tooltip="Video VAE: must be connected when the shared document has image Guides that actually take effect."),
+                io.Vae.Input("audio_vae", optional=True, tooltip="Audio VAE: must be connected when the shared document has audio Guides that actually take effect."),
                 io.Boolean.Input(
-                    "enable_guide", display_name="启用二采 Guide", default=True,
-                    label_on="开启", label_off="关闭",
-                    tooltip="开启后应用共享 Guide；关闭后不读取文档、不编码，二采 positive 原样透传。"),
+                    "enable_guide", display_name="Enable 2nd-pass Guide", default=True,
+                    label_on="On", label_off="Off",
+                    tooltip="When on, the shared Guide is applied; when off, the document is not read, nothing is encoded and the second-pass positive is passed through unchanged."),
             ],
-            outputs=[io.Conditioning.Output(display_name="二采 positive")],
+            outputs=[io.Conditioning.Output(display_name="2nd-pass positive")],
         )
 
     @classmethod
@@ -639,7 +639,7 @@ class H3GuideTimelineV2B(H3GuideTimelineV2):
             return io.NodeOutput(positive)
         if shared_guides is None:
             raise ValueError(
-                "%s：请连接一采 v2 的「共享 Guide 文档」，或关闭「启用二采 Guide」。"
+                "%s: connect the 'Shared Guide document' of the first-pass v2 node, or turn off 'Enable 2nd-pass Guide'."
                 % cls.LOG_TAG)
         return cls._run(positive, latent, shared_guides,
                         vae=vae, audio_vae=audio_vae)

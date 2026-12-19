@@ -48,11 +48,11 @@ def _windows_pick_file(initial_dir: str = ""):
     try:
         return filedialog.askopenfilename(
             parent=root,
-            title="选择 H3 源视频（只读取路径，不上传）",
+            title="Select H3 source video (path only, no upload)",
             initialdir=initial_dir or None,
             filetypes=[
-                ("视频文件", "*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mts *.m2ts *.wmv"),
-                ("所有文件", "*.*"),
+                ("Video files", "*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mts *.m2ts *.wmv"),
+                ("All files", "*.*"),
             ],
         )
     finally:
@@ -62,9 +62,9 @@ def _windows_pick_file(initial_dir: str = ""):
 def choose_system_video():
     """Open on the ComfyUI host, then validate the selected absolute path."""
     if platform.system() != "Windows":
-        raise RuntimeError("系统文件选择框目前仅支持 Windows；请在手动路径中粘贴完整路径。")
+        raise RuntimeError("The system file dialog currently supports Windows only; paste the full path into the manual path field.")
     if not _dialog_lock.acquire(blocking=False):
-        raise RuntimeError("系统文件选择框已经打开，请先完成或取消当前选择。")
+        raise RuntimeError("The system file dialog is already open; finish or cancel the current selection first.")
     try:
         input_root = os.path.realpath(folder_paths.get_input_directory())
         initial_dir = _remembered_directory() or (input_root if os.path.isdir(input_root) else "")
@@ -167,7 +167,7 @@ def _raise_explorer(folder: str, previous, timeout: float = 2.0) -> bool:
 def open_local_folder(path: str) -> None:
     """Reveal one folder in the host's file manager; only the path is used."""
     if platform.system() != "Windows":
-        raise RuntimeError("打开本地目录目前仅支持 Windows。")
+        raise RuntimeError("Opening a local folder currently supports Windows only.")
     target = os.path.realpath(path)
     previous = set()
     try:

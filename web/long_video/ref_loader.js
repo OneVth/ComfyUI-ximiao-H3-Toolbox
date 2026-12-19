@@ -194,10 +194,10 @@ function setAllEntriesSkip(entries, skip, max) {
 const SPECS = {
     [IMAGE_NODE]: {
         kind: "image",
-        noun: "图片",
-        brandTitle: "H3 图片参考",
-        brandTag: "9 槽直出",
-        stageTitle: "图片参考槽位",
+        noun: "image",
+        brandTitle: "H3 Image Reference",
+        brandTag: "9 direct slots",
+        stageTitle: "Image reference slots",
         portsLabel: "ref_image_0..8",
         icon: "image",
         max: MAX_REF_IMAGES,
@@ -211,10 +211,10 @@ const SPECS = {
     },
     [AUDIO_NODE]: {
         kind: "audio",
-        noun: "音频",
-        brandTitle: "H3 音频参考",
-        brandTag: "3 槽直出",
-        stageTitle: "音频参考槽位",
+        noun: "audio",
+        brandTitle: "H3 Audio Reference",
+        brandTag: "3 direct slots",
+        stageTitle: "Audio reference slots",
         portsLabel: "ref_audio_0..2",
         icon: "volume-up",
         max: MAX_REF_AUDIOS,
@@ -229,19 +229,19 @@ const SPECS = {
 };
 
 const LABELS = {
-    media_files: "🎞 参考素材列表",
-    target_megapixels: "🎯 目标像素量 (MP)",
-    resampling_method: "🔍 重采样算法",
-    upscale_small_images: "↕ 放大小图至目标 MP",
-    project_name: "📦 项目素材库",
+    media_files: "🎞 Reference list",
+    target_megapixels: "🎯 Target pixels (MP)",
+    resampling_method: "🔍 Resampling method",
+    upscale_small_images: "↕ Upscale small images to target MP",
+    project_name: "📦 Project library",
 };
 
 const TOOLTIPS = {
-    media_files: "由下方卡片面板写入的 JSON 列表；卡片顺序就是 ref_image_0..8 / ref_audio_0..2 的槽位顺序。",
-    target_megapixels: "每张图的目标像素量（百万像素），按各自比例缩放并对齐 32 像素网格。",
-    resampling_method: "缩放用的重采样算法：Lanczos / Bicubic / Bilinear / Nearest。",
-    upscale_small_images: "开启：小图放大到目标 MP；关闭：小图保持原面积，仅微调到 32 的倍数。",
-    project_name: "当前关联的参考素材项目库名称，只保存路径与排列，不复制原文件。",
+    media_files: "JSON list written by the card panel below; card order is the slot order of ref_image_0..8 / ref_audio_0..2.",
+    target_megapixels: "Target pixel count per image (megapixels); each is scaled at its own aspect ratio and aligned to a 32-pixel grid.",
+    resampling_method: "Resampling algorithm used for scaling: Lanczos / Bicubic / Bilinear / Nearest.",
+    upscale_small_images: "On: small images are upscaled to the target MP. Off: small images keep their area and are only adjusted to a multiple of 32.",
+    project_name: "Name of the linked reference project library; only paths and order are saved, original files are not copied.",
 };
 
 app.registerExtension({
@@ -492,7 +492,7 @@ class RefLoaderPanel {
         const response = await api.fetchApi(path, { cache: "no-store", ...options });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-            const err = new Error(data.error || `请求失败（HTTP ${response.status}）`);
+            const err = new Error(data.error || `Request failed (HTTP ${response.status})`);
             err.status = response.status;
             err.data = data;
             throw err;
@@ -546,26 +546,26 @@ class RefLoaderPanel {
             this.activeSlotValEl.textContent = `${active.length} / ${this.spec.max}`;
         }
         if (this.parkedSlotValEl) {
-            this.parkedSlotValEl.textContent = `${parked.length} 张`;
+            this.parkedSlotValEl.textContent = `${parked.length} cards`;
         }
         if (this.projectStatusEl) {
             this.projectStatusEl.textContent = bound
-                ? (dirty ? "有未保存改动" : "已同步")
-                : (this.entries.length ? "未存库" : "空项目");
+                ? (dirty ? "Unsaved changes" : "Synced")
+                : (this.entries.length ? "Not saved" : "Empty project");
         }
         if (this.projectSubCountEl) {
             this.projectSubCountEl.textContent = diskCount > 0
-                ? `${this.entries.length} 张 · 库 ${diskCount}`
-                : `${this.entries.length} 张卡片`;
+                ? `${this.entries.length} cards · library ${diskCount}`
+                : `${this.entries.length} cards`;
         }
         if (this.projectDirtyPill) {
-            this.projectDirtyPill.textContent = bound ? "未保存" : "未存库";
+            this.projectDirtyPill.textContent = bound ? "Unsaved" : "Not saved";
             this.projectDirtyPill.hidden = !dirty;
         }
         if (this.projectSaveBtn) {
             this.projectSaveBtn.classList.toggle("is-warn-pulse", dirty);
             const span = this.projectSaveBtn.querySelector("span");
-            if (span) span.textContent = dirty && bound ? "保存改动" : "保存库";
+            if (span) span.textContent = dirty && bound ? "Save changes" : "Save library";
         }
     }
 
@@ -645,8 +645,8 @@ class RefLoaderPanel {
         // Left Rail Footer: Unified 50%-200% Free Card-Size Slider
         const railFoot = el("div", "hub-rail-foot");
         const scaleRow = el("div", "hub-scale-row");
-        const scaleLabel = el("span", "hub-scale-lbl", "卡片大小");
-        scaleLabel.title = "拖动自由调节右侧卡片显示比例（双击恢复 100%）";
+        const scaleLabel = el("span", "hub-scale-lbl", "Card size");
+        scaleLabel.title = "Drag to scale the cards on the right (double-click to reset to 100%)";
         const scaleSlider = el("input", "hub-scale-slider");
         scaleSlider.type = "range";
         scaleSlider.min = String(CARD_SCALE_MIN);
@@ -654,11 +654,11 @@ class RefLoaderPanel {
         scaleSlider.step = String(CARD_SCALE_STEP);
         scaleSlider.value = this.cardScale.toFixed(2);
         scaleSlider.style.setProperty("--slider-pct", scaleProgress(this.cardScale));
-        scaleSlider.setAttribute("aria-label", "卡片显示大小");
-        scaleSlider.title = "左右拖动自由调节卡片大小（双击恢复 100%）";
+        scaleSlider.setAttribute("aria-label", "Card display size");
+        scaleSlider.title = "Drag left/right to adjust card size (double-click to reset to 100%)";
         const scaleVal = el("button", "hub-scale-val", scalePercent(this.cardScale));
         scaleVal.type = "button";
-        scaleVal.title = "点击恢复默认 100%";
+        scaleVal.title = "Click to reset to 100%";
 
         const applyScale = (nextRaw, persist = false) => {
             const next = normalizeCardScale(nextRaw);
@@ -738,8 +738,8 @@ class RefLoaderPanel {
 
         const block = el("div", "hub-rail-block");
         const headRow = this.eyebrow(
-            `${noun}项目库`,
-            bound ? (dirty ? "有未保存改动" : "已同步") : (this.entries.length ? "未存库" : "空项目"),
+            `${noun} project library`,
+            bound ? (dirty ? "Unsaved changes" : "Synced") : (this.entries.length ? "Not saved" : "Empty project"),
             true
         );
         this.projectStatusEl = headRow.querySelector(".hub-eyebrow-r");
@@ -747,7 +747,7 @@ class RefLoaderPanel {
 
         const cardBtn = el("button", "hub-lib-card");
         cardBtn.type = "button";
-        cardBtn.title = `点击打开${noun}项目库（切换、封面预览、新建、重命名、删除）`;
+        cardBtn.title = `Click to open the ${noun} project library (switch, cover preview, create, rename, delete)`;
         const thumb = el("span", "hub-lib-thumb");
         const firstImg = this.spec.kind === "image"
             ? (this.entries.find(e => !isSkipped(e)) || this.entries[0])
@@ -766,8 +766,8 @@ class RefLoaderPanel {
         const info = el("span", "hub-lib-info");
         info.append(el("span", "hub-lib-name", this.activeProject));
         const sub = el("span", "hub-lib-sub");
-        this.projectSubCountEl = el("span", "", diskCount > 0 ? `${this.entries.length} 张 · 库 ${diskCount}` : `${this.entries.length} 张卡片`);
-        this.projectDirtyPill = el("span", "hub-dirty-pill", bound ? "未保存" : "未存库");
+        this.projectSubCountEl = el("span", "", diskCount > 0 ? `${this.entries.length} cards · library ${diskCount}` : `${this.entries.length} cards`);
+        this.projectDirtyPill = el("span", "hub-dirty-pill", bound ? "Unsaved" : "Not saved");
         this.projectDirtyPill.hidden = !dirty;
         sub.append(this.projectSubCountEl, this.projectDirtyPill);
         info.append(sub);
@@ -781,17 +781,17 @@ class RefLoaderPanel {
         const actsWrap = el("div", "hub-lib-acts-wrap");
         const acts = el("div", "hub-lib-acts h3rl-lib-acts");
         const saveBtn = textButton(
-            dirty && bound ? "保存改动" : "保存库",
+            dirty && bound ? "Save changes" : "Save library",
             "save",
             () => void this.saveProjectPreset(),
             `hub-btn${dirty ? " is-warn-pulse" : ""}`
         );
-        saveBtn.title = `把当前${noun}卡片保存到「${this.activeProject}」项目预设（只存路径、名称与排序，与 H3 参考素材互通）`;
+        saveBtn.title = `Save the current ${noun} cards to the "${this.activeProject}" project preset (only paths, names and order are stored; shared with the H3 reference node)`;
         this.projectSaveBtn = saveBtn;
 
-        const createBtn = iconButton("plus", `新建${noun}项目`, () => this.showCreateProject(actsWrap), "hub-icon-btn");
-        const reloadBtn = iconButton("refresh", "刷新元数据 / 从项目库重载预设", () => void this.onRefreshOrReloadClick(), "hub-icon-btn");
-        const openFolderBtn = iconButton("folder-open", "打开当前项目本地目录", () => void this.openLocalFolder(), "hub-icon-btn");
+        const createBtn = iconButton("plus", `New ${noun} project`, () => this.showCreateProject(actsWrap), "hub-icon-btn");
+        const reloadBtn = iconButton("refresh", "Refresh metadata / reload preset from project library", () => void this.onRefreshOrReloadClick(), "hub-icon-btn");
+        const openFolderBtn = iconButton("folder-open", "Open the current project folder", () => void this.openLocalFolder(), "hub-icon-btn");
 
         acts.append(saveBtn, createBtn, reloadBtn, openFolderBtn);
         actsWrap.append(acts);
@@ -801,14 +801,14 @@ class RefLoaderPanel {
 
     buildImageSettingsBlock() {
         const block = el("div", "hub-rail-block");
-        block.append(this.eyebrow("图片输出设置", "自动 32 对齐", true));
+        block.append(this.eyebrow("Image output settings", "Auto 32-align", true));
         const box = el("div", "hub-param-box");
         box.setAttribute("role", "group");
-        box.setAttribute("aria-label", "图片输出设置");
+        box.setAttribute("aria-label", "Image output settings");
 
         // Row 1: Target Megapixels
         const rowMp = el("div", "hub-param-row");
-        rowMp.title = "每张图的目标像素量（百万像素），按各自比例缩放并对齐 32 像素";
+        rowMp.title = "Target pixel count per image (megapixels); scaled at its own aspect ratio and aligned to 32 pixels";
         const unit = el("span", "hub-unit is-bare");
         const mpInput = el("input");
         mpInput.type = "number";
@@ -816,21 +816,21 @@ class RefLoaderPanel {
         mpInput.max = "8";
         mpInput.step = "0.01";
         mpInput.value = String(this.currentMegapixels());
-        mpInput.setAttribute("aria-label", "图片目标像素量（MP）");
+        mpInput.setAttribute("aria-label", "Image target pixels (MP)");
         mpInput.addEventListener("change", () => {
             const value = Math.min(8, Math.max(0.02, Math.round((Number(mpInput.value) || 0.25) * 100) / 100));
             mpInput.value = String(value);
             this.setWidgetValue(MP_FIELD, value);
         });
         unit.append(mpInput);
-        rowMp.append(el("span", "hub-param-lbl", "目标像素 (MP)"), unit);
+        rowMp.append(el("span", "hub-param-lbl", "Target pixels (MP)"), unit);
         this.mpInputEl = mpInput;
 
         // Row 2: Resampling method
         const rowMethod = el("div", "hub-param-row");
         const methodSel = el("select", "ahr-select hub-param-select");
-        methodSel.title = "图片重采样算法";
-        methodSel.setAttribute("aria-label", "图片重采样");
+        methodSel.title = "Image resampling method";
+        methodSel.setAttribute("aria-label", "Image resampling");
         for (const opt of RESAMPLE_OPTIONS) {
             const option = el("option", "", opt);
             option.value = opt;
@@ -838,20 +838,20 @@ class RefLoaderPanel {
         }
         methodSel.value = this.currentResample();
         methodSel.addEventListener("change", () => this.setWidgetValue(RESAMPLE_FIELD, methodSel.value));
-        rowMethod.append(el("span", "hub-param-lbl", "重采样"), methodSel);
+        rowMethod.append(el("span", "hub-param-lbl", "Resampling"), methodSel);
         this.resampleSelectEl = methodSel;
 
         // Row 3: Upscale small images
         const rowUp = el("div", "hub-param-row");
-        rowUp.title = "开启：比目标像素小的图片放大到目标像素\n关闭：小图保持原尺寸，只微调到 32 的倍数";
+        rowUp.title = "On: images smaller than the target are upscaled to it\nOff: small images keep their size and are only adjusted to a multiple of 32";
         const toggle = el("label", "hub-toggle");
         const checkbox = el("input");
         checkbox.type = "checkbox";
         checkbox.checked = this.currentUpscale();
-        checkbox.setAttribute("aria-label", "小于目标时放大");
+        checkbox.setAttribute("aria-label", "Upscale when below target");
         checkbox.addEventListener("change", () => this.setWidgetValue(UPSCALE_FIELD, checkbox.checked));
         toggle.append(checkbox, el("span", "hub-switch"));
-        rowUp.append(el("span", "hub-param-lbl", "小图放大"), toggle);
+        rowUp.append(el("span", "hub-param-lbl", "Upscale small"), toggle);
         this.upscaleCheckEl = checkbox;
 
         box.append(rowMp, rowMethod, rowUp);
@@ -874,20 +874,20 @@ class RefLoaderPanel {
     buildSlotOverviewBlock() {
         const { active, parked } = splitEntries(this.entries);
         const block = el("div", "hub-rail-block");
-        block.append(this.eyebrow("槽位直出映射", this.spec.portsLabel, true));
+        block.append(this.eyebrow("Slot output mapping", this.spec.portsLabel, true));
         const box = el("div", "hub-param-box");
 
         const r1 = el("div", "hub-param-row");
         this.activeSlotValEl = el("strong", "h3rl-slot-val", `${active.length} / ${this.spec.max}`);
-        r1.append(el("span", "hub-param-lbl", "已启用槽位"), this.activeSlotValEl);
+        r1.append(el("span", "hub-param-lbl", "Enabled slots"), this.activeSlotValEl);
 
         const r2 = el("div", "hub-param-row");
-        this.parkedSlotValEl = el("strong", "h3rl-slot-val is-muted", `${parked.length} 张`);
-        r2.append(el("span", "hub-param-lbl", "停用保留"), this.parkedSlotValEl);
+        this.parkedSlotValEl = el("strong", "h3rl-slot-val is-muted", `${parked.length} cards`);
+        r2.append(el("span", "hub-param-lbl", "Disabled (kept)"), this.parkedSlotValEl);
 
         const noteText = this.spec.kind === "image"
-            ? "卡片顺序直接对应 ref_image_0..8 输出；拖卡片排序、点击大图预览、空槽输出 None。"
-            : "卡片顺序直接对应 ref_audio_0..2 输出；不重采样不混音，波形划选即可精准裁切。";
+            ? "Card order maps directly to the ref_image_0..8 outputs; drag cards to reorder, click for a large preview, empty slots output None."
+            : "Card order maps directly to the ref_audio_0..2 outputs; no resampling or mixing, drag on the waveform to trim precisely.";
         const r3 = el("div", "hub-param-row is-note", noteText);
 
         box.append(r1, r2, r3);
@@ -906,23 +906,23 @@ class RefLoaderPanel {
         left.append(title);
 
         if (this.spec.kind === "audio") {
-            const tip = el("span", "hub-stage-tip", "划选裁切 · 拖两边滑块微调 · 双击重置");
-            tip.title = "在波形上按住拖选裁切区间；裁切后可拖动左右滑块微调或平移，双击重置全长";
+            const tip = el("span", "hub-stage-tip", "Drag to trim · drag handles to fine-tune · double-click to reset");
+            tip.title = "Hold and drag on the waveform to select the trim range; then drag the left/right handles to fine-tune or move it; double-click to reset to full length";
             left.append(tip);
         }
 
         const right = el("div", "hub-stage-actions");
         const viewSeg = el("div", "hub-seg hub-view-seg");
         viewSeg.setAttribute("role", "group");
-        viewSeg.setAttribute("aria-label", `${this.spec.noun}视图模式`);
+        viewSeg.setAttribute("aria-label", `${this.spec.noun} view mode`);
         const modes = this.spec.kind === "image"
             ? [
-                ["grid", "th-large", "网格", "紧凑图墙视图（无遮挡三段卡，自由拖拽排序）"],
-                ["list", "list", "列表", "横向条带列表视图（文件名与输出尺寸一览）"],
+                ["grid", "th-large", "Grid", "Compact image wall (unobstructed three-part cards, free drag sorting)"],
+                ["list", "list", "List", "Horizontal strip list (filenames and output sizes at a glance)"],
             ]
             : [
-                ["card", "th-list", "标准", "紧凑双层音频卡（波形与精确裁切同行）"],
-                ["strip", "bars", "极简", "极简 DAW 音轨条（裁切抽屉按需展开）"],
+                ["card", "th-list", "Standard", "Compact two-row audio cards (waveform and precise trim together)"],
+                ["strip", "bars", "Minimal", "Minimal DAW track strips (trim drawer expands on demand)"],
             ];
         for (const [mode, iconName, label, tip] of modes) {
             const btn = el("button", "hub-view-btn");
@@ -941,7 +941,7 @@ class RefLoaderPanel {
         right.append(
             viewSeg,
             this.buildClearButton(),
-            textButton(`添加${this.spec.noun}`, "plus", () => this.addInput.click(), "hub-btn is-primary")
+            textButton(`Add ${this.spec.noun}`, "plus", () => this.addInput.click(), "hub-btn is-primary")
         );
         bar.append(left, right);
         return bar;
@@ -950,18 +950,18 @@ class RefLoaderPanel {
     buildClearButton() {
         const total = this.entries.length;
         const noun = this.spec.noun;
-        const button = iconButton("trash", `清空全部${noun}卡片（不删原文件与项目预设）`, () => {
+        const button = iconButton("trash", `Clear all ${noun} cards (original files and project presets are kept)`, () => {
             const confirm = el("div", "ahr-clear-confirm");
             confirm.setAttribute("role", "group");
-            confirm.setAttribute("aria-label", `确认清空${noun}`);
-            const yes = textButton(`清空 ${total} 个`, "trash", () => {
+            confirm.setAttribute("aria-label", `Confirm clearing ${noun}`);
+            const yes = textButton(`Clear ${total}`, "trash", () => {
                 this.stopAudio();
                 this.entries = [];
                 this.commit(true);
-                this.toast(`已清空 ${total} 张卡片（原文件与项目预设未删除）`);
+                this.toast(`Cleared ${total} cards (original files and project presets were not deleted)`);
             }, "is-danger-solid");
-            const no = textButton("取消", "", () => confirm.replaceWith(button));
-            confirm.append(el("span", "ahr-clear-text", `清空全部${noun}？`), yes, no);
+            const no = textButton("Cancel", "", () => confirm.replaceWith(button));
+            confirm.append(el("span", "ahr-clear-text", `Clear all ${noun}?`), yes, no);
             button.replaceWith(confirm);
             no.focus();
             confirm.addEventListener("keydown", event => {
@@ -995,12 +995,12 @@ class RefLoaderPanel {
         const activeHead = el("div", "ahr-zone-head");
         activeHead.append(
             el("span", "ahr-zone-dot"),
-            el("span", "ahr-zone-title", `启用 · 输出至 ${this.spec.portsLabel}`),
+            el("span", "ahr-zone-title", `Enabled · outputs to ${this.spec.portsLabel}`),
             el("span", "ahr-zone-count", `${active.length} / ${this.spec.max}`)
         );
         if (active.length) {
-            const off = textButton("全部停用", "pause", () => this.batchSkip(true), "ahr-zone-action is-disable");
-            off.title = `把启用区的全部${this.spec.noun}移到停用区`;
+            const off = textButton("Disable all", "pause", () => this.batchSkip(true), "ahr-zone-action is-disable");
+            off.title = `Move all ${this.spec.noun} in the enabled zone to the disabled zone`;
             activeHead.append(off);
         }
         const activeList = el("div", listClass);
@@ -1016,15 +1016,15 @@ class RefLoaderPanel {
         const parkedHead = el("div", "ahr-zone-head");
         parkedHead.append(
             el("span", "ahr-zone-dot"),
-            el("span", "ahr-zone-title", "停用 · 不输出，不占槽位"),
-            el("span", "ahr-zone-count", parked.length ? `${parked.length} 项` : "拖卡片到这里停用")
+            el("span", "ahr-zone-title", "Disabled · no output, no slot used"),
+            el("span", "ahr-zone-count", parked.length ? `${parked.length} items` : "Drag cards here to disable")
         );
         if (parked.length) {
-            const on = textButton("全部启用", "play", () => this.batchSkip(false), "ahr-zone-action is-enable");
+            const on = textButton("Enable all", "play", () => this.batchSkip(false), "ahr-zone-action is-enable");
             on.disabled = active.length >= this.spec.max;
             on.title = on.disabled
-                ? `启用区已满 ${this.spec.max} 个`
-                : `按顺序启用停用区的${this.spec.noun}，最多 ${this.spec.max} 个`;
+                ? `Enabled zone is full (${this.spec.max})`
+                : `Enable ${this.spec.noun} from the disabled zone in order, up to ${this.spec.max}`;
             parkedHead.append(on);
         }
         parkedZone.append(parkedHead);
@@ -1045,8 +1045,8 @@ class RefLoaderPanel {
         tile.dataset.fileDrop = "";
         tile.append(
             icon(this.spec.icon),
-            el("span", "ahr-add-label", `添加${this.spec.noun}`),
-            el("span", "ahr-add-hint", "点击选择或拖入文件")
+            el("span", "ahr-add-label", `Add ${this.spec.noun}`),
+            el("span", "ahr-add-hint", "Click to choose or drop files")
         );
         tile.addEventListener("click", () => this.addInput.click());
         return tile;
@@ -1057,7 +1057,7 @@ class RefLoaderPanel {
         const parked = slot < 0;
         const key = mediaKey(entry);
         const port = parked ? "" : slotName("image", slot);
-        const shortTag = parked ? "停用" : `P${slot + 1}`;
+        const shortTag = parked ? "Off" : `P${slot + 1}`;
         const node = el("article", `ahr-card ahr-image-card hub-img-card${parked ? " is-skipped" : ""}${this.flashKey === key ? " is-flash" : ""}`);
         node.dataset.deckIndex = String(deckIndex);
         node.dataset.skip = String(parked);
@@ -1072,15 +1072,15 @@ class RefLoaderPanel {
         const head = el("div", "hub-img-head");
         const dragBadge = el("span", `hub-img-badge${parked ? " is-off" : ""}`);
         dragBadge.append(el("span", "hub-drag-dots", "⋮⋮"), el("span", "", shortTag));
-        dragBadge.title = parked ? "已停用 · 按住拖到启用区可启用" : `${slotTitle("image", slot)} → ${port} · 按住拖动排序`;
+        dragBadge.title = parked ? "Disabled · drag to the enabled zone to enable" : `${slotTitle("image", slot)} → ${port} · hold and drag to reorder`;
         this.bindPointerDrag(dragBadge, node, entry, deckIndex, parked, "grid");
 
         const name = el("input", "ahr-name hub-img-name");
         name.value = entry.label || "";
         name.placeholder = entry.filename || slotTitle("image", Math.max(0, slot));
-        name.title = `${entry.filename}\n自定义卡片名称（留空显示文件名，不改变接口编号）`;
+        name.title = `${entry.filename}\nCustom card name (leave empty to show the filename; the port number does not change)`;
         name.maxLength = 60;
-        name.setAttribute("aria-label", "卡片自定义名称");
+        name.setAttribute("aria-label", "Custom card name");
         name.addEventListener("change", () => this.setCardLabel(deckIndex, name.value, name));
         name.addEventListener("keydown", event => {
             event.stopPropagation();
@@ -1091,7 +1091,7 @@ class RefLoaderPanel {
 
         // Band 2: Pure Unobstructed Image
         const media = el("div", "ahr-image-media hub-img-media");
-        media.title = `${entry.label || entry.filename}（按住拖动排序 / 点击放大预览）`;
+        media.title = `${entry.label || entry.filename} (hold and drag to reorder / click to enlarge)`;
         const image = el("img");
         image.alt = entry.label || entry.filename;
         image.loading = "lazy";
@@ -1109,30 +1109,30 @@ class RefLoaderPanel {
         const body = el("div", "hub-img-body");
         const dim = el("div", "hub-img-dim ahr-image-size");
         dim.dataset.deckIndex = String(deckIndex);
-        dim.textContent = "读取尺寸中…";
+        dim.textContent = "Reading size…";
 
         const foot = el("div", "hub-img-foot");
-        const portPill = el("span", `h3rl-port-pill${parked ? " is-off" : ""}`, parked ? "已停用" : port);
-        portPill.title = parked ? "已停用：不输出、不占槽位" : `输出端口：${port}`;
+        const portPill = el("span", `h3rl-port-pill${parked ? " is-off" : ""}`, parked ? "Disabled" : port);
+        portPill.title = parked ? "Disabled: no output, no slot used" : `Output port: ${port}`;
 
         const acts = el("div", "hub-img-acts");
         const replaceBtn = el("button", "hub-tbtn is-replace");
         replaceBtn.type = "button";
-        replaceBtn.title = "替换成新图片（槽位与自定义名称不变）";
-        replaceBtn.setAttribute("aria-label", "替换图片");
+        replaceBtn.title = "Replace with a new image (slot and custom name are kept)";
+        replaceBtn.setAttribute("aria-label", "Replace image");
         replaceBtn.append(icon("refresh"));
         replaceBtn.addEventListener("click", event => { event.stopPropagation(); this.pickReplacement(deckIndex); });
 
-        const toggleBtn = el("button", `hub-tbtn ${parked ? "is-enable" : "is-pause"}`, parked ? "启用" : "停");
+        const toggleBtn = el("button", `hub-tbtn ${parked ? "is-enable" : "is-pause"}`, parked ? "Enable" : "Off");
         toggleBtn.type = "button";
-        toggleBtn.title = parked ? "启用：加入输出槽位" : "停用：保留卡片，但不输出、不占槽位";
-        toggleBtn.setAttribute("aria-label", parked ? "启用" : "停用");
+        toggleBtn.title = parked ? "Enable: add to the output slots" : "Disable: keep the card, but with no output and no slot used";
+        toggleBtn.setAttribute("aria-label", parked ? "Enable" : "Disable");
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.toggleCardSkip(deckIndex, parked); });
 
         const delBtn = el("button", "hub-tbtn is-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; a saved one can optionally be deleted from the library too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => { event.stopPropagation(); void this.dropCard(deckIndex); });
 
         acts.append(replaceBtn, toggleBtn, delBtn);
@@ -1149,7 +1149,7 @@ class RefLoaderPanel {
         const parked = slot < 0;
         const key = mediaKey(entry);
         const port = parked ? "" : slotName("image", slot);
-        const shortTag = parked ? "停用" : `P${slot + 1}`;
+        const shortTag = parked ? "Off" : `P${slot + 1}`;
         const node = el("article", `ahr-card hub-img-row${parked ? " is-skipped" : ""}${this.flashKey === key ? " is-flash" : ""}`);
         node.dataset.deckIndex = String(deckIndex);
         node.dataset.skip = String(parked);
@@ -1161,11 +1161,11 @@ class RefLoaderPanel {
         };
 
         const grip = el("div", "hub-row-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up/down to reorder, or drag into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const thumb = el("div", "hub-row-thumb");
-        thumb.title = `${entry.label || entry.filename}（点击放大预览 / 按住拖动排序）`;
+        thumb.title = `${entry.label || entry.filename} (click to enlarge / hold and drag to reorder)`;
         const image = el("img");
         image.alt = entry.label || entry.filename;
         image.loading = "lazy";
@@ -1185,7 +1185,7 @@ class RefLoaderPanel {
         name.placeholder = entry.filename || slotTitle("image", Math.max(0, slot));
         name.title = entry.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "卡片自定义名称");
+        name.setAttribute("aria-label", "Custom card name");
         name.addEventListener("change", () => this.setCardLabel(deckIndex, name.value, name));
         name.addEventListener("keydown", event => {
             event.stopPropagation();
@@ -1193,32 +1193,32 @@ class RefLoaderPanel {
             else if (event.key === "Escape") { name.value = entry.label || ""; name.blur(); }
         });
 
-        const portPill = el("span", `h3rl-port-pill is-inline${parked ? " is-off" : ""}`, parked ? "已停用" : port);
+        const portPill = el("span", `h3rl-port-pill is-inline${parked ? " is-off" : ""}`, parked ? "Disabled" : port);
         top.append(name, portPill);
 
         const sub = el("div", "h3rl-row-sub");
         const fileEl = el("span", "h3rl-row-file", entry.filename);
         fileEl.title = entry.filename;
-        const dim = el("span", "h3rl-row-dim ahr-image-size", "读取尺寸中…");
+        const dim = el("span", "h3rl-row-dim ahr-image-size", "Reading size…");
         dim.dataset.deckIndex = String(deckIndex);
         sub.append(fileEl, dim);
         fields.append(top, sub);
 
         const acts = el("div", "hub-row-acts");
-        const replaceBtn = el("button", "ahr-btn hub-btn", "替换");
+        const replaceBtn = el("button", "ahr-btn hub-btn", "Replace");
         replaceBtn.type = "button";
-        replaceBtn.title = "替换成新图片（槽位与自定义名称不变）";
+        replaceBtn.title = "Replace with a new image (slot and custom name are kept)";
         replaceBtn.addEventListener("click", event => { event.stopPropagation(); this.pickReplacement(deckIndex); });
 
-        const toggleBtn = el("button", `ahr-btn hub-btn${parked ? " is-accent" : ""}`, parked ? "启用" : "停用");
+        const toggleBtn = el("button", `ahr-btn hub-btn${parked ? " is-accent" : ""}`, parked ? "Enable" : "Disable");
         toggleBtn.type = "button";
-        toggleBtn.title = parked ? "启用：加入输出槽位" : "停用：保留卡片，但不输出、不占槽位";
+        toggleBtn.title = parked ? "Enable: add to the output slots" : "Disable: keep the card, but with no output and no slot used";
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.toggleCardSkip(deckIndex, parked); });
 
         const delBtn = el("button", "ahr-icon-btn hub-icon-btn is-danger hub-row-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; a saved one can optionally be deleted from the library too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => { event.stopPropagation(); void this.dropCard(deckIndex); });
 
         acts.append(replaceBtn, toggleBtn, delBtn);
@@ -1243,9 +1243,9 @@ class RefLoaderPanel {
             const height = Number(data.height);
             result = response.ok && width > 0 && height > 0
                 ? { width, height }
-                : { error: data.error || "图片读取失败" };
+                : { error: data.error || "Failed to read image" };
         } catch {
-            result = { error: "图片读取失败" };
+            result = { error: "Failed to read image" };
         }
         this.sourceCache.set(key, result);
         return result;
@@ -1258,7 +1258,7 @@ class RefLoaderPanel {
             `/amiaomiao_h3/lvm/ref_plan?w=${encodeURIComponent(source.width)}&h=${encodeURIComponent(source.height)}&mp=${encodeURIComponent(megapixels)}&upscale=${upscale ? 1 : 0}`,
             { cache: "no-store" }
         );
-        const plan = res.ok ? await res.json().catch(() => null) : { error: "尺寸计算失败" };
+        const plan = res.ok ? await res.json().catch(() => null) : { error: "Failed to compute size" };
         this.planCache.set(key, plan);
         return plan;
     }
@@ -1271,7 +1271,7 @@ class RefLoaderPanel {
             const dim = this.root?.querySelector(`.ahr-image-size[data-deck-index="${deckIndex}"]`);
             if (!dim) return;
             dim.textContent = text;
-            dim.title = `文件：${entry.filename}\n${tip}`;
+            dim.title = `File: ${entry.filename}\n${tip}`;
         };
         if (source.error) {
             setDim(source.error);
@@ -1304,10 +1304,10 @@ class RefLoaderPanel {
         sel.hidden = true;
         const leftHandle = el("span", "hub-wave-handle is-left");
         leftHandle.dataset.trimEdge = "start";
-        leftHandle.title = "拖动微调起点";
+        leftHandle.title = "Drag to adjust start";
         const rightHandle = el("span", "hub-wave-handle is-right");
         rightHandle.dataset.trimEdge = "end";
-        rightHandle.title = "拖动微调终点";
+        rightHandle.title = "Drag to adjust end";
         sel.append(leftHandle, rightHandle);
 
         const timePill = el("span", "hub-wave-time ahr-audio-info");
@@ -1387,7 +1387,7 @@ class RefLoaderPanel {
             this.applyTrim(deckIndex, 0, 0, false);
             onSyncUi?.(currentEntry());
             void this.drawWaveform(canvas, currentEntry(), deckIndex);
-            this.toast(`已重置「${entry.label || entry.filename}」裁切为全长`);
+            this.toast(`Reset trim of "${entry.label || entry.filename}" to full length`);
         });
 
         waveWrap.addEventListener("pointerdown", event => {
@@ -1479,7 +1479,7 @@ class RefLoaderPanel {
                 void this.drawWaveform(canvas, saved, deckIndex);
                 const win = resolveTrim(total, draftStart, draftDuration);
                 if (win) {
-                    const verb = mode === "start" ? "已微调起点" : mode === "end" ? "已微调终点" : mode === "move" ? "已平移选区" : "已框选裁切";
+                    const verb = mode === "start" ? "Start adjusted:" : mode === "end" ? "End adjusted:" : mode === "move" ? "Selection moved:" : "Trim selected:";
                     this.toast(`${verb} ${formatSeconds(win.first)}–${formatSeconds(win.last)}`);
                 }
             };
@@ -1540,20 +1540,20 @@ class RefLoaderPanel {
         // Row 1: Grip + Play + Slot Badge + Name + Actions
         const r1 = el("div", "hub-aud-r1");
         const grip = el("div", "hub-row-grip hub-aud-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up/down to reorder, or drag into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const play = this.audioPreviewButton(entry, deckIndex);
 
-        const badge = el("span", `hub-aud-badge${parked ? " is-off" : ""}`, parked ? "停用" : port);
-        badge.title = parked ? `文件：${entry.filename}\n已停用` : `文件：${entry.filename}\n输出端口：${port}`;
+        const badge = el("span", `hub-aud-badge${parked ? " is-off" : ""}`, parked ? "Off" : port);
+        badge.title = parked ? `File: ${entry.filename}\nDisabled` : `File: ${entry.filename}\nOutput port: ${port}`;
 
         const name = el("input", "ahr-name hub-img-name");
         name.value = entry.label || "";
         name.placeholder = entry.filename || slotTitle("audio", Math.max(0, slot));
         name.title = entry.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "音频自定义名称");
+        name.setAttribute("aria-label", "Custom audio name");
         name.addEventListener("change", () => this.setCardLabel(deckIndex, name.value, name));
         name.addEventListener("keydown", event => {
             event.stopPropagation();
@@ -1565,32 +1565,32 @@ class RefLoaderPanel {
         if (!parked) {
             const upBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↑");
             upBtn.type = "button";
-            upBtn.title = "上移一位";
+            upBtn.title = "Move up";
             upBtn.disabled = slot <= 0;
             upBtn.addEventListener("click", event => { event.stopPropagation(); this.placeWithFeedback(deckIndex, false, slot - 1); });
 
             const downBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↓");
             downBtn.type = "button";
-            downBtn.title = "下移一位";
+            downBtn.title = "Move down";
             downBtn.disabled = slot >= activeCountTotal - 1;
             downBtn.addEventListener("click", event => { event.stopPropagation(); this.placeWithFeedback(deckIndex, false, slot + 1); });
             acts.append(upBtn, downBtn);
         }
 
-        const replaceBtn = el("button", "ahr-btn hub-btn", "替换");
+        const replaceBtn = el("button", "ahr-btn hub-btn", "Replace");
         replaceBtn.type = "button";
-        replaceBtn.title = "替换成新音频（槽位与自定义名称不变）";
+        replaceBtn.title = "Replace with new audio (slot and custom name are kept)";
         replaceBtn.addEventListener("click", event => { event.stopPropagation(); this.pickReplacement(deckIndex); });
 
-        const toggleBtn = el("button", `ahr-btn hub-btn${parked ? " is-accent" : ""}`, parked ? "启用" : "停用");
+        const toggleBtn = el("button", `ahr-btn hub-btn${parked ? " is-accent" : ""}`, parked ? "Enable" : "Disable");
         toggleBtn.type = "button";
-        toggleBtn.title = parked ? "启用：加入输出槽位" : "停用：保留卡片，但不输出、不占槽位";
+        toggleBtn.title = parked ? "Enable: add to the output slots" : "Disable: keep the card, but with no output and no slot used";
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.toggleCardSkip(deckIndex, parked); });
 
         const delBtn = el("button", "ahr-icon-btn hub-icon-btn is-danger hub-row-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; a saved one can optionally be deleted from the library too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => { event.stopPropagation(); void this.dropCard(deckIndex); });
 
         acts.append(replaceBtn, toggleBtn, delBtn);
@@ -1600,7 +1600,7 @@ class RefLoaderPanel {
         const r2 = el("div", "hub-aud-r2");
         const { waveWrap, wave } = this.buildAudioWaveBox(entry, deckIndex, false);
         const trimGroup = el("div", "hub-aud-trim");
-        const metaEl = el("div", "h3rl-aud-meta", "读取音频信息中…");
+        const metaEl = el("div", "h3rl-aud-meta", "Reading audio info…");
         metaEl.dataset.metaIndex = String(deckIndex);
 
         const syncUi = cur => {
@@ -1610,11 +1610,11 @@ class RefLoaderPanel {
             durCtl.input.value = String(t.duration || 0);
             this.updateAudioMetaLine(cur, deckIndex);
         };
-        const startCtl = this.buildAudioTrimInput(entry, deckIndex, "start", "起", "截取起始时间（秒，负数表示从结尾倒数）", wave, syncUi);
-        const durCtl = this.buildAudioTrimInput(entry, deckIndex, "duration", "长", "截取时长（秒，0 表示截到结尾）", wave, syncUi);
+        const startCtl = this.buildAudioTrimInput(entry, deckIndex, "start", "Start", "Trim start time (seconds; a negative value counts back from the end)", wave, syncUi);
+        const durCtl = this.buildAudioTrimInput(entry, deckIndex, "duration", "Len", "Trim duration (seconds; 0 means up to the end)", wave, syncUi);
         const resetBtn = el("button", "ahr-btn hub-btn h3rl-aud-reset", "↺");
         resetBtn.type = "button";
-        resetBtn.title = "清除裁切：输出整段音频";
+        resetBtn.title = "Clear trim: output the whole audio";
         resetBtn.addEventListener("click", event => {
             event.stopPropagation();
             this.applyTrim(deckIndex, 0, 0, false);
@@ -1650,22 +1650,22 @@ class RefLoaderPanel {
 
         const strip = el("div", "hub-aud-strip");
         const grip = el("div", "hub-row-grip hub-aud-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up/down to reorder, or drag into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const play = this.audioPreviewButton(entry, deckIndex);
 
         const idCol = el("div", "hub-aud-idcol");
         const idTop = el("div", "hub-aud-idtop");
-        const miniBadge = el("span", `hub-aud-badge is-mini${parked ? " is-off" : ""}`, parked ? "停" : `A${slot + 1}`);
-        miniBadge.title = parked ? `已停用\n文件：${entry.filename}` : `${port}\n文件：${entry.filename}`;
+        const miniBadge = el("span", `hub-aud-badge is-mini${parked ? " is-off" : ""}`, parked ? "Off" : `A${slot + 1}`);
+        miniBadge.title = parked ? `Disabled\nFile: ${entry.filename}` : `${port}\nFile: ${entry.filename}`;
 
         const name = el("input", "ahr-name hub-aud-mini-name");
         name.value = entry.label || "";
         name.placeholder = entry.filename || slotTitle("audio", Math.max(0, slot));
         name.title = entry.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "音频自定义名称");
+        name.setAttribute("aria-label", "Custom audio name");
         name.addEventListener("change", () => this.setCardLabel(deckIndex, name.value, name));
         name.addEventListener("keydown", event => {
             event.stopPropagation();
@@ -1674,7 +1674,7 @@ class RefLoaderPanel {
         });
         idTop.append(miniBadge, name);
 
-        const metaEl = el("div", "h3rl-aud-meta", parked ? "已停用" : port);
+        const metaEl = el("div", "h3rl-aud-meta", parked ? "Disabled" : port);
         metaEl.dataset.metaIndex = String(deckIndex);
         idCol.append(idTop, metaEl);
 
@@ -1683,12 +1683,12 @@ class RefLoaderPanel {
         const acts = el("div", "hub-row-acts");
         const drawerBtn = el("button", "ahr-btn hub-btn hub-aud-drawer-btn");
         drawerBtn.type = "button";
-        drawerBtn.title = "展开或收起精确裁切设置";
+        drawerBtn.title = "Expand or collapse precise trim settings";
         const syncDrawerBtn = cur => {
             const t = trimRange(cur || entry);
             const lit = open || t.start !== 0 || t.duration > 0;
             drawerBtn.classList.toggle("is-lit", lit);
-            drawerBtn.textContent = open ? "收起" : "裁切";
+            drawerBtn.textContent = open ? "Hide" : "Trim";
         };
         syncDrawerBtn(entry);
         drawerBtn.addEventListener("click", event => {
@@ -1702,13 +1702,13 @@ class RefLoaderPanel {
         if (!parked) {
             const upBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↑");
             upBtn.type = "button";
-            upBtn.title = "上移一位";
+            upBtn.title = "Move up";
             upBtn.disabled = slot <= 0;
             upBtn.addEventListener("click", event => { event.stopPropagation(); this.placeWithFeedback(deckIndex, false, slot - 1); });
 
             const downBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↓");
             downBtn.type = "button";
-            downBtn.title = "下移一位";
+            downBtn.title = "Move down";
             downBtn.disabled = slot >= activeCountTotal - 1;
             downBtn.addEventListener("click", event => { event.stopPropagation(); this.placeWithFeedback(deckIndex, false, slot + 1); });
             acts.append(upBtn, downBtn);
@@ -1716,19 +1716,19 @@ class RefLoaderPanel {
 
         const replaceBtn = el("button", "ahr-icon-btn hub-icon-btn");
         replaceBtn.type = "button";
-        replaceBtn.title = "替换成新音频";
+        replaceBtn.title = "Replace with new audio";
         replaceBtn.append(icon("refresh"));
         replaceBtn.addEventListener("click", event => { event.stopPropagation(); this.pickReplacement(deckIndex); });
 
-        const toggleBtn = el("button", `ahr-btn hub-btn${parked ? " is-accent" : ""}`, parked ? "启用" : "停");
+        const toggleBtn = el("button", `ahr-btn hub-btn${parked ? " is-accent" : ""}`, parked ? "Enable" : "Off");
         toggleBtn.type = "button";
-        toggleBtn.title = parked ? "启用" : "停用";
+        toggleBtn.title = parked ? "Enable" : "Disable";
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.toggleCardSkip(deckIndex, parked); });
 
         const delBtn = el("button", "ahr-icon-btn hub-icon-btn is-danger hub-row-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; a saved one can optionally be deleted from the library too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => { event.stopPropagation(); void this.dropCard(deckIndex); });
 
         acts.append(replaceBtn, toggleBtn, delBtn);
@@ -1748,9 +1748,9 @@ class RefLoaderPanel {
 
         if (open) {
             const drawer = el("div", "hub-aud-drawer");
-            startCtl = this.buildAudioTrimInput(entry, deckIndex, "start", "起点", "截取起始时间（秒，负数表示从结尾倒数）", wave, syncUi);
-            durCtl = this.buildAudioTrimInput(entry, deckIndex, "duration", "时长", "截取时长（秒，0 表示截到结尾）", wave, syncUi);
-            const resetBtn = el("button", "ahr-btn hub-btn hub-aud-reset", "重置全长");
+            startCtl = this.buildAudioTrimInput(entry, deckIndex, "start", "Start", "Trim start time (seconds; a negative value counts back from the end)", wave, syncUi);
+            durCtl = this.buildAudioTrimInput(entry, deckIndex, "duration", "Duration", "Trim duration (seconds; 0 means up to the end)", wave, syncUi);
+            const resetBtn = el("button", "ahr-btn hub-btn hub-aud-reset", "Full length");
             resetBtn.type = "button";
             resetBtn.addEventListener("click", () => {
                 this.applyTrim(deckIndex, 0, 0, false);
@@ -1890,7 +1890,7 @@ class RefLoaderPanel {
     audioPreviewButton(entry, deckIndex) {
         const key = mediaKey(entry);
         const active = this.audio && this.previewAudioKey === key;
-        const button = iconButton(active ? "pause" : "play", "试听裁切片段", () => this.toggleAudio(deckIndex, button),
+        const button = iconButton(active ? "pause" : "play", "Preview trimmed clip", () => this.toggleAudio(deckIndex, button),
             `hub-aud-play${active ? " is-playing" : ""}`);
         if (active) this.previewAudioButton = button;
         return button;
@@ -1951,7 +1951,7 @@ class RefLoaderPanel {
         const finish = (failed = false) => {
             if (this.audio !== audio) return;
             this.stopAudio();
-            if (failed) this.toast("试听失败：无法播放这条音频", true);
+            if (failed) this.toast("Preview failed: cannot play this audio", true);
         };
         audio.addEventListener("loadedmetadata", () => {
             if (this.audio !== audio) return;
@@ -2059,7 +2059,7 @@ class RefLoaderPanel {
                     } else {
                         ghost.append(icon("volume-up"));
                     }
-                    const badgeLabel = parked ? "停用" : slotName(this.spec.kind, deckIndex);
+                    const badgeLabel = parked ? "Off" : slotName(this.spec.kind, deckIndex);
                     ghost.append(el("code", "", badgeLabel), el("span", "", entry.label || entry.filename));
                     document.body.append(ghost);
                 }
@@ -2085,7 +2085,7 @@ class RefLoaderPanel {
 
                     if (!hitSkip && parked && active.length >= this.spec.max) {
                         hit.classList.add("is-drop-full");
-                        hit.setAttribute("data-drop-hint", `启用区已满 (${this.spec.max}/${this.spec.max})`);
+                        hit.setAttribute("data-drop-hint", `Enabled zone full (${this.spec.max}/${this.spec.max})`);
                     } else {
                         hit.classList.add(after ? "is-drop-after" : "is-drop-before");
                         if (!hitSkip) {
@@ -2095,7 +2095,7 @@ class RefLoaderPanel {
                             const pos = tIdx < 0 ? remaining.length : tIdx + (after ? 1 : 0);
                             hit.setAttribute("data-drop-hint", `→ ${slotName(this.spec.kind, pos)}`);
                         } else {
-                            hit.setAttribute("data-drop-hint", "→ 停用区");
+                            hit.setAttribute("data-drop-hint", "→ Disabled zone");
                         }
                     }
                     dropTarget = { hitDeckIdx, after, skip: hitSkip };
@@ -2157,7 +2157,7 @@ class RefLoaderPanel {
         const result = placeEntryAt(this.entries, deckIndex, targetSkip, targetGroupIndex, this.spec.max);
         if (!result.ok) {
             if (result.reason === "full") {
-                this.toast(`${this.spec.noun}最多启用 ${this.spec.max} 个，请先停用一个再启用`, true);
+                this.toast(`At most ${this.spec.max} ${this.spec.noun} can be enabled; disable one first`, true);
             }
             return false;
         }
@@ -2169,8 +2169,8 @@ class RefLoaderPanel {
             this.flashKey = null;
             this.root?.querySelector(".is-flash")?.classList.remove("is-flash");
         }, 760);
-        const dest = result.slot >= 0 ? slotName(this.spec.kind, result.slot) : "停用区";
-        this.toast(`已将「${current.label || current.filename}」移至 ${dest}`);
+        const dest = result.slot >= 0 ? slotName(this.spec.kind, result.slot) : "the disabled zone";
+        this.toast(`Moved "${current.label || current.filename}" to ${dest}`);
         return true;
     }
 
@@ -2183,9 +2183,9 @@ class RefLoaderPanel {
         if (!result.changed && !result.left) return;
         this.entries = result.entries;
         this.commit(true);
-        if (skip) this.toast(`已停用全部${this.spec.noun}（${result.changed} 个）`);
-        else if (result.left) this.toast(`已启用 ${result.changed} 个，槽位上限 ${this.spec.max}，其余 ${result.left} 个仍停用`, !result.changed);
-        else this.toast(`已启用全部${this.spec.noun}（${result.changed} 个）`);
+        if (skip) this.toast(`Disabled all ${this.spec.noun} (${result.changed})`);
+        else if (result.left) this.toast(`Enabled ${result.changed}; the slot limit is ${this.spec.max}, the other ${result.left} stay disabled`, !result.changed);
+        else this.toast(`Enabled all ${this.spec.noun} (${result.changed})`);
     }
 
     isEntrySavedInBoundProject(entry) {
@@ -2230,8 +2230,8 @@ class RefLoaderPanel {
                     }
                     this.commit(true);
                     this.toast(res.file_deleted
-                        ? "已从项目库删除并清理本地文件"
-                        : "已从项目库移除卡片（其他项目仍在引用该文件，已保留）");
+                        ? "Deleted from the project library and cleaned up the local file"
+                        : "Card removed from the project library (the file is still referenced by other projects and was kept)");
                 } catch (err) {
                     if (!this.disposed) this.toast(err.message, true);
                 }
@@ -2242,7 +2242,7 @@ class RefLoaderPanel {
                 this.entries = removeEntry(this.entries, deckIndex);
                 this.confirmDeleteKey = null;
                 this.commit(true);
-                this.toast("已从当前面板移出（点击「保存改动」后将清理未引用文件）");
+                this.toast("Removed from this panel (unreferenced files are cleaned up after you click 'Save changes')");
             },
             onCancel: () => {
                 this.confirmDeleteKey = null;
@@ -2274,10 +2274,10 @@ class RefLoaderPanel {
                 keepEntries: JSON.parse(serializeMedia(remaining)),
             });
             if (this.disposed) return;
-            if (res?.deleted) this.toast("已移除卡片并清理本地文件");
-            else if (res?.reason === "referenced") this.toast("已移除卡片（其他项目或卡片仍在使用该文件，已保留）");
+            if (res?.deleted) this.toast("Card removed and local file cleaned up");
+            else if (res?.reason === "referenced") this.toast("Card removed (the file is still used by other projects or cards and was kept)");
         } catch (err) {
-            if (!this.disposed) this.toast(`移除卡片成功，本地清理失败：${err.message}`, true);
+            if (!this.disposed) this.toast(`Card removed, but local cleanup failed: ${err.message}`, true);
         }
     }
 
@@ -2291,7 +2291,7 @@ class RefLoaderPanel {
             if (inputEl) inputEl.value = updated.label || "";
         } catch (error) {
             if (inputEl) inputEl.value = current.label || "";
-            this.toast(`名称无效：${error.message}`, true);
+            this.toast(`Invalid name: ${error.message}`, true);
         }
     }
 
@@ -2307,7 +2307,7 @@ class RefLoaderPanel {
             });
             this.commit(rerender);
         } catch (error) {
-            this.toast(`裁切无效：${error.message}`, true);
+            this.toast(`Invalid trim: ${error.message}`, true);
             this.render();
         }
     }
@@ -2319,7 +2319,7 @@ class RefLoaderPanel {
 
     async replaceWith(deckIndex, file) {
         if (mediaKind(file.name) !== this.spec.kind) {
-            this.toast(`请选择${this.spec.noun}文件替换`, true);
+            this.toast(`Choose an ${this.spec.noun} file as the replacement`, true);
             return;
         }
         try {
@@ -2340,9 +2340,9 @@ class RefLoaderPanel {
                     keepEntries: JSON.parse(serializeMedia(this.entries)),
                 }).catch(() => {});
             }
-            this.toast(`已替换为「${uploaded.filename}」`);
+            this.toast(`Replaced with "${uploaded.filename}"`);
         } catch (error) {
-            this.toast(error.message || "替换失败", true);
+            this.toast(error.message || "Replace failed", true);
         }
     }
 
@@ -2354,9 +2354,9 @@ class RefLoaderPanel {
         form.append("subfolder", subfolder);
         form.append("type", "input");
         const res = await api.fetchApi("/upload/image", { method: "POST", body: form });
-        if (!res.ok) throw new Error(`上传失败：${res.status} ${res.statusText}`);
+        if (!res.ok) throw new Error(`Upload failed: ${res.status} ${res.statusText}`);
         const data = await res.json().catch(() => ({}));
-        if (!data.name) throw new Error("上传失败：服务器未返回文件名");
+        if (!data.name) throw new Error("Upload failed: the server returned no filename");
         const uploaded = {
             filename: data.name,
             subfolder: typeof data.subfolder === "string" && data.subfolder ? data.subfolder : subfolder,
@@ -2368,7 +2368,7 @@ class RefLoaderPanel {
 
     async addFiles(fileList) {
         if (this.projectOperation || this.disposed) {
-            this.toast("项目正在切换，请稍后再添加素材", true);
+            this.toast("The project is switching; add references again in a moment", true);
             return;
         }
         const files = [...(fileList ?? [])];
@@ -2376,7 +2376,7 @@ class RefLoaderPanel {
         const usable = files.filter(file => mediaKind(file.name) === this.spec.kind);
         const wrong = files.length - usable.length;
         if (!usable.length) {
-            this.toast(`只能添加${this.spec.noun}文件`, true);
+            this.toast(`Only ${this.spec.noun} files can be added`, true);
             return;
         }
         this.pendingImports += 1;
@@ -2386,7 +2386,7 @@ class RefLoaderPanel {
         try {
             for (const [pos, file] of usable.entries()) {
                 if (this.disposed) return;
-                this.toast(`上传中 ${pos + 1}/${usable.length}…`);
+                this.toast(`Uploading ${pos + 1}/${usable.length}…`);
                 try {
                     incoming.push(await this.uploadFile(file, project));
                 } catch {
@@ -2398,11 +2398,11 @@ class RefLoaderPanel {
             this.entries = result.entries;
             this.commit(true);
             const notes = [];
-            if (result.added) notes.push(`已添加 ${result.added} 个`);
-            if (result.parked) notes.push(`${result.parked} 个超出上限已停用`);
-            if (result.skipped) notes.push(`跳过 ${result.skipped} 个重复文件`);
-            if (wrong) notes.push(`忽略 ${wrong} 个非${this.spec.noun}文件`);
-            if (failed.length) notes.push(`失败 ${failed.length} 个`);
+            if (result.added) notes.push(`Added ${result.added}`);
+            if (result.parked) notes.push(`${result.parked} over the limit disabled`);
+            if (result.skipped) notes.push(`Skipped ${result.skipped} duplicates`);
+            if (wrong) notes.push(`Ignored ${wrong} non-${this.spec.noun} files`);
+            if (failed.length) notes.push(`${failed.length} failed`);
             if (notes.length) this.toast(notes.join(" · "), failed.length > 0 && !result.added);
         } finally {
             this.pendingImports -= 1;
@@ -2471,7 +2471,7 @@ class RefLoaderPanel {
                     this.preset = null;
                     this.presetRevision = null;
                     this.syncStatusUi();
-                    this.toast("项目已删除，当前卡片仍保留在节点中");
+                    this.toast("Project deleted; the current cards stay in the node");
                 }
             },
         });
@@ -2483,10 +2483,10 @@ class RefLoaderPanel {
         const saved = [...container.children];
         const form = el("form", "hub-create-form");
         const input = el("input", "ahr-name hub-create-input");
-        input.placeholder = `新${noun}项目名…`;
+        input.placeholder = `New ${noun} project name…`;
         input.maxLength = 80;
-        input.setAttribute("aria-label", `新${noun}项目名称`);
-        const confirm = textButton("建立", "check", () => {}, "hub-btn is-accent");
+        input.setAttribute("aria-label", `New ${noun} project name`);
+        const confirm = textButton("Create", "check", () => {}, "hub-btn is-accent");
         confirm.type = "submit";
         confirm.disabled = true;
         const error = el("span", "hub-create-error");
@@ -2494,7 +2494,7 @@ class RefLoaderPanel {
             container.classList.remove("is-creating");
             container.replaceChildren(...saved);
         };
-        const cancel = iconButton("times", "取消", () => restore(), "hub-icon-btn");
+        const cancel = iconButton("times", "Cancel", () => restore(), "hub-icon-btn");
         input.addEventListener("input", () => { confirm.disabled = !input.value.trim(); error.textContent = ""; });
         input.addEventListener("keydown", event => {
             event.stopPropagation();
@@ -2507,7 +2507,7 @@ class RefLoaderPanel {
             confirm.disabled = true;
             const ok = await this.switchProject(projectFolder(typed), { create: true });
             if (!ok && input.isConnected) {
-                error.textContent = this.statusEl?.textContent || "创建失败";
+                error.textContent = this.statusEl?.textContent || "Create failed";
                 confirm.disabled = false;
                 input.focus();
             }
@@ -2525,9 +2525,9 @@ class RefLoaderPanel {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ project: this.activeProject, scope: this.spec.kind }),
             });
-            this.toast(`已打开「${this.activeProject}」本地目录`);
+            this.toast(`Opened the local folder of "${this.activeProject}"`);
         } catch (error) {
-            this.toast(`打开目录失败：${error.message}`, true);
+            this.toast(`Failed to open folder: ${error.message}`, true);
         }
     }
 
@@ -2555,7 +2555,7 @@ class RefLoaderPanel {
         for (const [label, action, extraClass = ""] of choice.actions) {
             actions.append(textButton(label, "", () => { close(); action(); }, `hub-btn ${extraClass}`.trim()));
         }
-        actions.append(textButton("取消", "", close, "hub-btn"));
+        actions.append(textButton("Cancel", "", close, "hub-btn"));
         box.append(actions);
         box.addEventListener("keydown", event => {
             if (event.key === "Escape") { event.stopPropagation(); close(); }
@@ -2566,7 +2566,7 @@ class RefLoaderPanel {
     async runProjectAction(action) {
         if (this.projectOperation || this.disposed) return false;
         if (this.pendingImports) {
-            this.toast("正在上传素材，请稍后再操作项目", true);
+            this.toast("References are uploading; try project actions again in a moment", true);
             return false;
         }
         const op = {};
@@ -2607,16 +2607,16 @@ class RefLoaderPanel {
         const { dirty, diskCount } = this.presetDirtyState();
         if (diskCount > 0 && dirty) {
             this.chooseProjectAction(
-                `项目「${this.activeProject}」磁盘预设共 ${diskCount} 张，与当前节点卡片不同：`,
+                `The on-disk preset of project "${this.activeProject}" has ${diskCount} cards and differs from the cards in this node:`,
                 [
-                    ["从项目库载入预设", () => void this.switchProject(this.activeProject, { refresh: true, decision: "discard" }), "is-accent"],
-                    ["仅刷新当前尺寸与波形", () => { this.render(); this.toast("已刷新当前卡片尺寸与音频信息"); }],
+                    ["Load preset from project library", () => void this.switchProject(this.activeProject, { refresh: true, decision: "discard" }), "is-accent"],
+                    ["Only refresh sizes and waveforms", () => { this.render(); this.toast("Refreshed card sizes and audio info"); }],
                 ]
             );
             return;
         }
         this.render();
-        this.toast("已刷新项目状态与卡片信息");
+        this.toast("Refreshed project status and card info");
     }
 
     async readProjectPreset(project) {
@@ -2624,7 +2624,7 @@ class RefLoaderPanel {
             `/amiaomiao_h3/lvm/ref_presets?strict=1&kind=${this.spec.kind}&project=${encodeURIComponent(project)}`
         );
         if (!(data.revision === null || typeof data.revision === "string") || !Array.isArray(data.references)) {
-            throw new Error("无法读取项目预设，请重启 ComfyUI 后重试");
+            throw new Error("Cannot read the project preset; restart ComfyUI and try again");
         }
         return data;
     }
@@ -2657,13 +2657,13 @@ class RefLoaderPanel {
         if (dirty && !decision && (refresh || !bound)) {
             const proceed = choice => void this.switchProject(target, { refresh, create, decision: choice });
             const message = refresh
-                ? `载入「${target}」会替换当前节点未保存的改动。`
-                : `当前卡片尚未保存到「${source}」，切换前要如何处理？`;
+                ? `Loading "${target}" will replace the unsaved changes in this node.`
+                : `The current cards are not saved to "${source}" yet. What should happen before switching?`;
             this.chooseProjectAction(message, refresh ? [
-                ["放弃改动并载入", () => proceed("discard"), "is-danger-solid"],
+                ["Discard changes and load", () => proceed("discard"), "is-danger-solid"],
             ] : [
-                ["保存并切换", () => proceed("save"), "is-accent"],
-                ["不保存，直接切换", () => proceed("discard")],
+                ["Save and switch", () => proceed("save"), "is-accent"],
+                ["Switch without saving", () => proceed("discard")],
             ]);
             return true;
         }
@@ -2674,7 +2674,7 @@ class RefLoaderPanel {
                 data = await this.readProjectPreset(target);
                 if (!current()) return;
                 if (!data.revision && target !== source && target !== DEFAULT_PROJECT) {
-                    throw new Error(`项目「${target}」不存在，当前卡片未更改`);
+                    throw new Error(`Project "${target}" does not exist; the current cards were not changed`);
                 }
             }
             const shouldSaveOld = !refresh && (decision === "save" || forceSave
@@ -2684,12 +2684,12 @@ class RefLoaderPanel {
                     const latest = await this.readProjectPreset(source);
                     if (!current()) return;
                     if (latest.revision !== this.presetRevision) {
-                        const verb = create ? `新建「${target}」` : `切换到「${target}」`;
+                        const verb = create ? `create "${target}"` : `switch to "${target}"`;
                         return () => this.chooseProjectAction(
-                            `原项目「${source}」在磁盘上已有更新（磁盘 ${latest.references.length} 张），切换前要如何处理？`,
+                            `The original project "${source}" was updated on disk (${latest.references.length} cards on disk). What should happen before switching?`,
                             [
-                                [`覆盖保存「${source}」并切换`, () => void this.switchProject(target, { refresh, create, decision: "save", forceSave: true }), "is-accent"],
-                                [`不保存，直接${verb}`, () => void this.switchProject(target, { refresh, create, decision: "discard" })],
+                                [`Overwrite "${source}" and switch`, () => void this.switchProject(target, { refresh, create, decision: "save", forceSave: true }), "is-accent"],
+                                [`Do not save, ${verb}`, () => void this.switchProject(target, { refresh, create, decision: "discard" })],
                             ]
                         );
                     }
@@ -2719,7 +2719,7 @@ class RefLoaderPanel {
             this.presetRevision = data?.revision ?? null;
             this.entries = applyPreset([], pickPresetEntries(this.preset), this.spec.max).entries;
             this.commit(false);
-            return `${refresh ? "已载入" : "已切换到"}${this.spec.noun}项目「${this.activeProject}」：${this.entries.length} 张`;
+            return `${refresh ? "Loaded" : "Switched to"} ${this.spec.noun} project "${this.activeProject}": ${this.entries.length} cards`;
         });
     }
 
@@ -2732,10 +2732,10 @@ class RefLoaderPanel {
                 if (!current()) return;
                 if (bound && latest.revision !== this.presetRevision) {
                     return () => this.chooseProjectAction(
-                        `项目「${project}」在磁盘上已有更新（磁盘 ${latest.references.length} 张），要如何处理？`,
+                        `Project "${project}" was updated on disk (${latest.references.length} cards on disk). What should happen?`,
                         [
-                            ["用当前卡片覆盖保存", () => void this.saveProjectPreset(true), "is-accent"],
-                            ["放弃改动，载入磁盘最新版", () => void this.switchProject(project, { refresh: true, decision: "discard" }), "is-danger-solid"],
+                            ["Overwrite with current cards", () => void this.saveProjectPreset(true), "is-accent"],
+                            ["Discard changes and load the latest from disk", () => void this.switchProject(project, { refresh: true, decision: "discard" }), "is-danger-solid"],
                         ]
                     );
                 }
@@ -2743,8 +2743,8 @@ class RefLoaderPanel {
                     const diskSig = serializeMedia(applyPreset([], latest.references, this.spec.max).entries);
                     if (diskSig !== serializeMedia(this.entries)) {
                         return () => this.chooseProjectAction(
-                            `用当前 ${this.entries.length} 张卡片替换「${project}」里已保存的 ${latest.references.length} 张素材？`,
-                            [["确认保存", () => void this.saveProjectPreset(true), "is-accent"]]
+                            `Replace the ${latest.references.length} references saved in "${project}" with the current ${this.entries.length} cards?`,
+                            [["Confirm save", () => void this.saveProjectPreset(true), "is-accent"]]
                         );
                     }
                 }
@@ -2755,8 +2755,8 @@ class RefLoaderPanel {
             this.presetRevision = saved.revision ?? null;
             const prunedCount = Array.isArray(saved.pruned) ? saved.pruned.length : 0;
             return prunedCount
-                ? `已保存到${this.spec.noun}项目「${project}」（${this.entries.length} 张，已清理 ${prunedCount} 个未引用文件）`
-                : `已保存到${this.spec.noun}项目「${project}」（${this.entries.length} 张）`;
+                ? `Saved to ${this.spec.noun} project "${project}" (${this.entries.length} cards, cleaned up ${prunedCount} unreferenced files)`
+                : `Saved to ${this.spec.noun} project "${project}" (${this.entries.length} cards)`;
         });
     }
 
@@ -2766,7 +2766,7 @@ class RefLoaderPanel {
         const overlay = el("div", "ahr-preview");
         const frame = el("div", "ahr-preview-frame");
         const head = el("div", "ahr-preview-head");
-        head.append(el("span", "", title || ""), iconButton("times", "关闭", () => this.closePreview()));
+        head.append(el("span", "", title || ""), iconButton("times", "Close", () => this.closePreview()));
         const img = el("img");
         img.src = src;
         if (fallbackSrc) {

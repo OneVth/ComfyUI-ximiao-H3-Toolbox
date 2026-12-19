@@ -56,7 +56,7 @@ app.registerExtension({
                     for (const issue of node.errors ?? []) {
                         if (issue.type !== "custom_validation_failed" || issue.extra_info?.input_name !== "message") continue;
                         // First line of the backend message is the short title; show it instead of "message".
-                        const title = String(issue.details ?? "").match(/H3 抽卡：([^\n]+)/)?.[1]?.trim();
+                        const title = String(issue.details ?? "").match(/H3 Reroll: ([^\n]+)/)?.[1]?.trim();
                         if (title) issue.extra_info.input_name = title;
                     }
                 }
@@ -66,7 +66,7 @@ app.registerExtension({
     },
     async beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData.name.startsWith("AmiaomiaoH3_")) normalizeClipboardMetadata(nodeType);
-        if (nodeData.name === CLIP_PICKER_ID) nodeData.display_name = "H3 片段选择 v1";
+        if (nodeData.name === CLIP_PICKER_ID) nodeData.display_name = "H3 Clip Picker v1";
         if (isGenerationSettingsNode(nodeData.name)) return registerSettingsNode(nodeType, nodeData.name === SINGLE_SETTINGS_NODE_ID);
         if (nodeData.name === SIGMAS_NODE_ID) return registerTwoPassSigmasNode(nodeType);
         if (nodeData.name === REF2V_NODE_ID) return registerRef2V(nodeType);
@@ -287,10 +287,10 @@ async function updateSettingsReference(node) {
     const hub = upstreamHub(node);
     const card = hub ? parseDocument(hub.widgets?.find(widget => widget.name === "references")?.value).videos.find(item => !item.skip) : null;
     if (!card?.segment_id) {
-        panel.setReference({ status: "missing", text: "当前没有启用的参考视频" });
+        panel.setReference({ status: "missing", text: "No reference video is enabled" });
         return;
     }
-    panel.setReference({ status: "loading", text: "正在读取 Video 1 时长…" });
+    panel.setReference({ status: "loading", text: "Reading Video 1 duration…" });
     try {
         const path = card.source === "uploads"
             ? `/amiaomiao_h3/lvm/uploads?project=${encodeURIComponent(card.project)}`
@@ -302,17 +302,17 @@ async function updateSettingsReference(node) {
         const name = card.name || record?.original_name || record?.label || "Video 1";
         const exact = Number(record?.frames) || 0;
         const estimate = Math.round((Number(record?.duration_sec) || 0) * 24);
-        if (exact > 0) panel.setReference({ status: "ready", frames: exact, name, text: `Video 1：${name} · ${exact} 帧` });
-        else if (estimate > 0) panel.setReference({ status: "estimate", frames: estimate, name, text: `Video 1：${name} · 约 ${estimate} 帧（运行时按实际解码帧数）` });
-        else panel.setReference({ status: "missing", label: "时长未知", text: "读不到 Video 1 的时长，请重新选择视频" });
+        if (exact > 0) panel.setReference({ status: "ready", frames: exact, name, text: `Video 1: ${name} · ${exact} frames` });
+        else if (estimate > 0) panel.setReference({ status: "estimate", frames: estimate, name, text: `Video 1: ${name} · ~${estimate} frames (the decoded frame count is used at run time)` });
+        else panel.setReference({ status: "missing", label: "Duration unknown", text: "Cannot read the duration of Video 1; please select the video again" });
     } catch (error) {
         if (node.h3SettingsReferenceTicket === ticket) {
-            panel.setReference({ status: "missing", label: "时长未知", text: `读不到 Video 1：${error.message}` });
+            panel.setReference({ status: "missing", label: "Duration unknown", text: `Cannot read Video 1: ${error.message}` });
         }
     }
 }
 
-// While 生成设置 is connected, the Ref2V widgets it replaces are hidden so there is one source.
+// While Generation Settings is connected, the Ref2V widgets it replaces are hidden so there is one source.
 function registerRef2V(nodeType) {
     const sync = node => {
         const linked = node.inputs?.some(input => input.name === "settings" && input.link != null);
@@ -430,7 +430,7 @@ function registerPromptNode(nodeType) {
 async function fetchJson(path, options) {
     const response = await api.fetchApi(path, { cache: "no-store", ...options });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `请求失败（${response.status}）`);
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     return data;
 }
 

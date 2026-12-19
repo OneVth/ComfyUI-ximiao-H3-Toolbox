@@ -47,7 +47,7 @@ def _text(value, limit=400):
     if value is None:
         return ""
     if not isinstance(value, str):
-        raise ValueError("文字字段必须是字符串。")
+        raise ValueError("A text field must be a string.")
     return " ".join(value.split())[:limit]
 
 
@@ -55,57 +55,57 @@ def _seconds(value, field):
     if value in (None, ""):
         return 0.0
     if isinstance(value, bool):
-        raise ValueError(f"{field} 必须是数字。")
+        raise ValueError(f"{field} must be a number.")
     try:
         number = float(value)
     except (TypeError, ValueError):
-        raise ValueError(f"{field} 必须是数字。")
+        raise ValueError(f"{field} must be a number.")
     if not math.isfinite(number):
-        raise ValueError(f"{field} 必须是有限数字。")
+        raise ValueError(f"{field} must be a finite number.")
     return number
 
 
 def _file_entry(raw, index, kind):
     if not isinstance(raw, dict):
-        raise ValueError(f"{kind} 卡片 {index + 1} 格式错误。")
+        raise ValueError(f"{kind} card {index + 1} is malformed.")
     filename = raw.get("filename")
     if not isinstance(filename, str) or not filename.strip():
-        raise ValueError(f"{kind} 卡片 {index + 1} 缺少文件名。")
+        raise ValueError(f"{kind} card {index + 1} has no file name.")
     name = filename.strip().replace("\\", "/")
     if name.startswith("/") or ".." in name.split("/") or ":" in name:
-        raise ValueError(f"{kind} 卡片 {index + 1} 的文件路径不安全。")
+        raise ValueError(f"{kind} card {index + 1} has an unsafe file path.")
     subfolder = str(raw.get("subfolder") or "").strip().replace("\\", "/").strip("/")
     if ".." in subfolder.split("/") or ":" in subfolder:
-        raise ValueError(f"{kind} 卡片 {index + 1} 的子目录不安全。")
+        raise ValueError(f"{kind} card {index + 1} has an unsafe subfolder.")
     media_type = str(raw.get("type") or "input").lower()
     if media_type not in ("input", "output", "temp"):
-        raise ValueError(f"{kind} 卡片 {index + 1} 的目录类型无效。")
+        raise ValueError(f"{kind} card {index + 1} has an invalid folder type.")
     entry = {"filename": name, "subfolder": subfolder, "type": media_type}
     if kind == "audio":
-        start = _seconds(raw.get("start"), "开始时间")
-        duration = _seconds(raw.get("duration"), "时长")
+        start = _seconds(raw.get("start"), "Start time")
+        duration = _seconds(raw.get("duration"), "Duration")
         if duration < 0:
-            raise ValueError(f"音频卡片 {index + 1} 的时长不能为负数。")
+            raise ValueError(f"The duration of audio card {index + 1} cannot be negative.")
         entry["start"], entry["duration"] = start, duration
     return entry
 
 
 def _video_entry(raw, index):
     if not isinstance(raw, dict):
-        raise ValueError(f"视频卡片 {index + 1} 格式错误。")
+        raise ValueError(f"Video card {index + 1} is malformed.")
     source = raw.get("source", "segments")
     if source not in VIDEO_SOURCES:
-        raise ValueError(f"视频卡片 {index + 1} 的来源无效。")
+        raise ValueError(f"Video card {index + 1} has an invalid source.")
     project = raw.get("project")
     if not isinstance(project, str) or not project.strip():
-        raise ValueError(f"视频卡片 {index + 1} 未选择素材库。")
+        raise ValueError(f"Video card {index + 1} has no library selected.")
     segment_id = raw.get("segment_id")
     if isinstance(segment_id, bool) or not isinstance(segment_id, int) or segment_id < 1:
-        raise ValueError(f"视频卡片 {index + 1} 未选择视频。")
+        raise ValueError(f"Video card {index + 1} has no video selected.")
     max_side = raw.get("max_side") or 0
     if isinstance(max_side, bool) or not isinstance(max_side, int) or not (
             max_side == 0 or MIN_MAX_SIDE <= max_side <= MAX_MAX_SIDE):
-        raise ValueError(f"视频卡片 {index + 1} 的输出最长边无效。")
+        raise ValueError(f"Video card {index + 1} has an invalid output longest side.")
     # Library numbers shift after deletes and reorders; the key pins the actual file.
     key = raw.get("key")
     key = key.strip()[:200] if isinstance(key, str) else ""
@@ -184,7 +184,7 @@ def plan_length(follow_reference, manual_length, reference_frames):
     """
     if follow_reference:
         if not reference_frames:
-            raise ValueError("开启了「跟随参考视频长度」，但素材包里没有启用的视频。请在视频页启用一个视频，或关闭这个开关。")
+            raise ValueError("'Follow reference video length' is on, but the reference pack has no enabled video. Enable a video on the Video tab, or turn this switch off.")
         return align_17n5(reference_frames), int(reference_frames)
     return int(manual_length), 0
 
@@ -210,7 +210,7 @@ def plan_size(ratio, orientation, megapixels, custom_width=1344, custom_height=7
         return _snap(custom_width), _snap(custom_height)
     entry = next((row for row in RATIOS if row[0] == ratio), None)
     if entry is None:
-        raise ValueError(f"未知的画幅比例：{ratio}")
+        raise ValueError(f"Unknown aspect ratio: {ratio}")
     _name, long_side, short_side = entry
     area = float(megapixels) * 1024 * 1024
     scale = math.sqrt(area / (long_side * short_side))
@@ -228,7 +228,7 @@ def build_settings(seconds, follow_reference, ratio, orientation, megapixels, up
     """The GENERATION_SETTINGS value one node hands to both Ref2V passes."""
     seconds = float(seconds)
     if not math.isfinite(seconds) or seconds <= 0:
-        raise ValueError("视频时长必须是大于 0 的秒数。")
+        raise ValueError("The video duration must be a number of seconds greater than 0.")
     width, height = plan_size(ratio, orientation, megapixels, custom_width, custom_height)
     width2, height2 = scaled_size(width, height, upscale)
     return {"version": SETTINGS_VERSION, "seconds": seconds, "length": align_17n5(round(seconds * FPS)),
@@ -240,7 +240,7 @@ def build_settings(seconds, follow_reference, ratio, orientation, megapixels, up
 
 def check_settings(settings):
     if not isinstance(settings, dict) or settings.get("version") != SETTINGS_VERSION:
-        raise ValueError("生成设置格式不对：请连接「H3 生成设置」节点的生成设置输出。")
+        raise ValueError("Invalid generation settings: connect the generation settings output of the 'H3 Generation Settings' node.")
     return settings
 
 
@@ -252,18 +252,18 @@ def parse_document(raw):
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as exc:
-            raise ValueError(f"素材记录不是有效 JSON：{exc.msg}")
+            raise ValueError(f"The reference record is not valid JSON: {exc.msg}")
     elif isinstance(raw, dict):
         data = raw
     else:
-        raise ValueError("素材记录格式错误。")
+        raise ValueError("The reference record is malformed.")
     if not isinstance(data, dict):
-        raise ValueError("素材记录格式错误。")
+        raise ValueError("The reference record is malformed.")
     cards = {}
     for kind, limit in (("image", MAX_IMAGES), ("audio", MAX_AUDIOS), ("video", MAX_VIDEOS)):
         rows = data.get(kind + "s", [])
         if not isinstance(rows, list) or len(rows) > 64:
-            raise ValueError(f"{kind} 列表格式错误。")
+            raise ValueError(f"The {kind} list is malformed.")
         parsed = []
         for index, row in enumerate(rows):
             entry = _video_entry(row, index) if kind == "video" else _file_entry(row, index, kind)
@@ -276,7 +276,7 @@ def parse_document(raw):
             parsed.append(entry)
         active = [entry for entry in parsed if not entry["skip"]]
         if len(active) > limit:
-            raise ValueError("启用的%s超过上限 %d 个，请先停用多余卡片。" % (KIND_NAMES[kind], limit))
+            raise ValueError("Too many enabled %s cards: the limit is %d; disable the extra cards first." % (KIND_NAMES[kind], limit))
         cards[kind] = parsed
     return {"version": VERSION, "images": cards["image"], "audios": cards["audio"],
             "videos": cards["video"], "ui": data.get("ui") if isinstance(data.get("ui"), dict) else {}}

@@ -16,14 +16,14 @@ def register_prompt_routes():
         origin = request.headers.get("Origin") or request.headers.get("Referer")
         if request.headers.get("Sec-Fetch-Site") == "cross-site" or (
                 origin and urlsplit(origin).netloc != request.host):
-            raise web.HTTPForbidden(text="不接受跨站请求。")
+            raise web.HTTPForbidden(text="Cross-site requests are not accepted.")
         if request.content_type != "application/json":
-            raise web.HTTPUnsupportedMediaType(text="需要 JSON。")
+            raise web.HTTPUnsupportedMediaType(text="JSON required.")
         if request.content_length and request.content_length > 1_000_000:
             raise web.HTTPRequestEntityTooLarge(max_size=1_000_000, actual_size=request.content_length)
         body = await request.json()
         if not isinstance(body, dict):
-            raise ValueError("请求必须是对象。")
+            raise ValueError("The request must be an object.")
         return body
 
     @server.routes.post("/amiaomiao_h3/prompt/compile")
@@ -33,7 +33,7 @@ def register_prompt_routes():
             result = compile_document(body.get("document", {}))
             return web.json_response(result, headers={"Cache-Control": "no-store"})
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
-            return web.json_response({"error": "编排失败：" + str(exc)}, status=400)
+            return web.json_response({"error": "Compose failed: " + str(exc)}, status=400)
 
     @server.routes.post("/amiaomiao_h3/prompt/assets")
     async def prompt_assets(request):
@@ -45,4 +45,4 @@ def register_prompt_routes():
             result = await asyncio.to_thread(read_assets, body.get("selectors", []), roots)
             return web.json_response(result, headers={"Cache-Control": "no-store"})
         except (ValueError, TypeError, KeyError, AttributeError) as exc:
-            return web.json_response({"error": "读取素材失败：" + str(exc)}, status=400)
+            return web.json_response({"error": "Failed to read references: " + str(exc)}, status=400)

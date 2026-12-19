@@ -24,20 +24,20 @@ export function openPreview(seg, signal, infoText) {
 
     const info = document.createElement("div");
     info.className = "amiao-h3lvm-preview-info";
-    const seconds = seg.duration_sec != null ? seg.duration_sec.toFixed(1) + " 秒 · " : "";
+    const seconds = seg.duration_sec != null ? seg.duration_sec.toFixed(1) + " s · " : "";
     const baseInfo = infoText
-        || `片段 ${seg.segment_id} · ${seg.frames} 帧 · ${seconds}${seg.width}×${seg.height}`;
+        || `Clip ${seg.segment_id} · ${seg.frames} frames · ${seconds}${seg.width}×${seg.height}`;
     info.textContent = baseInfo;
 
     const actions = document.createElement("div");
     actions.className = "amiao-h3lvm-modal-actions";
     const compatibleBtn = document.createElement("button");
     compatibleBtn.className = "amiao-h3lvm-modal-close amiao-h3lvm-compatible-btn";
-    compatibleBtn.textContent = "🔄 兼容预览";
-    compatibleBtn.title = "画面黑屏或无法播放时，生成 H.264 临时预览；不会修改原视频";
+    compatibleBtn.textContent = "🔄 Compatible preview";
+    compatibleBtn.title = "If the picture is black or will not play, generate a temporary H.264 preview; the original video is not modified";
     const closeBtn = document.createElement("button");
     closeBtn.className = "amiao-h3lvm-modal-close";
-    closeBtn.textContent = "✕ 关闭";
+    closeBtn.textContent = "✕ Close";
     if (seg.proxy_url) actions.appendChild(compatibleBtn);
     actions.appendChild(closeBtn);
 
@@ -56,7 +56,7 @@ export function openPreview(seg, signal, infoText) {
         const ticket = ++generation;
         proxyState = "loading";
         compatibleBtn.disabled = true;
-        info.textContent = `${baseInfo} · 正在生成兼容预览…`;
+        info.textContent = `${baseInfo} · Generating compatible preview…`;
         try {
             const response = await api.fetchApi(seg.proxy_url, {
                 method: "POST",
@@ -64,17 +64,17 @@ export function openPreview(seg, signal, infoText) {
                 body: "{}",
             });
             const proxy = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(proxy.error || `兼容预览生成失败（HTTP ${response.status}）`);
+            if (!response.ok) throw new Error(proxy.error || `Failed to generate compatible preview (HTTP ${response.status})`);
             if (closed || ticket !== generation) return;
             proxyState = "ready";
             video.src = proxy.url;
             video.load();
-            info.textContent = `${baseInfo} · H.264 兼容预览`;
-            info.title = "只生成临时预览副本，原视频和正式投放输出不变";
+            info.textContent = `${baseInfo} · H.264 compatible preview`;
+            info.title = "Only a temporary preview copy is generated; the original video and the actual output are unchanged";
         } catch (error) {
             if (closed || ticket !== generation) return;
             proxyState = "failed";
-            info.textContent = `${baseInfo} · 兼容预览失败：${error.message}`;
+            info.textContent = `${baseInfo} · Compatible preview failed: ${error.message}`;
         } finally {
             if (!closed && ticket === generation) {
                 compatibleBtn.disabled = proxyState === "ready" || proxyState === "loading";
@@ -88,7 +88,7 @@ export function openPreview(seg, signal, infoText) {
         if (proxyState === "idle") {
             void useCompatiblePreview();
         } else if (proxyState === "ready") {
-            info.textContent = `${baseInfo} · 兼容预览也无法播放`;
+            info.textContent = `${baseInfo} · Compatible preview cannot be played either`;
         }
     });
 

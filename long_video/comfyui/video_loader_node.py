@@ -35,7 +35,7 @@ def _resolve_input_relative(relative="") -> str:
     """Resolve one browser/API path and prove it stays below input."""
     text = _clean_path(relative).replace("/", os.sep)
     if os.path.isabs(text):
-        raise ValueError("文件浏览器只允许 input 文件夹内的相对路径。")
+        raise ValueError("The file browser only accepts relative paths inside the input folder.")
     root = _input_root()
     path = os.path.realpath(os.path.join(root, text))
     try:
@@ -43,7 +43,7 @@ def _resolve_input_relative(relative="") -> str:
     except ValueError:
         inside = False
     if not inside:
-        raise ValueError("文件浏览器路径不能离开 input 文件夹。")
+        raise ValueError("The file browser path must not leave the input folder.")
     return path
 
 
@@ -68,7 +68,7 @@ def list_video_directory(directory="") -> dict:
     """One directory for the server-side file browser; never reads file bytes."""
     path = _resolve_input_relative(directory)
     if not os.path.isdir(path):
-        raise ValueError(f"目录不存在：{path}")
+        raise ValueError(f"Folder does not exist: {path}")
     root = _input_root()
     current = os.path.relpath(path, root).replace(os.sep, "/")
     if current == ".":
@@ -100,7 +100,7 @@ def video_file_info(path="") -> dict:
     """Probe one selected input video; the API cannot probe arbitrary disk paths."""
     resolved = _resolve_input_relative(path)
     if not os.path.isfile(resolved) or not _is_video_name(resolved):
-        raise ValueError(f"视频文件不存在：{path}")
+        raise ValueError(f"Video file does not exist: {path}")
     info = probe_video(resolved)
     relative = os.path.relpath(resolved, _input_root()).replace(os.sep, "/")
     info.update({"path": relative, "size_bytes": int(os.path.getsize(resolved))})
@@ -120,8 +120,8 @@ def resolve_video_path(video="", custom_path="") -> str:
     selected = explicit or _clean_path(video)
     if not selected:
         raise ValueError(
-            "H3 视频加载器：没有可读取的视频。请把视频复制到 ComfyUI 的 input "
-            "文件夹后刷新节点列表，或在「本地完整路径」中粘贴视频路径。"
+            "H3 Video Loader: no readable video. Copy the video into ComfyUI's input "
+            "folder and refresh the node list, or paste the video path into 'Full local path'."
         )
     if os.path.isabs(selected):
         path = os.path.normpath(selected)
@@ -129,9 +129,9 @@ def resolve_video_path(video="", custom_path="") -> str:
         root = os.path.abspath(folder_paths.get_input_directory())
         path = os.path.abspath(os.path.join(root, selected))
         if not explicit and os.path.commonpath([root, path]) != root:
-            raise ValueError("H3 视频加载器：选单文件必须位于 input 文件夹内。")
+            raise ValueError("H3 Video Loader: the listed file must be inside the input folder.")
     if not os.path.isfile(path):
-        raise ValueError(f"H3 视频加载器：视频文件不存在或不可读取：{path}")
+        raise ValueError(f"H3 Video Loader: the video file does not exist or cannot be read: {path}")
     return path
 
 
@@ -142,32 +142,32 @@ class H3VideoLoader(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="H3 Video Loader",
-            display_name="H3 视频加载器（24fps）",
+            display_name="H3 Video Loader (24fps)",
             search_aliases=["large video", "load video", "大视频", "视频加载"],
             category="H3/Video",
             description=(
-                "直接读取 ComfyUI 服务器磁盘上的视频，不经过浏览器上传，因此不受原生 "
-                "Load Video 的上传大小限制。解码时按时间戳转为 24fps，并可先缩小画面再"
-                "生成 IMAGE，适合作为 Manager / Smart Split 的输入。"
+                "Reads a video straight from the ComfyUI server's disk without a browser upload, so the upload size limit of the native "
+                "Load Video does not apply. Frames are converted to 24fps by timestamp while decoding, and the picture can be downscaled before "
+                "the IMAGE is built; a good input for Manager / Smart Split."
             ),
             inputs=[
                 io.Combo.Input(
                     "video", options=list_input_videos() or [""],
-                    tooltip="选择 ComfyUI input 文件夹内的视频（含子文件夹）。这里不上传文件；新复制的视频可刷新节点列表后出现。",
+                    tooltip="Pick a video inside ComfyUI's input folder (subfolders included). Nothing is uploaded here; newly copied videos appear after refreshing the node list.",
                 ),
                 io.String.Input(
                     "custom_path", default="",
-                    placeholder="可选：粘贴本地完整路径，优先于上方选单",
-                    tooltip="可选。粘贴运行 ComfyUI 的电脑可读取的视频完整路径；填写后忽略上方选单。不会复制或改写原文件。",
+                    placeholder="Optional: paste a full local path (overrides the list above)",
+                    tooltip="Optional. Paste the full path of a video readable by the machine running ComfyUI; when set, the list above is ignored. The original file is never copied or modified.",
                 ),
                 io.Combo.Input(
                     "output_size", options=list(RESIZE_OPTIONS), default=DEFAULT_RESIZE,
-                    tooltip="解码时等比限制最长边，先缩小再累积帧，降低内存压力；磁盘原文件不变。4K/2K 素材建议 1920 或 1280。",
+                    tooltip="Caps the longest side proportionally while decoding, shrinking before frames accumulate to lower memory pressure; the file on disk is unchanged. 1920 or 1280 is recommended for 4K/2K material.",
                 ),
                 io.Int.Input(
                     "custom_max_side", default=CUSTOM_MAX_SIDE_DEFAULT,
                     min=MIN_MAX_SIDE, max=MAX_MAX_SIDE, step=2,
-                    tooltip=f"仅在输出分辨率选择「{RESIZE_CUSTOM}」时生效。等比缩小、对齐偶数、不放大。",
+                    tooltip=f"Only applies when the output resolution is set to '{RESIZE_CUSTOM}'. Proportional downscale, aligned to even numbers, never upscaled.",
                 ),
             ],
             outputs=[

@@ -17,7 +17,7 @@ export function createCardZoom({ container, node, baseCardMin = BASE_CARD_MIN, b
 
     const label = document.createElement("span");
     label.className = "amiao-h3lvm-tool-label";
-    label.textContent = "卡片大小";
+    label.textContent = "Card size";
 
     const percent = document.createElement("span");
     percent.className = "amiao-h3lvm-zoom-label";
@@ -25,12 +25,12 @@ export function createCardZoom({ container, node, baseCardMin = BASE_CARD_MIN, b
     const zoomOut = document.createElement("button");
     zoomOut.className = "amiao-h3lvm-refresh-btn";
     zoomOut.textContent = "−";
-    zoomOut.title = "缩小卡片";
+    zoomOut.title = "Smaller cards";
 
     const zoomIn = document.createElement("button");
     zoomIn.className = "amiao-h3lvm-refresh-btn";
     zoomIn.textContent = "+";
-    zoomIn.title = "放大卡片";
+    zoomIn.title = "Larger cards";
 
     function apply() {
         const zoom = ZOOM_STEPS[stepIndex];

@@ -25,10 +25,10 @@ async def comfy_entrypoint():
     try:
         report = migrate_input_media()
         if report["entries"]:
-            logger.info("[H3 LVM] 参考素材迁移完成：%d 个项目、%d 张卡片已指向 input/%s",
+            logger.info("[H3 LVM] Reference migration complete: %d projects, %d cards now point to input/%s",
                         report["projects"], report["entries"], "amiaomiao-h3-refs")
     except Exception:
-        logger.warning("[H3 LVM] 参考素材迁移失败（节点仍可使用）", exc_info=True)
+        logger.warning("[H3 LVM] Reference migration failed (nodes still work)", exc_info=True)
     register_h3lvm_routes()
     register_video_compare_routes()
     return H3LongVideoExtension()

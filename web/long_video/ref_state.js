@@ -37,41 +37,41 @@ export function slotName(kind, index) {
 }
 
 // The human-facing number is 1-based: the official skill calls ref_image_0 "picture 1",
-// so a card reads 参考图 1 → ref_image_0. Only slotName() is 0-based, because that is
+// so a card reads Ref image 1 → ref_image_0. Only slotName() is 0-based, because that is
 // the port name; the two must never be swapped.
 export function slotTitle(kind, index) {
     const label = index + 1;
-    return kind === "audio" ? `参考音频 ${label}` : `参考图 ${label}`;
+    return kind === "audio" ? `Ref audio ${label}` : `Ref image ${label}`;
 }
 
 export function slotRangeText(kind, used, max) {
-    const filled = used > 0 ? `已用 ${used}/${max}（${slotName(kind, 0)}..${slotName(kind, used - 1)}）` : `未选择（0/${max}）`;
-    return `${filled} · 空槽输出 None`;
+    const filled = used > 0 ? `Used ${used}/${max} (${slotName(kind, 0)}..${slotName(kind, used - 1)})` : `None selected (0/${max})`;
+    return `${filled} · empty slots output None`;
 }
 
 // --- One entry: { filename, subfolder, type, label? } ---
 export function normalizeCardLabel(value) {
     if (value === undefined || value === null || value === "") return "";
-    if (typeof value !== "string") throw new Error("卡片名称必须是文本");
+    if (typeof value !== "string") throw new Error("Card name must be text");
     return value.trim().replace(/\s+/g, " ");
 }
 
 export function normalizeEntry(item, index = 0) {
     const raw = typeof item === "string" ? { filename: item } : item;
     if (!raw || typeof raw !== "object") {
-        throw new Error(`第 ${index + 1} 项不是有效的文件条目`);
+        throw new Error(`Item ${index + 1} is not a valid file entry`);
     }
     const name = String(raw.filename ?? "").trim().replace(/\\/g, "/");
-    if (!name) throw new Error(`第 ${index + 1} 项没有文件名`);
+    if (!name) throw new Error(`Item ${index + 1} has no filename`);
     if (name.startsWith("/") || /^[a-zA-Z]:/.test(name) || name.split("/").includes("..")) {
-        throw new Error(`第 ${index + 1} 项必须是素材目录内的相对路径：${raw.filename}`);
+        throw new Error(`Item ${index + 1} must be a relative path inside the reference folder: ${raw.filename}`);
     }
     const base = name.split("/").pop();
-    if (base.startsWith(".")) throw new Error(`第 ${index + 1} 项是隐藏文件：${name}`);
+    if (base.startsWith(".")) throw new Error(`Item ${index + 1} is a hidden file: ${name}`);
 
     let subfolder = String(raw.subfolder ?? "").trim().replace(/\\/g, "/");
     if (subfolder.startsWith("/") || subfolder.split("/").includes("..")) {
-        throw new Error(`第 ${index + 1} 项的子目录不安全：${raw.subfolder}`);
+        throw new Error(`Item ${index + 1} has an unsafe subfolder: ${raw.subfolder}`);
     }
     subfolder = subfolder.replace(/^\/+|\/+$/g, "");
 
@@ -105,13 +105,13 @@ export function normalizeEntry(item, index = 0) {
 export function normalizeTrim(start, duration) {
     const seconds = (value, field) => {
         if (value === null || value === undefined || value === "") return 0;
-        if (typeof value === "boolean") throw new Error(`${field} 必须是秒数：${value}`);
+        if (typeof value === "boolean") throw new Error(`${field} must be a number of seconds: ${value}`);
         const number = typeof value === "number" ? value : Number(String(value).trim());
-        if (!Number.isFinite(number)) throw new Error(`${field} 必须是有限的秒数：${value}`);
+        if (!Number.isFinite(number)) throw new Error(`${field} must be a finite number of seconds: ${value}`);
         return number;
     };
-    const trim = { start: seconds(start, "开始时间"), duration: seconds(duration, "时长") };
-    if (trim.duration < 0) throw new Error(`时长不能为负：${trim.duration}`);
+    const trim = { start: seconds(start, "Start time"), duration: seconds(duration, "Duration") };
+    if (trim.duration < 0) throw new Error(`Duration cannot be negative: ${trim.duration}`);
     return trim;
 }
 
@@ -151,10 +151,10 @@ export function parseMedia(raw, max = MAX_REF_IMAGES) {
         try {
             data = JSON.parse(text);
         } catch (error) {
-            throw new Error(`media_files 不是有效的 JSON：${error.message}`);
+            throw new Error(`media_files is not valid JSON: ${error.message}`);
         }
     }
-    if (!Array.isArray(data)) throw new Error("media_files 必须是文件条目的 JSON 列表");
+    if (!Array.isArray(data)) throw new Error("media_files must be a JSON list of file entries");
 
     const entries = data.map((item, index) => normalizeEntry(item, index));
     // Only the cards that hold a slot are limited. A parked card costs nothing, so
@@ -255,7 +255,7 @@ export function moveEntry(entries, index, delta) {
     return out;
 }
 
-// --- Parked cards: the 跳过 / 放回 pair ---
+// --- Parked cards: the skip / restore pair ---
 //
 // A parked card stays in the same list but holds no slot: core/ref_media.py drops
 // it before filling ref_image_ / ref_audio_, so the numbered ports are the active
@@ -438,8 +438,8 @@ export function applyPreset(entries, incoming, max) {
 
 // --- Card text ---
 export function sizeLine({ source, plan, full = false }) {
-    if (!source) return "读取尺寸中…";
-    if (!plan) return `${source.width}×${source.height} · 计算输出尺寸中…`;
+    if (!source) return "Reading size…";
+    if (!plan) return `${source.width}×${source.height} · computing output size…`;
     const mp = Number(plan.actual_megapixels);
     const mpText = Number.isFinite(mp) ? ` · ${mp.toFixed(2)} MP` : "";
     // "grid_align" means the target MP was deliberately not applied to this image
@@ -447,14 +447,14 @@ export function sizeLine({ source, plan, full = false }) {
     // from looking like a bug on the card. The card only gets the short marker, because
     // its info block is a fixed two lines and a long sentence is what overflows it;
     // the tooltip passes full: true and gets the whole wording.
-    const kept = plan.mode === "grid_align" ? (full ? "（未放大，仅对齐网格）" : " · 未放大") : "";
+    const kept = plan.mode === "grid_align" ? (full ? " (not upscaled, grid-aligned only)" : " · not upscaled") : "";
     return `${source.width}×${source.height} → ${plan.width}×${plan.height}${mpText}${kept}`;
 }
 
 export function formatDuration(seconds) {
     const value = Number(seconds);
     if (!Number.isFinite(value) || value <= 0) return "";
-    return `${value.toFixed(2)} 秒`;
+    return `${value.toFixed(2)} s`;
 }
 
 export function audioInfoLine({ duration, sampleRate, channels, trimStart = 0, trimLength = 0 }) {
@@ -464,15 +464,15 @@ export function audioInfoLine({ duration, sampleRate, channels, trimStart = 0, t
     const length = formatDuration(duration);
     const window = trimStart || trimLength ? resolveTrim(duration, trimStart, trimLength) : null;
     if (window) {
-        parts.push(`${formatTime(window.first)} → ${formatTime(window.last)} · ${(window.last - window.first).toFixed(2)} 秒`);
+        parts.push(`${formatTime(window.first)} → ${formatTime(window.last)} · ${(window.last - window.first).toFixed(2)} s`);
     } else if (length) {
         parts.push(length);
     }
     const rate = Number(sampleRate);
     if (Number.isFinite(rate) && rate > 0) parts.push(`${Math.round(rate / 1000)} kHz`);
     const ch = Number(channels);
-    if (Number.isFinite(ch) && ch > 0) parts.push(ch === 1 ? "单声道" : `${ch} 声道`);
-    if (window && length) parts.push(`全片 ${length}`);
-    if (window?.empty) parts.push("⚠ 裁切后没有样本");
-    return parts.length ? parts.join(" · ") : "读取音频信息中…";
+    if (Number.isFinite(ch) && ch > 0) parts.push(ch === 1 ? "Mono" : `${ch} channels`);
+    if (window && length) parts.push(`Full ${length}`);
+    if (window?.empty) parts.push("⚠ No samples after trimming");
+    return parts.length ? parts.join(" · ") : "Reading audio info…";
 }

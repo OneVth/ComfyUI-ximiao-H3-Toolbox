@@ -152,9 +152,9 @@ def generate_fixed_segments(
     main_frames = slice_frames - context_frames
     if main_frames < 5:
         raise ValueError(
-            f"每段 {slice_frames} 帧里 Motion Context 占 {context_frames} 帧，"
-            f"正文只剩 {main_frames} 帧（至少需要 5 帧）。"
-            "请增大每段时长，或减小 Motion Context 帧数。"
+            f"Each clip has {slice_frames} frames and Motion Context takes {context_frames} of them, "
+            f"leaving only {main_frames} frames of content (at least 5 are needed). "
+            "Increase the clip duration, or reduce the Motion Context frames."
         )
 
     def make(seg_id: int, main_start: int, main_end: int,

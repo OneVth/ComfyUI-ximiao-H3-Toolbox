@@ -22,7 +22,7 @@ const CUT = "AmiaomiaoH3_H3VideoCutterV3";
 const BUILD = "AmiaomiaoH3_H3LongBuilderV3";
 const LVM = "/amiaomiao_h3/lvm";
 const CLIPS = "/amiaomiao_h3/clip_bin";
-const SPEED = [["1.0x", "1.0× 原速"], ["0.75x", "0.75×"], ["0.5x", "0.5×"], ["custom", "自定义"]];
+const SPEED = [["1.0x", "1.0× original"], ["0.75x", "0.75×"], ["0.5x", "0.5×"], ["custom", "Custom"]];
 
 function stylesheet(id, file) {
     if (document.getElementById(id)) return;
@@ -53,8 +53,8 @@ function mediaCard({ name, badge, badgeKind = "video", imageUrl, durationText = 
     if (onPlay) {
         const play = el("button", "ahv3-cover-play");
         play.type = "button";
-        play.title = `播放 ${name}`;
-        play.setAttribute("aria-label", `播放 ${name}`);
+        play.title = `Play ${name}`;
+        play.setAttribute("aria-label", `Play ${name}`);
         play.append(icon("play"));
         play.addEventListener("click", event => {
             event.stopPropagation();
@@ -92,8 +92,8 @@ export function installVideoV3(node, cut) {
 
     const { root, subtitleEl, rail, railScroll, railFoot, stage, toast, refreshDensity } = createShell(
         node,
-        cut ? "H3 视频裁切 V3" : "H3 长视频拼接 V3",
-        cut ? "定长裁切 · 24fps" : "双采片段",
+        cut ? "H3 Video Cut V3" : "H3 Long Video Join V3",
+        cut ? "Fixed-length cut · 24fps" : "Dual-pass clips",
         cut ? "sliders-h" : "video",
         cut ? "video" : "accent",
         signal,
@@ -129,8 +129,8 @@ export function installVideoV3(node, cut) {
     if (!cut) {
         buildKindSeg = el("div", "ahv3-seg");
         buildKindSeg.setAttribute("role", "radiogroup");
-        buildKindSeg.setAttribute("aria-label", "片段来源");
-        const kindBtns = [["dual", "双采"], ["single", "单采"]].map(([val, lbl]) => {
+        buildKindSeg.setAttribute("aria-label", "Clip source");
+        const kindBtns = [["dual", "Dual-pass"], ["single", "Single-pass"]].map(([val, lbl]) => {
             const btn = el("button", "", lbl);
             btn.type = "button";
             btn.setAttribute("role", "radio");
@@ -176,18 +176,18 @@ export function installVideoV3(node, cut) {
 
     if (cut) {
         // ---- Cutter Left Rail: Source Video, Split Mode & Params, Archive ----
-        const srcGroup = railGroup(railScroll, "源视频输入", "Windows 文件选择");
+        const srcGroup = railGroup(railScroll, "Source video input", "Windows file picker");
         const srcMetaEl = srcGroup.metaEl;
 
         const srcCard = el("button", "ahv3-src-card");
         srcCard.type = "button";
-        srcCard.setAttribute("aria-label", "通过 Windows 文件选择框选择源视频");
+        srcCard.setAttribute("aria-label", "Choose the source video with the Windows file dialog");
         const srcCardIcon = el("span", "ahv3-src-card-icon");
         const srcCardInfo = el("span", "ahv3-src-card-info");
-        const srcCardName = el("span", "ahv3-src-card-name", "选择源视频");
-        const srcCardPath = el("span", "ahv3-src-card-path", "调用 Windows 文件选择框");
+        const srcCardName = el("span", "ahv3-src-card-name", "Choose source video");
+        const srcCardPath = el("span", "ahv3-src-card-path", "Opens the Windows file dialog");
         const srcCardPick = el("span", "ahv3-src-pick");
-        srcCardPick.append(icon("folder-open"), el("span", "", "选择"));
+        srcCardPick.append(icon("folder-open"), el("span", "", "Choose"));
         srcCardInfo.append(srcCardName, srcCardPath);
         srcCard.append(srcCardIcon, srcCardInfo, srcCardPick);
         srcGroup.group.append(srcCard);
@@ -198,8 +198,8 @@ export function installVideoV3(node, cut) {
         srcEmptyMark.append(icon("video"));
         srcEmpty.append(
             srcEmptyMark,
-            el("strong", "", "尚未选择源视频"),
-            el("span", "", "选择视频后会在节点内直接显示预览"),
+            el("strong", "", "No source video selected"),
+            el("span", "", "The preview shows right in the node once a video is chosen"),
         );
         const srcVideo = el("video", "ahv3-src-video");
         srcVideo.controls = srcVideo.playsInline = true;
@@ -209,20 +209,20 @@ export function installVideoV3(node, cut) {
         const srcNameChip = el("span", "ahv3-src-name");
         const srcExpand = el("button", "ahv3-src-expand");
         srcExpand.type = "button";
-        srcExpand.title = "大屏预览";
-        srcExpand.setAttribute("aria-label", "大屏预览");
+        srcExpand.title = "Large preview";
+        srcExpand.setAttribute("aria-label", "Large preview");
         srcExpand.append(icon("window-maximize"));
         srcTop.append(srcNameChip, srcExpand);
         srcTop.hidden = true;
-        const srcOverlay = el("div", "ahv3-src-overlay", "正在载入原视频预览…");
+        const srcOverlay = el("div", "ahv3-src-overlay", "Loading source preview…");
         srcOverlay.hidden = true;
         srcPreview.append(srcEmpty, srcVideo, srcTop, srcOverlay);
         srcGroup.group.append(srcPreview);
 
         const compatBar = el("div", "ahv3-src-compat");
         compatBar.hidden = true;
-        compatBar.append(el("span", "", "当前编码浏览器可能无法播放"));
-        const compatBtn = el("button", "ahv3-src-compat-btn", "生成兼容预览");
+        compatBar.append(el("span", "", "The browser may not be able to play this codec"));
+        const compatBtn = el("button", "ahv3-src-compat-btn", "Generate compatible preview");
         compatBtn.type = "button";
         compatBar.append(compatBtn);
         srcGroup.group.append(compatBar);
@@ -234,8 +234,8 @@ export function installVideoV3(node, cut) {
         const localCaret = el("span", "ahv3-src-caret", "›");
         const localDot = el("span", "ahv3-src-local-dot");
         localDot.hidden = true;
-        const localSummary = el("span", "ahv3-src-local-summary", "手动粘贴路径（可选）");
-        const localTag = el("span", "ahv3-src-local-tag", "已启用");
+        const localSummary = el("span", "ahv3-src-local-summary", "Paste a path manually (optional)");
+        const localTag = el("span", "ahv3-src-local-tag", "Enabled");
         localTag.hidden = true;
         localHead.append(localCaret, localDot, localSummary, localTag);
         const localBody = el("div", "ahv3-src-local-body");
@@ -243,10 +243,10 @@ export function installVideoV3(node, cut) {
         const localInput = el("textarea", "ahv3-src-local-input");
         localInput.rows = 2;
         localInput.spellcheck = false;
-        localInput.placeholder = "粘贴完整路径，如 C:\\Footage\\clip.mov（留空恢复使用上方所选视频）";
+        localInput.placeholder = "Paste a full path, e.g. C:\\Footage\\clip.mov (leave empty to use the video chosen above)";
         localBody.append(
             localInput,
-            el("span", "ahv3-src-hint", "仅用于系统弹窗不可用或远程环境；留空即恢复使用上方视频。"),
+            el("span", "ahv3-src-hint", "Only for when the system dialog is unavailable or on remote setups; leave empty to use the video above."),
         );
         localBox.append(localHead, localBody);
         srcGroup.group.append(localBox);
@@ -311,7 +311,7 @@ export function installVideoV3(node, cut) {
             srcVideo.pause();
             srcVideo.removeAttribute("src");
             srcVideo.load();
-            showSourceOverlay("正在载入原视频预览…");
+            showSourceOverlay("Loading source preview…");
             post(`${LVM}/source_preview`, { video: src.video, custom_path: src.custom }, signal)
                 .then(result => {
                     if (signal.aborted || token !== sourceToken) return;
@@ -325,7 +325,7 @@ export function installVideoV3(node, cut) {
                 })
                 .catch(error => {
                     if (signal.aborted || token !== sourceToken) return;
-                    showSourceOverlay(error.message || "无法载入原视频预览", true);
+                    showSourceOverlay(error.message || "Cannot load source preview", true);
                 });
         }
 
@@ -350,24 +350,24 @@ export function installVideoV3(node, cut) {
                 : src.video ? (src.video.split("/").pop() || src.video) : "";
             srcCard.classList.toggle("is-empty", !hasSource);
             srcCardIcon.replaceChildren(icon(hasLocal ? "folder-open" : "video"));
-            srcCardName.textContent = hasSource ? name : "选择源视频";
+            srcCardName.textContent = hasSource ? name : "Choose source video";
             srcCardPath.textContent = hasLocal
-                ? `本机 · ${src.custom}`
-                : src.video ? `input/${src.video}` : "调用 Windows 文件选择框";
+                ? `Local · ${src.custom}`
+                : src.video ? `input/${src.video}` : "Opens the Windows file dialog";
             srcCardPath.classList.toggle("is-local", hasLocal);
             srcCardPath.title = hasLocal ? src.custom : src.video ? `input/${src.video}` : "";
             srcCardName.title = hasSource ? name : "";
-            srcCardPick.lastElementChild.textContent = hasSource ? "更换" : "选择";
+            srcCardPick.lastElementChild.textContent = hasSource ? "Change" : "Choose";
             srcCard.title = hasSource
-                ? `点击更换源视频 · 当前：${hasLocal ? src.custom : `input/${src.video}`}`
-                : "点击打开 Windows 文件选择框";
-            srcMetaEl.textContent = hasLocal ? "本机路径优先" : "Windows 文件选择";
+                ? `Click to change the source video · current: ${hasLocal ? src.custom : `input/${src.video}`}`
+                : "Click to open the Windows file dialog";
+            srcMetaEl.textContent = hasLocal ? "Local path takes priority" : "Windows file picker";
 
             localBox.classList.toggle("is-active", hasLocal);
             localDot.hidden = !hasLocal;
             localTag.hidden = !hasLocal;
             localSummary.classList.toggle("is-mono", hasLocal);
-            localSummary.textContent = hasLocal ? src.custom : "手动粘贴路径（可选）";
+            localSummary.textContent = hasLocal ? src.custom : "Paste a path manually (optional)";
             localSummary.title = hasLocal ? src.custom : "";
             if (document.activeElement !== localInput) localInput.value = hasLocal ? src.custom : "";
         }
@@ -393,7 +393,7 @@ export function installVideoV3(node, cut) {
                 localInput.value = "";
                 syncCutSource(true);
             } catch (error) {
-                if (!signal.aborted) toast(error.message || "无法通过系统文件选择框选择视频", true);
+                if (!signal.aborted) toast(error.message || "Cannot choose a video with the system file dialog", true);
             } finally {
                 pickerBusy = false;
                 srcCard.disabled = false;
@@ -410,9 +410,9 @@ export function installVideoV3(node, cut) {
             if (sourceResult?.proxy_url && !compatAttempted) {
                 compatBtn.disabled = false;
                 compatBar.hidden = false;
-                showSourceOverlay("当前编码浏览器无法直接播放，请生成兼容预览。", true);
+                showSourceOverlay("The browser cannot play this codec directly; generate a compatible preview.", true);
             } else {
-                showSourceOverlay("无法播放这段视频。请确认文件仍在，或重新选择。", true);
+                showSourceOverlay("Cannot play this video. Check that the file still exists, or choose again.", true);
             }
         });
         compatBtn.addEventListener("click", async () => {
@@ -420,7 +420,7 @@ export function installVideoV3(node, cut) {
             compatAttempted = true;
             compatBtn.disabled = true;
             compatBar.hidden = true;
-            showSourceOverlay("正在生成兼容预览…");
+            showSourceOverlay("Generating compatible preview…");
             try {
                 const result = await post(sourceResult.proxy_url, {}, signal);
                 if (signal.aborted) return;
@@ -431,12 +431,12 @@ export function installVideoV3(node, cut) {
                 compatAttempted = false;
                 compatBtn.disabled = false;
                 compatBar.hidden = false;
-                showSourceOverlay(error.message || "生成兼容预览失败", true);
+                showSourceOverlay(error.message || "Failed to generate compatible preview", true);
             }
         });
         srcExpand.addEventListener("click", () => {
             if (sourceResult) {
-                preview.open(sourceResult.name || "源视频", sourceResult.url, sourceResult.proxy_url);
+                preview.open(sourceResult.name || "Source video", sourceResult.url, sourceResult.proxy_url);
             }
         });
         signal.addEventListener("abort", () => {
@@ -466,14 +466,14 @@ export function installVideoV3(node, cut) {
             syncSourcePreview(force);
         };
 
-        const splitGroup = railGroup(railScroll, "裁切方式与参数");
+        const splitGroup = railGroup(railScroll, "Cut mode & parameters");
         const choices = el("div", "ahv3-mode-pair");
         choices.setAttribute("role", "group");
-        choices.setAttribute("aria-label", "裁切方式");
+        choices.setAttribute("aria-label", "Cut mode");
         const fixed = () => read("split_mode") !== "smart";
         for (const [modeKey, label, desc, mark] of [
-            ["fixed", "定长裁切", "默认重叠 22 帧", "clock"],
-            ["smart", "智能分镜", "默认重叠 0 帧", "bolt"],
+            ["fixed", "Fixed length", "Default overlap 22 frames", "clock"],
+            ["smart", "Smart shots", "Default overlap 0 frames", "bolt"],
         ]) {
             const control = el("button", "ahv3-mode-card");
             control.type = "button";
@@ -491,28 +491,28 @@ export function installVideoV3(node, cut) {
         splitGroup.group.append(choices);
 
         const splitBox = el("div", "ahv3-param-box");
-        fieldRow(splitBox, "segment_duration", "每段时长（秒）", { ...num(0.5, 120, 0.001), show: fixed });
-        fieldRow(splitBox, "detection_sensitivity", "切点灵敏度", {
-            options: [["low", "低"], ["medium", "中（推荐）"], ["high", "高"]],
+        fieldRow(splitBox, "segment_duration", "Clip duration (s)", { ...num(0.5, 120, 0.001), show: fixed });
+        fieldRow(splitBox, "detection_sensitivity", "Cut sensitivity", {
+            options: [["low", "Low"], ["medium", "Medium (recommended)"], ["high", "High"]],
             show: () => !fixed(),
         });
-        const overlap = fieldRow(splitBox, "motion_context_frames", "接续重叠", {
+        const overlap = fieldRow(splitBox, "motion_context_frames", "Continuation overlap", {
             options: [
-                ["auto", "默认（22帧）"],
-                ["0", "0 帧"],
-                ["5", "5 帧"],
-                ["22", "22 帧"],
-                ["39", "39 帧"],
-                ["56", "56 帧"],
+                ["auto", "Default (22 frames)"],
+                ["0", "0 frames"],
+                ["5", "5 frames"],
+                ["22", "22 frames"],
+                ["39", "39 frames"],
+                ["56", "56 frames"],
             ],
         });
-        fieldRow(splitBox, "scale_percent", "画面缩放（%）", num(10, 100, 1));
-        fieldRow(splitBox, "playback_speed", "切片慢放", { options: SPEED });
-        fieldRow(splitBox, "playback_speed_custom", "自定义慢放", {
+        fieldRow(splitBox, "scale_percent", "Scale (%)", num(10, 100, 1));
+        fieldRow(splitBox, "playback_speed", "Clip slow motion", { options: SPEED });
+        fieldRow(splitBox, "playback_speed_custom", "Custom slow motion", {
             ...num(0.1, 1, 0.1),
             show: () => read("playback_speed") === "custom",
         });
-        fieldRow(splitBox, "align_to_h3_grid", "对齐 H3 帧数网格", { toggle: true, show: fixed });
+        fieldRow(splitBox, "align_to_h3_grid", "Align to H3 frame grid", { toggle: true, show: fixed });
         splitGroup.group.append(splitBox);
 
         visualMode = () => {
@@ -521,15 +521,15 @@ export function installVideoV3(node, cut) {
                 control.setAttribute("aria-pressed", String((control.dataset.mode === "fixed") === isFixed));
             }
             if (overlap.options?.[0]) {
-                overlap.options[0].textContent = `默认（${isFixed ? 22 : 0}帧）`;
+                overlap.options[0].textContent = `Default (${isFixed ? 22 : 0} frames)`;
             }
-            subtitleEl.textContent = isFixed ? "定长裁切 · 24fps" : "智能分镜 · 24fps";
+            subtitleEl.textContent = isFixed ? "Fixed-length cut · 24fps" : "Smart shots · 24fps";
         };
 
-        const archiveGroup = railGroup(railScroll, "归档与预览");
+        const archiveGroup = railGroup(railScroll, "Archive & preview");
         const archiveBox = el("div", "ahv3-param-box");
-        fieldRow(archiveBox, "save_preview_mp4", "生成 MP4 预览", { toggle: true });
-        fieldRow(archiveBox, "save_dtype", "存盘精度", {
+        fieldRow(archiveBox, "save_preview_mp4", "Generate MP4 preview", { toggle: true });
+        fieldRow(archiveBox, "save_dtype", "Storage precision", {
             segments: [["int8", "int8"], ["fp16", "fp16"]],
         });
         archiveGroup.group.append(archiveBox);
@@ -543,38 +543,38 @@ export function installVideoV3(node, cut) {
             "auto（参数一致无损直拷，否则重编码）",
             "copy（只允许无损直拷，参数不一致报错）",
             "reencode（统一重编码）",
-        ]).map((val, idx) => [val, ["自动", "无损直拷", "重编码"][idx] || val]);
+        ]).map((val, idx) => [val, ["Auto", "Lossless copy", "Re-encode"][idx] || val]);
 
-        const paramGroup = railGroup(railScroll, "拼接参数");
+        const paramGroup = railGroup(railScroll, "Join parameters");
         const paramBox = el("div", "ahv3-param-box");
-        fieldRow(paramBox, "variant_policy", "采样版本", {
+        fieldRow(paramBox, "variant_policy", "Pass version", {
             options: optValues("variant_policy", ["优先二采（无则退回一采）", "仅一采", "仅二采"]),
             change: () => void reload(),
         });
-        fieldRow(paramBox, "join_mode", "拼接方式", {
+        fieldRow(paramBox, "join_mode", "Join mode", {
             segments: joinOpts,
             fullSeg: true,
             stack: true,
         });
-        fieldRow(paramBox, "fps", "基准帧率", num(1, 240, 0.001));
-        fieldRow(paramBox, "playback_speed", "恢复原速", {
+        fieldRow(paramBox, "fps", "Base frame rate", num(1, 240, 0.001));
+        fieldRow(paramBox, "playback_speed", "Restore speed", {
             options: SPEED.map(([val, label]) => [
                 val,
-                val === "1.0x" ? "不恢复" : val === "custom" ? label : `按 ${label} 恢复`,
+                val === "1.0x" ? "No restore" : val === "custom" ? label : `Restore from ${label}`,
             ]),
         });
-        fieldRow(paramBox, "playback_speed_custom", "切片慢放倍率", {
+        fieldRow(paramBox, "playback_speed_custom", "Clip slow-motion rate", {
             ...num(0.1, 1, 0.1),
             show: () => read("playback_speed") === "custom",
         });
-        fieldRow(paramBox, "output_name", "输出文件名（选填）", {
+        fieldRow(paramBox, "output_name", "Output filename (optional)", {
             stack: true,
-            placeholder: "留空自动命名（项目_段数_时间.mp4）",
+            placeholder: "Leave empty to auto-name (project_clips_time.mp4)",
         });
         paramGroup.group.append(paramBox);
 
         visualMode = () => {
-            subtitleEl.textContent = clipKind() === "single" ? "单采片段" : "双采片段";
+            subtitleEl.textContent = clipKind() === "single" ? "Single-pass clips" : "Dual-pass clips";
             syncBuildKind();
         };
     }
@@ -582,30 +582,30 @@ export function installVideoV3(node, cut) {
     // ==================== RIGHT MAIN STAGE ====================
     const stageTop = el("div", "ahv3-stage-top");
     const stageTopLeft = el("div", "ahv3-stage-top-left");
-    const stageHeading = el("strong", "ahv3-stage-heading", cut ? "裁切片段墙" : "镜头时间轨");
+    const stageHeading = el("strong", "ahv3-stage-heading", cut ? "Cut clip wall" : "Shot timeline");
     const summaryPill = el("span", `ahv3-stat-pill ${cut ? "is-video" : "is-accent"}`);
     summaryPill.setAttribute("role", "status");
-    const manualPill = cut ? null : el("span", "ahv3-stat-pill is-warn", "手动顺序");
+    const manualPill = cut ? null : el("span", "ahv3-stat-pill is-warn", "Manual order");
     if (manualPill) manualPill.hidden = true;
     stageTopLeft.append(stageHeading, summaryPill);
     if (manualPill) stageTopLeft.append(manualPill);
 
     const stageTopRight = el("div", "ahv3-stage-top-right");
-    const refreshBtn = button("刷新片段", "refresh", () => { void project.refresh(); void reload(); }, true);
+    const refreshBtn = button("Refresh clips", "refresh", () => { void project.refresh(); void reload(); }, true);
 
     let confirmMergeBtn = null;
     let restoreAllBtn = null;
     const specialBtn = cut
-        ? button("合并相邻片段", "link", () => { merge = merge ? null : new Set(); confirmId = null; renderDeck(); })
-        : button("按镜头序号", "sort-amount-down", () => { write("clip_order", ""); renderDeck(); });
+        ? button("Merge adjacent clips", "link", () => { merge = merge ? null : new Set(); confirmId = null; renderDeck(); })
+        : button("By shot number", "sort-amount-down", () => { write("clip_order", ""); renderDeck(); });
 
     if (cut) {
-        confirmMergeBtn = button("确认合并", "check", () => void mutate("merge"));
+        confirmMergeBtn = button("Confirm merge", "check", () => void mutate("merge"));
         confirmMergeBtn.classList.add("is-primary");
         confirmMergeBtn.hidden = true;
         stageTopRight.append(confirmMergeBtn, specialBtn, refreshBtn);
     } else {
-        restoreAllBtn = button("恢复全部", "replay", () => {
+        restoreAllBtn = button("Restore all", "replay", () => {
             write("exclude_clips", "");
             renderDeck();
         });
@@ -633,7 +633,7 @@ export function installVideoV3(node, cut) {
     if (cut) {
         stageScroll.tabIndex = 0;
         stageScroll.setAttribute("role", "region");
-        stageScroll.setAttribute("aria-label", "视频裁切片段列表");
+        stageScroll.setAttribute("aria-label", "Cut clip list");
     }
     const deck = el("div", "ahv3-deck");
     stageScroll.append(deck);
@@ -647,8 +647,8 @@ export function installVideoV3(node, cut) {
         const dockTitle = el("strong", "ahv3-film-title");
         const liveDot = el("span", "ahv3-live-dot");
         liveDot.hidden = true;
-        dockTitle.append(liveDot, el("span", "", "成片监看"));
-        const filmHud = el("span", "ahv3-film-hud", "等待运行");
+        dockTitle.append(liveDot, el("span", "", "Final clip monitor"));
+        const filmHud = el("span", "ahv3-film-hud", "Waiting to run");
         filmHud.setAttribute("role", "status");
         dockHead.append(dockTitle, filmHud);
 
@@ -659,14 +659,14 @@ export function installVideoV3(node, cut) {
 
         const dockActs = el("div", "ahv3-film-acts");
         dockActs.hidden = true;
-        const downloadLink = el("a", "ahv3-btn is-ok", "下载成片");
+        const downloadLink = el("a", "ahv3-btn is-ok", "Download final clip");
         downloadLink.prepend(icon("download"));
         let latestFilm = null;
-        const expandBtn = button("大屏", "window-maximize", () => {
+        const expandBtn = button("Enlarge", "window-maximize", () => {
             if (!latestFilm) return;
-            preview.open(latestFilm.filename || "拼接成片", latestFilm.href, null, { autoplay: true });
+            preview.open(latestFilm.filename || "Joined final clip", latestFilm.href, null, { autoplay: true });
         });
-        const reportBtn = button("报告", "file", () => {
+        const reportBtn = button("Report", "file", () => {
             const open = reportBox.hidden;
             reportBox.hidden = !open;
             reportBtn.setAttribute("aria-pressed", String(open));
@@ -680,7 +680,7 @@ export function installVideoV3(node, cut) {
         dock.append(dockHead, filmPlayer, dockActs, reportBox);
         rail.insertBefore(dock, railFoot);
 
-        filmPlayer.addEventListener("error", () => toast("无法内联播放成片，可点大屏或下载后查看。", true));
+        filmPlayer.addEventListener("error", () => toast("Cannot play the final clip inline; click Enlarge or download it to view.", true));
         signal.addEventListener("abort", () => {
             filmPlayer.pause();
             filmPlayer.removeAttribute("src");
@@ -695,14 +695,14 @@ export function installVideoV3(node, cut) {
             liveDot.hidden = false;
             filmPlayer.hidden = false;
             dockActs.hidden = false;
-            filmHud.textContent = `${data.frames} 帧 · ${Number(data.seconds).toFixed(2)} 秒`;
+            filmHud.textContent = `${data.frames} frames · ${Number(data.seconds).toFixed(2)} s`;
             filmHud.classList.add("is-ready");
             downloadLink.href = href;
             downloadLink.download = data.filename;
             const warns = (data.warnings || []).filter(Boolean);
             reportBox.textContent = [data.report, ...warns].filter(Boolean).join("\n");
             reportBtn.classList.toggle("is-warn", warns.length > 0);
-            reportBtn.title = warns.length ? `拼接报告（含 ${warns.length} 条注意）` : "拼接报告";
+            reportBtn.title = warns.length ? `Join report (${warns.length} warnings)` : "Join report";
         };
     }
 
@@ -721,7 +721,7 @@ export function installVideoV3(node, cut) {
                 : { project: name, segment_id: id }, signal);
             if (signal.aborted || project.current() !== name) return;
             merge = confirmId = null;
-            toast(action === "merge" ? "片段已合并" : "片段已删除");
+            toast(action === "merge" ? "Clips merged" : "Clip deleted");
             void project.refresh();
             await reload();
         } catch (error) {
@@ -737,33 +737,33 @@ export function installVideoV3(node, cut) {
         const durText = card.duration_sec ? `${Number(card.duration_sec).toFixed(2)}s` : "";
         const facts = [
             card.width && card.height ? `${card.width}×${card.height}` : "",
-            card.frames ? `${card.frames} 帧` : "",
+            card.frames ? `${card.frames} frames` : "",
         ].filter(Boolean).join(" · ");
         const item = mediaCard({
-            name: card.tag || `片段 ${id}`,
+            name: card.tag || `Clip ${id}`,
             badge: `#${id}`,
             badgeKind: "video",
             imageUrl: card.thumbnail_url,
             durationText: durText,
             facts,
-            onPlay: card.mp4_url ? () => preview.open(`片段 ${id}`, card.mp4_url, null, { autoplay: true }) : null,
+            onPlay: card.mp4_url ? () => preview.open(`Clip ${id}`, card.mp4_url, null, { autoplay: true }) : null,
         });
         item.card.classList.toggle("is-current", marked);
         item.card.dataset.card = String(id);
 
         if (confirmId === id) {
-            const remove = el("button", "ahv3-card-btn is-danger", "永久删除");
+            const remove = el("button", "ahv3-card-btn is-danger", "Delete permanently");
             remove.type = "button";
             remove.prepend(icon("trash"));
             remove.addEventListener("click", () => void mutate("delete", id));
-            const cancelBtn = el("button", "ahv3-card-btn", "取消");
+            const cancelBtn = el("button", "ahv3-card-btn", "Cancel");
             cancelBtn.type = "button";
             cancelBtn.addEventListener("click", () => { confirmId = null; renderDeck(); });
             item.tools.append(remove, cancelBtn);
         } else if (merge) {
             const pick = el("button", `ahv3-card-btn ahv3-pick${marked ? " is-ok" : ""}`);
             pick.type = "button";
-            pick.append(icon(marked ? "check" : "plus"), el("span", "", marked ? "已选合并" : "选择合并"));
+            pick.append(icon(marked ? "check" : "plus"), el("span", "", marked ? "Selected" : "Select to merge"));
             pick.setAttribute("aria-pressed", String(marked));
             pick.style.flex = "1";
             pick.addEventListener("click", () => {
@@ -774,15 +774,15 @@ export function installVideoV3(node, cut) {
         } else {
             const playBtn = el("button", "ahv3-card-btn");
             playBtn.type = "button";
-            playBtn.append(icon("play"), el("span", "", "预览"));
+            playBtn.append(icon("play"), el("span", "", "Preview"));
             playBtn.disabled = !card.mp4_url;
-            playBtn.title = card.mp4_url ? "预览片段 MP4" : "无 MP4 预览文件";
-            playBtn.addEventListener("click", () => preview.open(`片段 ${id}`, card.mp4_url, null, { autoplay: true }));
+            playBtn.title = card.mp4_url ? "Preview clip MP4" : "No MP4 preview file";
+            playBtn.addEventListener("click", () => preview.open(`Clip ${id}`, card.mp4_url, null, { autoplay: true }));
 
             const delBtn = el("button", "ahv3-card-ico is-danger");
             delBtn.type = "button";
-            delBtn.title = "删除片段";
-            delBtn.setAttribute("aria-label", "删除片段");
+            delBtn.title = "Delete clip";
+            delBtn.setAttribute("aria-label", "Delete clip");
             delBtn.append(icon("trash"));
             delBtn.addEventListener("click", () => {
                 confirmId = id;
@@ -880,7 +880,7 @@ export function installVideoV3(node, cut) {
                 } else {
                     thumbBox.append(icon("video"));
                 }
-                const label = el("span", "ahv3-drag-ghost-name", card.shot_tag || "镜头");
+                const label = el("span", "ahv3-drag-ghost-name", card.shot_tag || "Shot");
                 ghostBadge = el("span", "ahv3-drag-ghost-badge", "");
                 ghost.append(thumbBox, label, ghostBadge);
                 document.body.append(ghost);
@@ -949,7 +949,7 @@ export function installVideoV3(node, cut) {
         const id = String(card.clip_id);
         const index = state.joinIds.indexOf(id);
         const excluded = state.excluded.has(id);
-        const name = card.shot_tag || "镜头";
+        const name = card.shot_tag || "Shot";
         const video = card.join_video_url ?? (card.join_has_video === false ? "" : card.video_url);
         const durText = card.video_duration_seconds ? `${Number(card.video_duration_seconds).toFixed(2)}s` : "";
         const facts = [
@@ -959,7 +959,7 @@ export function installVideoV3(node, cut) {
 
         const item = mediaCard({
             name,
-            badge: index >= 0 ? `#${index + 1}` : excluded ? "已排除" : "无视频",
+            badge: index >= 0 ? `#${index + 1}` : excluded ? "Excluded" : "No video",
             badgeKind: index >= 0 ? "order" : excluded ? "off" : "muted",
             imageUrl: card.thumbnail_url,
             durationText: durText,
@@ -974,13 +974,13 @@ export function installVideoV3(node, cut) {
         const lineagePill = el(
             "span",
             `ahv3-lineage-pill${initial ? " is-init" : parentId ? " is-derived" : ""}`,
-            initial ? "首段" : parentId ? `自 ${parentName || parentId.slice(-8)}` : "来源未记录",
+            initial ? "First" : parentId ? `From ${parentName || parentId.slice(-8)}` : "Source not recorded",
         );
         lineageRow.title = initial
-            ? "首段生成，无接续来源"
+            ? "First clip, no continuation source"
             : parentId
-                ? `衍生自 ${parentName ? `${parentName} · ` : ""}${parentId}`
-                : "归档没有记录接续来源";
+                ? `Derived from ${parentName ? `${parentName} · ` : ""}${parentId}`
+                : "The archive did not record a continuation source";
         lineageRow.append(lineagePill);
         if (card.join_variant) {
             lineageRow.append(el("span", "ahv3-variant-tag", card.join_variant));
@@ -994,17 +994,17 @@ export function installVideoV3(node, cut) {
 
         if (index >= 0) {
             const grip = el("span", "ahv3-drag-grip", "⋮⋮");
-            grip.title = "按住拖动调整成片顺序";
+            grip.title = "Hold and drag to reorder the final clip";
             grip.setAttribute("aria-hidden", "true");
             item.titleRow.append(grip);
             bindBuildPointerDrag(item.body, item.card, card, state);
 
             const nudge = el("div", "ahv3-nudge-group");
             nudge.setAttribute("role", "group");
-            nudge.setAttribute("aria-label", "调整镜头顺序");
+            nudge.setAttribute("aria-label", "Reorder shot");
             for (const [delta, label, mark, key, opposite] of [
-                [-1, "向前移一位", "arrow-left", "before", "after"],
-                [1, "向后移一位", "arrow-right", "after", "before"],
+                [-1, "Move earlier", "arrow-left", "before", "after"],
+                [1, "Move later", "arrow-right", "after", "before"],
             ]) {
                 const moveBtn = el("button", `ahv3-card-ico ahv3-move-${key}`);
                 moveBtn.type = "button";
@@ -1026,7 +1026,7 @@ export function installVideoV3(node, cut) {
 
         const toggleBtn = el("button", `ahv3-card-btn ahv3-include${excluded ? " is-ok" : ""}`);
         toggleBtn.type = "button";
-        toggleBtn.append(icon(excluded ? "plus" : "minus"), el("span", "", excluded ? "加入拼接" : "排除"));
+        toggleBtn.append(icon(excluded ? "plus" : "minus"), el("span", "", excluded ? "Include" : "Exclude"));
         toggleBtn.disabled = !card.has_video;
         toggleBtn.addEventListener("click", () => {
             if (excluded) state.excluded.delete(id);
@@ -1051,8 +1051,8 @@ export function installVideoV3(node, cut) {
         if (cut) {
             confirmMergeBtn.hidden = !merge;
             confirmMergeBtn.disabled = !merge || merge.size < 2;
-            confirmMergeBtn.lastElementChild.textContent = merge ? `确认合并 (${merge.size})` : "确认合并";
-            const label = merge ? "取消合并" : "合并相邻片段";
+            confirmMergeBtn.lastElementChild.textContent = merge ? `Confirm merge (${merge.size})` : "Confirm merge";
+            const label = merge ? "Cancel merge" : "Merge adjacent clips";
             specialBtn.lastElementChild.textContent = label;
             specialBtn.title = label;
             specialBtn.setAttribute("aria-label", label);
@@ -1067,17 +1067,17 @@ export function installVideoV3(node, cut) {
         if (!cards.length) {
             if (!loading) project.syncDeck({ count: 0, coverUrl: "", updatedAt: "", loaded: !loadError });
             if (restoreAllBtn) restoreAllBtn.hidden = true;
-            summaryPill.textContent = loadError || (loading ? "正在读取…" : "0 段");
+            summaryPill.textContent = loadError || (loading ? "Reading…" : "0 clips");
             deck.append(el(
                 "div",
                 loading ? "ahv3-empty is-loading" : "ahv3-empty",
                 loadError
-                    ? `无法读取片段：${loadError}`
+                    ? `Cannot read clips: ${loadError}`
                     : loading
-                        ? "正在读取项目片段…"
+                        ? "Reading project clips…"
                         : cut
-                            ? "选择源视频并运行裁切，片段将自动归档到这里。"
-                            : "用 H3 片段保存节点归档生成结果后，镜头会自动出现在这里。",
+                            ? "Choose a source video and run the cut; clips are archived here automatically."
+                            : "After results are archived with the H3 clip save node, shots appear here automatically.",
             ));
             return;
         }
@@ -1091,18 +1091,18 @@ export function installVideoV3(node, cut) {
         });
 
         if (cut) {
-            summaryPill.textContent = merge ? `已选 ${merge.size} 段相邻` : `共 ${cards.length} 段`;
+            summaryPill.textContent = merge ? `${merge.size} adjacent selected` : `${cards.length} clips`;
             cards.forEach(appendCut);
         } else {
             const state = orderState();
             state.namesById = new Map(cards.map(card => [String(card.clip_id), card.shot_tag]));
             const included = state.deck.filter(card => state.joinIds.includes(String(card.clip_id)));
             const seconds = included.reduce((total, card) => total + Number(card.video_duration_seconds || 0), 0);
-            summaryPill.textContent = `${included.length} / ${cards.length} 段参与${seconds ? ` · ${seconds.toFixed(2)}s` : ""}`;
+            summaryPill.textContent = `${included.length} / ${cards.length} clips included${seconds ? ` · ${seconds.toFixed(2)}s` : ""}`;
             if (restoreAllBtn) {
                 const offCount = state.excluded.size;
                 restoreAllBtn.hidden = offCount === 0;
-                if (offCount > 0) restoreAllBtn.lastElementChild.textContent = `恢复全部 (${offCount})`;
+                if (offCount > 0) restoreAllBtn.lastElementChild.textContent = `Restore all (${offCount})`;
             }
             state.deck.forEach(card => appendBuild(card, state));
         }
@@ -1190,7 +1190,7 @@ export function installVideoV3(node, cut) {
             const row = (cut ? data?.h3v3_cut : data?.h3v3_film)?.[0];
             if (!row) return;
             if (cut) {
-                resultBanner.textContent = `已保存 ${row.segments} 段至「${row.project}」${row.previews ? ` · ${row.previews} 个 MP4 预览` : ""}`;
+                resultBanner.textContent = `Saved ${row.segments} clips to "${row.project}"${row.previews ? ` · ${row.previews} MP4 previews` : ""}`;
                 resultBanner.hidden = false;
                 warningBanner.textContent = row.warning || "";
                 warningBanner.hidden = !row.warning;

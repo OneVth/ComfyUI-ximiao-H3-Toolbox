@@ -31,7 +31,7 @@ def release_payload(payload, sigma):
         threshold = keyframe.get(RELEASE_KEY)
         if threshold is not None and keyframe.get("latent") is not None:
             if not math.isfinite(float(threshold)) or not 0 <= float(threshold) <= 1:
-                raise ValueError("H3 时间轴的关键帧释放阈值无效。")
+                raise ValueError("The keyframe release threshold of the H3 timeline is invalid.")
             if sigma < float(threshold):
                 changed = True
                 # A combined block may still contain an audio guide: release only its image.
@@ -86,9 +86,9 @@ def patch_model(model, log_forwards=False):
     try:
         native_window = model.get_model_object("_window_payload")
     except (AttributeError, KeyError):
-        raise ValueError("关键帧阶段控制需要支持 H3 _window_payload 的 ComfyUI MODEL。") from None
+        raise ValueError("Keyframe stage control needs a ComfyUI MODEL that supports H3 _window_payload.") from None
     if not callable(native_window):
-        raise ValueError("当前 MODEL 不支持 H3 关键帧分窗，无法启用阶段控制。")
+        raise ValueError("The current MODEL does not support H3 keyframe windowing, so stage control cannot be enabled.")
 
     def release(executor, x, timestep, context, transformer_options, minimax_payload=None, **kwargs):
         sigma = float(timestep.flatten()[0]) / 1000.0
@@ -112,13 +112,13 @@ class H3GuideKeyframeRelease(io.ComfyNode):
     @classmethod
     def define_schema(cls):
         return io.Schema(
-            node_id="H3 Guide Keyframe Release", display_name="H3 Guide 关键帧阶段控制",
+            node_id="H3 Guide Keyframe Release", display_name="H3 Guide Keyframe Stage Control",
             category="H3/Guide",
-            description="连接时间轴阶段控制的 MODEL 补丁。低于文档阈值后停止直接提供本时间轴图片；保留其他条件。无需 Remake LoRA。",
+            description="MODEL patch for the timeline's stage control. Below the threshold stored in the document it stops feeding this timeline's images directly; other conditions are kept. No Remake LoRA needed.",
             inputs=[io.Model.Input("model"),
-                    io.Boolean.Input("enabled", default=True, label_on="开启", label_off="关闭"),
+                    io.Boolean.Input("enabled", default=True, label_on="On", label_off="Off"),
                     io.Boolean.Input("log_forwards", default=False,
-                                     tooltip="在控制台记录每次模型前向的 sigma 与图片关键帧保留数量，用于验证释放。")],
+                                     tooltip="Logs the sigma and the number of retained image keyframes for each model forward pass to the console, to verify the release.")],
             outputs=[io.Model.Output(display_name="model")])
 
     @classmethod

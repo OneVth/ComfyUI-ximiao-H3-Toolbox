@@ -471,7 +471,7 @@ html[data-amiaomiao-h3-theme] .amiao-h3ref-trim { background: var(--h3-ui-panel)
 html[data-amiaomiao-h3-theme] .amiao-h3ref-trim-field { color: var(--h3-ui-muted); }
 html[data-amiaomiao-h3-theme="light"] :is(.amiao-h3lvm-parameter-panel, .amiao-h3ref-trim) { color-scheme: light; }
 
-/* ---------- Global Text Clarity Presets (driven by ComfyUI Settings → 显示与字体) ---------- */
+/* ---------- Global Text Clarity Presets (driven by ComfyUI Settings → Display & Fonts) ---------- */
 html[data-amiaomiao-h3-clarity="bold"] :is(.ahr, .ahl-overlay, .ahp-menu, .ahs-popover) {
     --ahr-text: #ffffff;
     --ahr-muted: #c8d2e3;

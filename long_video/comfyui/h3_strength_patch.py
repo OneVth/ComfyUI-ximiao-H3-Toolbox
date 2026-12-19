@@ -108,9 +108,9 @@ def visual_row_augs(payload: dict) -> list:
     rows = len(payload.get("cond_video_latents") or ())
     if rows != len(augs):
         raise RuntimeError(
-            "H3 Guide Timeline v2: 逐图强度无法对齐 - payload 里有 %d 个视觉条件 latent，"
-            "但按 keyframes/refs 推出的条件块是 %d 个。当前 ComfyUI 或另一个插件改变了"
-            "视觉条件的组装顺序，本节点已停止执行而不是猜测对应关系。" % (rows, len(augs)))
+            "H3 Guide Timeline v2: per-image strength cannot be aligned - the payload has %d visual condition latents, "
+            "but keyframes/refs imply %d condition blocks. The current ComfyUI or another plugin changed the "
+            "assembly order of the visual conditions; this node stopped instead of guessing the mapping." % (rows, len(augs)))
     return augs
 
 
@@ -129,8 +129,8 @@ def row_timestep_labels(payload: dict, layout, seg_t: dict, t_video: float) -> l
         if kind in ("cond", "ref_img"):
             if index >= len(augs):
                 raise RuntimeError(
-                    "H3 Guide Timeline v2: 逐图强度无法对齐 - 打包布局里的第 %d 个视觉条件段"
-                    "没有对应的条件块。" % (index + 1))
+                    "H3 Guide Timeline v2: per-image strength cannot be aligned - visual condition segment %d of the packed layout "
+                    "has no matching condition block." % (index + 1))
             value = augs[index]
             labels.append(seg_t[kind] if value is None else max(t_video, float(value)))
             index += 1
@@ -138,7 +138,7 @@ def row_timestep_labels(payload: dict, layout, seg_t: dict, t_video: float) -> l
             labels.append(seg_t[kind])
     if index != len(augs):
         raise RuntimeError(
-            "H3 Guide Timeline v2: 逐图强度无法对齐 - 条件块有 %d 个，布局里的视觉条件段只有 %d 个。"
+            "H3 Guide Timeline v2: per-image strength cannot be aligned - there are %d condition blocks but only %d visual condition segments in the layout."
             % (len(augs), index))
     return labels
 
@@ -272,13 +272,13 @@ def _install(minimax_model=None) -> bool:
         try:
             import comfy.ldm.minimax.model as minimax_model
         except Exception:
-            _reason = ("当前 ComfyUI 里没有 MiniMax H3 的模型代码（comfy.ldm.minimax.model "
-                       "无法导入），逐图强度无法启用。")
+            _reason = ("The current ComfyUI has no MiniMax H3 model code (comfy.ldm.minimax.model "
+                       "cannot be imported), so per-image strength cannot be enabled.")
             return False
 
     model_cls = getattr(minimax_model, "MiniMaxH3Model", None)
     if model_cls is None:
-        _reason = "当前 ComfyUI 的模型代码里找不到 MiniMaxH3Model，逐图强度无法启用。"
+        _reason = "MiniMaxH3Model was not found in the model code of the current ComfyUI, so per-image strength cannot be enabled."
         return False
     row_builder = getattr(model_cls, "_cond_video_rows", None)
     forward = getattr(model_cls, "_forward", None)
@@ -287,25 +287,25 @@ def _install(minimax_model=None) -> bool:
         return True
     for marker, name in FOREIGN_MARKERS:
         if getattr(forward, marker, False) or getattr(row_builder, marker, False):
-            _reason = ("另一个插件（%s）已经改写过 H3 的逐条件加噪与时间标签，两处改写无法可靠"
-                       "叠加，本节点不会猜测合并后的结果。" % name)
+            _reason = ("Another plugin (%s) has already rewritten H3's per-condition noising and time labels; the two rewrites cannot be stacked "
+                       "reliably, and this node will not guess the merged result." % name)
             return False
     try:
         cvr_src = textwrap.dedent(inspect.getsource(row_builder))
         fwd_src = textwrap.dedent(inspect.getsource(forward))
     except Exception as error:
-        _reason = "读取当前 ComfyUI 的 H3 模型源码失败：%s" % error
+        _reason = "Failed to read the H3 model source of the current ComfyUI: %s" % error
         return False
     if cvr_src != _CVR_EXPECTED:
-        _reason = ("当前 ComfyUI 的视觉条件加噪实现与本节点适配所依据的版本不一致"
-                   "（comfy/ldm/minimax/model.py 的 _cond_video_rows 已经变化）。")
+        _reason = ("The visual condition noising of the current ComfyUI differs from the version this node was adapted to "
+                   "(_cond_video_rows in comfy/ldm/minimax/model.py has changed).")
         return False
 
     new_src = fwd_src
     for old, new in ((_FWD_OLD_1, _FWD_NEW_1), (_FWD_OLD_2, _FWD_NEW_2)):
         if new_src.count(old) != 1:
-            _reason = ("当前 ComfyUI 的 H3 _forward 与本节点适配所依据的锚点不一致"
-                       "（时间标签表或调制段表没有唯一匹配）。")
+            _reason = ("H3 _forward of the current ComfyUI does not match the anchors this node was adapted to "
+                       "(the time label table or the modulation segment table has no unique match).")
             return False
         new_src = new_src.replace(old, new)
 
@@ -317,7 +317,7 @@ def _install(minimax_model=None) -> bool:
         new_forward = namespace["_forward"]
     except Exception as error:
         _forget_helpers(minimax_model)
-        _reason = "逐图强度的模型适配编译失败：%s" % error
+        _reason = "Compiling the model adapter for per-image strength failed: %s" % error
         return False
     if not _self_check(new_src, minimax_model):
         _forget_helpers(minimax_model)
@@ -328,7 +328,7 @@ def _install(minimax_model=None) -> bool:
     model_cls._forward = new_forward
     model_cls._cond_video_rows = _cond_video_rows_patched
     _reason = ""
-    logger.info("H3 Guide Timeline v2: 已启用逐图引导强度的模型适配。")
+    logger.info("H3 Guide Timeline v2: model adapter for per-image guide strength enabled.")
     return True
 
 
@@ -344,7 +344,7 @@ def _self_check(new_src: str, minimax_model) -> bool:
     head = "    _h3lvm_seg_t = "
     tail = "    t_row = {t: i for i, t in enumerate(unique_t)}"
     if head not in new_src or tail not in new_src:
-        _reason = "逐图强度的模型适配自检失败：改写后的源码里找不到时间标签表。"
+        _reason = "Self-check of the per-image strength model adapter failed: the time label table was not found in the rewritten source."
         return False
     start = new_src.index(head)
     end = new_src.index(tail, start) + len(tail)
@@ -372,10 +372,10 @@ def _self_check(new_src: str, minimax_model) -> bool:
                    "cond_video_latents": [None, None, None]}
         stock, t_row = probe(payload, layout, dict(seg_t), t_v, t_a, None, None)
         if len(stock) != len(kinds) or any(v != seg_t[k] for v, k in zip(stock, kinds)):
-            _reason = "逐图强度的模型适配自检失败：没有强度时，时间标签与原生实现不一致。"
+            _reason = "Self-check of the per-image strength model adapter failed: without strength, the time labels differ from the native implementation."
             return False
         if not set(stock) <= set(t_row):
-            _reason = "逐图强度的模型适配自检失败：时间标签没有进入调制索引表。"
+            _reason = "Self-check of the per-image strength model adapter failed: the time labels did not reach the modulation index table."
             return False
 
         keyframes[1]["noise_aug"] = 0.7
@@ -384,12 +384,12 @@ def _self_check(new_src: str, minimax_model) -> bool:
         expect = [seg_t["text"], seg_t["cond"], max(t_v, 0.7), max(t_v, 0.65)]
         expect += [seg_t["audio"], seg_t["video"]]
         if marked != expect:
-            _reason = "逐图强度的模型适配自检失败：带强度的条件段没有拿到自己的时间标签。"
+            _reason = "Self-check of the per-image strength model adapter failed: the condition segment with strength did not get its own time label."
             return False
         if not set(marked) <= set(t_row2):
-            _reason = "逐图强度的模型适配自检失败：带强度的时间标签没有进入调制索引表。"
+            _reason = "Self-check of the per-image strength model adapter failed: the time label with strength did not reach the modulation index table."
             return False
     except Exception as error:
-        _reason = "逐图强度的模型适配自检未通过：%s" % error
+        _reason = "Self-check of the per-image strength model adapter did not pass: %s" % error
         return False
     return True

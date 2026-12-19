@@ -19,20 +19,20 @@ const DEFAULT_PROJECT = "Default_Project";
 // the rest can never become a film. Both menus act on the same folder on disk.
 const MODE_CONFIG = {
     picker: {
-        label: "🎞️ 项目素材库",
-        labelTitle: "打开菜单可以切换项目，也可以新建、重命名或删除项目",
-        placeholder: "新项目名（例如：科幻短片 01）",
-        empty: "空库",
-        count: (total) => `${total} 张卡片`,
+        label: "🎞️ Project reference library",
+        labelTitle: "Open the menu to switch projects, or to create, rename or delete a project",
+        placeholder: "New project name (e.g. Sci-fi short 01)",
+        empty: "Empty library",
+        count: (total) => `${total} cards`,
         coverIcon: "🎬",
         listUrl: "/amiaomiao_h3/clip_bin/projects",
     },
     builder: {
-        label: "🎬 项目视频库",
-        labelTitle: "这里只列出含归档视频的项目；切换、新建、重命名或删除都在这个菜单里",
-        placeholder: "新项目名（例如：科幻短片 01）",
-        empty: "无归档视频",
-        count: (total) => `${total} 段视频`,
+        label: "🎬 Project video library",
+        labelTitle: "Only projects with archived videos are listed here; switch, create, rename or delete from this menu",
+        placeholder: "New project name (e.g. Sci-fi short 01)",
+        empty: "No archived videos",
+        count: (total) => `${total} videos`,
         coverIcon: "📹",
         listUrl: "/amiaomiao_h3/clip_bin/projects?videos_only=1",
     },
@@ -71,8 +71,8 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     const config = { ...(MODE_CONFIG[mode] ?? MODE_CONFIG.picker) };
     if (mode === "picker" && assetKind) {
         config.listUrl += `?asset_kind=${assetKind}`;
-        config.label = assetKind === "dual" ? "🎞️ Dual 项目素材库" : "🎞️ 普通项目素材库";
-        config.empty = assetKind === "dual" ? "无 Dual 卡片" : "无普通卡片";
+        config.label = assetKind === "dual" ? "🎞️ Dual project reference library" : "🎞️ Standard project reference library";
+        config.empty = assetKind === "dual" ? "No Dual cards" : "No standard cards";
     }
     let bins = [];
     let currentPaintKey = "";
@@ -121,9 +121,9 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     const chevron = makeElement("span", "amiao-minimax-project-chevron", "▾");
     currentCard.append(chevron);
 
-    const openDirBtn = makeElement("button", "amiao-minimax-project-open", "📂 打开本地目录");
+    const openDirBtn = makeElement("button", "amiao-minimax-project-open", "📂 Open local folder");
     openDirBtn.type = "button";
-    openDirBtn.title = "在资源管理器中打开当前项目的素材库文件夹";
+    openDirBtn.title = "Open the current project's library folder in the file manager";
 
     projectRow.append(projectLabel, currentCard, openDirBtn);
     root.appendChild(projectRow);
@@ -139,18 +139,18 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     const modalCount = makeElement("span", "amiao-minimax-project-modal-count");
     const closeBtn = makeElement("button", "amiao-minimax-project-close", "✕");
     closeBtn.type = "button";
-    closeBtn.title = "关闭项目菜单";
+    closeBtn.title = "Close project menu";
     head.append(title, modalCount, closeBtn);
 
     const searchRow = makeElement("div", "amiao-minimax-project-search-row");
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.className = "amiao-minimax-project-search";
-    searchInput.placeholder = "搜索项目…";
+    searchInput.placeholder = "Search projects…";
     const sortSelect = document.createElement("select");
     sortSelect.className = "amiao-minimax-project-sort";
-    sortSelect.title = "项目排序字段";
-    for (const [value, text] of [["name", "按名称"], ["updated", "按修改时间"]]) {
+    sortSelect.title = "Project sort field";
+    for (const [value, text] of [["name", "By name"], ["updated", "By modified time"]]) {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = text;
@@ -160,25 +160,25 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     sortDirBtn.type = "button";
     const columnsSelect = document.createElement("select");
     columnsSelect.className = "amiao-minimax-project-columns";
-    columnsSelect.title = "每行显示几个项目";
+    columnsSelect.title = "Projects per row";
     for (const count of [3, 4, 5, 6]) {
         const option = document.createElement("option");
         option.value = String(count);
-        option.textContent = `${count} 列`;
+        option.textContent = `${count} columns`;
         columnsSelect.appendChild(option);
     }
-    const newBtn = makeElement("button", "amiao-minimax-project-new-btn", "＋ 新建项目");
+    const newBtn = makeElement("button", "amiao-minimax-project-new-btn", "＋ New project");
     newBtn.type = "button";
-    newBtn.title = "把光标放进项目名称框";
+    newBtn.title = "Focus the project name field";
 
     const createGroup = makeElement("div", "amiao-minimax-project-create");
     const nameInput = document.createElement("input");
     nameInput.type = "text";
     nameInput.className = "amiao-minimax-project-name";
     nameInput.placeholder = config.placeholder;
-    const createBtn = makeElement("button", "amiao-minimax-project-create-btn", "✔ 建立");
+    const createBtn = makeElement("button", "amiao-minimax-project-create-btn", "✔ Create");
     createBtn.type = "button";
-    const cancelCreateBtn = makeElement("button", "amiao-minimax-project-cancel-btn", "✕ 取消");
+    const cancelCreateBtn = makeElement("button", "amiao-minimax-project-cancel-btn", "✕ Cancel");
     cancelCreateBtn.type = "button";
     const createError = makeElement("span", "amiao-minimax-project-error");
     createGroup.append(nameInput, createBtn, cancelCreateBtn, createError);
@@ -192,7 +192,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     const deleteText = makeElement("span", "amiao-minimax-project-confirm-text");
     const deleteBtn = makeElement("button", "amiao-minimax-clip-bin-danger-btn");
     deleteBtn.type = "button";
-    const cancelDeleteBtn = makeElement("button", "amiao-minimax-clip-bin-refresh-btn", "✕ 取消");
+    const cancelDeleteBtn = makeElement("button", "amiao-minimax-clip-bin-refresh-btn", "✕ Cancel");
     cancelDeleteBtn.type = "button";
     const deleteError = makeElement("span", "amiao-minimax-clip-bin-new-error");
     const confirmActions = makeElement("div", "amiao-minimax-project-confirm-actions");
@@ -202,7 +202,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
 
     const grid = makeElement("div", "amiao-minimax-project-grid");
     const modalHint = makeElement("span", "amiao-minimax-project-modal-hint");
-    modalHint.textContent = "点卡片切换项目 · ✎ 重命名会移动整个文件夹 · 🗑 删除会清空整个库。";
+    modalHint.textContent = "Click a card to switch project · ✎ Rename moves the whole folder · 🗑 Delete wipes the whole library.";
     modal.append(head, searchRow, grid, modalHint, deleteRow);
     overlay.appendChild(modal);
 
@@ -225,7 +225,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
 
     function countTextFor(bin) {
         const total = rawCount(bin, mode === "builder" ? "videos" : "clips");
-        return total ? `共 ${config.count(total)}` : config.empty;
+        return total ? `${config.count(total)} total` : config.empty;
     }
 
     function updatedValue(bin) {
@@ -262,7 +262,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     function syncSortUi() {
         sortSelect.value = sortField;
         sortDirBtn.textContent = sortDir === "asc" ? "↑" : "↓";
-        sortDirBtn.title = sortDir === "asc" ? "当前正序，点击切换为倒序" : "当前倒序，点击切换为正序";
+        sortDirBtn.title = sortDir === "asc" ? "Ascending now; click for descending" : "Descending now; click for ascending";
     }
 
     function saveColumns() {
@@ -280,15 +280,15 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
 
     function deleteWarning(name, bin) {
         if (mode === "picker" && assetKind) {
-            return `删除「${name}」会删掉整个项目的 ${bin.total_clips ?? bin.clips ?? 0} 张卡片，包含普通版和 Dual 版，此操作不可撤销。`;
+            return `Deleting "${name}" removes all ${bin.total_clips ?? bin.clips ?? 0} cards of the project, both standard and Dual. This cannot be undone.`;
         }
         const cards = rawCount(bin, "clips");
         const videos = rawCount(bin, "videos");
-        if (!cards) return `删除「${name}」会删掉这个空的素材库文件夹，此操作不可撤销。`;
+        if (!cards) return `Deleting "${name}" removes this empty library folder. This cannot be undone.`;
         const detail = videos
-            ? `${cards} 张卡片（含 ${videos} 个已保存的视频文件）`
-            : `${cards} 张卡片`;
-        return `删除「${name}」会同时删掉 ${detail}，此操作不可撤销。`;
+            ? `${cards} cards (including ${videos} saved video files)`
+            : `${cards} cards`;
+        return `Deleting "${name}" also removes ${detail}. This cannot be undone.`;
     }
 
     function makeCover(bin) {
@@ -322,10 +322,10 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
         currentNameText.textContent = active;
         projectCount.textContent = countTextFor(bin);
         const updated = fullTime(bin.updated_at);
-        currentUpdated.textContent = updated ? `更新 ${updated}` : "";
-        currentUpdated.title = updated ? `最后修改：${updated}` : "";
+        currentUpdated.textContent = updated ? `Updated ${updated}` : "";
+        currentUpdated.title = updated ? `Last modified: ${updated}` : "";
         currentUpdated.hidden = !updated;
-        currentCard.title = `${config.labelTitle}：当前「${active}」`;
+        currentCard.title = `${config.labelTitle}. Current: "${active}"`;
     }
 
     function makeAction(label, titleText, handler) {
@@ -356,7 +356,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             input.value = bin.name;
             const error = makeElement("span", "amiao-minimax-clip-bin-new-error");
             const actions = makeElement("div", "amiao-minimax-project-rename-actions");
-            const save = makeElement("button", "amiao-minimax-clip-bin-refresh-btn", "✔ 保存");
+            const save = makeElement("button", "amiao-minimax-clip-bin-refresh-btn", "✔ Save");
             save.type = "button";
             const cancel = makeElement("button", "amiao-minimax-clip-bin-refresh-btn", "✕");
             cancel.type = "button";
@@ -392,18 +392,18 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             const updated = fullTime(bin.updated_at);
             if (updated) {
                 const time = makeElement("span", "amiao-minimax-project-tile-time", updated);
-                time.title = `最后修改：${updated}`;
+                time.title = `Last modified: ${updated}`;
                 meta.appendChild(time);
             }
             body.appendChild(meta);
             const actions = makeElement("div", "amiao-minimax-project-actions");
             actions.append(
-                makeAction("✎", "重命名这个项目", () => {
+                makeAction("✎", "Rename this project", () => {
                     pendingDelete = "";
                     editingName = bin.name;
                     renderGrid();
                 }),
-                makeAction("🗑", "删除这个项目", () => {
+                makeAction("🗑", "Delete this project", () => {
                     editingName = "";
                     showDeleteConfirm(bin);
                 }),
@@ -433,10 +433,10 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             ? ordered.filter(bin => bin.name.toLowerCase().includes(needle))
             : ordered;
         grid.textContent = "";
-        modalCount.textContent = `${bins.length} 个库`;
+        modalCount.textContent = `${bins.length} libraries`;
         if (!filtered.length) {
             grid.appendChild(makeElement("div", "amiao-minimax-project-empty",
-                bins.length ? "没有匹配的项目。" : "还没有项目，点「＋ 新建项目」开始。"));
+                bins.length ? "No matching projects." : "No projects yet. Click '＋ New project' to start."));
             return;
         }
         const fragment = document.createDocumentFragment();
@@ -504,8 +504,8 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
         openModal();
     };
 
-    const OPEN_DIR_LABEL = "📂 打开本地目录";
-    const OPEN_DIR_TITLE = "在资源管理器中打开当前项目的素材库文件夹";
+    const OPEN_DIR_LABEL = "📂 Open local folder";
+    const OPEN_DIR_TITLE = "Open the current project's library folder in the file manager";
     let openDirTimer = 0;
     function flashOpenDir(text, tip) {
         openDirBtn.textContent = text;
@@ -530,13 +530,13 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                flashOpenDir("⚠ 打不开目录", data.error || `打开失败（HTTP ${res.status}）`);
+                flashOpenDir("⚠ Cannot open folder", data.error || `Open failed (HTTP ${res.status})`);
                 return;
             }
-            flashOpenDir("📂 已打开", `已在资源管理器中打开「${project}」`);
+            flashOpenDir("📂 Opened", `Opened "${project}" in the file manager`);
         } catch (error) {
             console.warn("[Clip Bin] open project folder failed:", error);
-            flashOpenDir("⚠ 打不开目录", "打开失败：连不上后台服务。");
+            flashOpenDir("⚠ Cannot open folder", "Open failed: cannot reach the backend.");
         } finally {
             openDirBtn.disabled = false;
         }
@@ -616,12 +616,12 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     function showDeleteConfirm(bin) {
         pendingDelete = bin.name;
         resetCreateInput();
-        confirmTitle.textContent = `删除项目「${bin.name}」`;
+        confirmTitle.textContent = `Delete project "${bin.name}"`;
         deleteText.textContent = deleteWarning(bin.name, bin);
-        deleteBtn.textContent = `✔ 删除「${bin.name}」`;
+        deleteBtn.textContent = `✔ Delete "${bin.name}"`;
         deleteBtn.disabled = Boolean(bin.locked_clips);
         deleteError.textContent = bin.locked_clips
-            ? `这个项目有 ${bin.locked_clips} 张已锁定的 shot，请先在 Clip Picker 中解除锁定。` : "";
+            ? `This project has ${bin.locked_clips} locked shots; unlock them in the Clip Picker first.` : "";
         deleteRow.hidden = false;
         cancelDeleteBtn.focus();
     }
@@ -692,7 +692,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     async function createProject() {
         const typed = nameInput.value.trim();
         if (!typed) {
-            showCreateError("先写个名字。");
+            showCreateError("Enter a name first.");
             nameInput.focus();
             return;
         }
@@ -707,13 +707,13 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                showCreateError(data.error || `建立失败（HTTP ${res.status}）`);
+                showCreateError(data.error || `Create failed (HTTP ${res.status})`);
                 return;
             }
             await setProject(data.name || typed, true);
         } catch (error) {
             console.warn("[Clip Bin] create project failed:", error);
-            showCreateError("建立失败：连不上后台服务。");
+            showCreateError("Create failed: cannot reach the backend.");
         } finally {
             syncCreateButtons();
         }
@@ -722,7 +722,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
     async function commitRename(oldName, value, error, saveButton) {
         const typed = value.trim();
         if (!typed) {
-            error.textContent = "先写个名字。";
+            error.textContent = "Enter a name first.";
             return;
         }
         if (typed === oldName) {
@@ -740,7 +740,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                error.textContent = data.error || `重命名失败（HTTP ${res.status}）`;
+                error.textContent = data.error || `Rename failed (HTTP ${res.status})`;
                 return;
             }
             const newName = data.name || typed;
@@ -750,7 +750,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             else await refresh();
         } catch (err) {
             console.warn("[Clip Bin] rename project failed:", err);
-            error.textContent = "重命名失败：连不上后台服务。";
+            error.textContent = "Rename failed: cannot reach the backend.";
         } finally {
             saveButton.disabled = false;
         }
@@ -775,7 +775,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                deleteError.textContent = data.error || `删除失败（HTTP ${res.status}）`;
+                deleteError.textContent = data.error || `Delete failed (HTTP ${res.status})`;
                 return;
             }
             const wasCurrent = currentName() === name;
@@ -785,7 +785,7 @@ export function createProjectMenu({ node, widget, signal, mode = "picker", asset
             else await refresh();
         } catch (error) {
             console.warn("[Clip Bin] delete project failed:", error);
-            deleteError.textContent = "删除失败：连不上后台服务。";
+            deleteError.textContent = "Delete failed: cannot reach the backend.";
         } finally {
             deleteBtn.disabled = false;
         }

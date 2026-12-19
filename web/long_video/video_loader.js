@@ -4,10 +4,10 @@ import { addPanel } from "./dom_panel.js";
 
 const NODE_NAME = "AmiaomiaoH3_H3 Video Loader";
 const LABELS = {
-    video: "视频文件",
-    custom_path: "本地完整路径（可选，优先）",
-    output_size: "输出分辨率",
-    custom_max_side: "自定义最长边",
+    video: "Video file",
+    custom_path: "Full local path (optional, takes priority)",
+    output_size: "Output resolution",
+    custom_max_side: "Custom longest side",
 };
 
 try {
@@ -37,15 +37,15 @@ function formatBytes(value) {
 
 function formatDuration(value) {
     const seconds = Number(value);
-    if (!Number.isFinite(seconds) || seconds < 0) return "未知";
+    if (!Number.isFinite(seconds) || seconds < 0) return "unknown";
     const minutes = Math.floor(seconds / 60);
     const rest = seconds - minutes * 60;
-    return minutes ? `${minutes}分${rest.toFixed(1)}秒` : `${rest.toFixed(2)} 秒`;
+    return minutes ? `${minutes}m ${rest.toFixed(1)}s` : `${rest.toFixed(2)} s`;
 }
 
 async function responseJson(response) {
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `读取失败（HTTP ${response.status}）`);
+    if (!response.ok) throw new Error(data.error || `Read failed (HTTP ${response.status})`);
     return data;
 }
 
@@ -54,20 +54,20 @@ export function openFileBrowser(onSelect) {
     dialog.className = "amiao-h3video-browser";
     dialog.innerHTML = `
         <div class="amiao-h3video-head">
-            <div><strong>选择服务器视频</strong><span>只读取路径，不上传、不复制文件</span></div>
-            <button type="button" data-action="close" title="关闭">✕</button>
+            <div><strong>Choose a server video</strong><span>Only the path is read; nothing is uploaded or copied</span></div>
+            <button type="button" data-action="close" title="Close">✕</button>
         </div>
         <div class="amiao-h3video-tools">
-            <button type="button" data-action="up">← 上一级</button>
+            <button type="button" data-action="up">← Up</button>
             <span class="amiao-h3video-location"></span>
-            <input type="search" placeholder="筛选当前目录" aria-label="筛选当前目录">
-            <button type="button" data-action="refresh">↻ 刷新</button>
+            <input type="search" placeholder="Filter this folder" aria-label="Filter this folder">
+            <button type="button" data-action="refresh">↻ Refresh</button>
         </div>
-        <div class="amiao-h3video-list" role="listbox" aria-label="服务器视频文件"></div>
+        <div class="amiao-h3video-list" role="listbox" aria-label="Server video files"></div>
         <div class="amiao-h3video-foot">
-            <div class="amiao-h3video-info">选择一个视频查看信息</div>
-            <button type="button" data-action="cancel">取消</button>
-            <button type="button" class="amiao-h3video-confirm" data-action="confirm" disabled>选择此视频</button>
+            <div class="amiao-h3video-info">Select a video to see its info</div>
+            <button type="button" data-action="cancel">Cancel</button>
+            <button type="button" class="amiao-h3video-confirm" data-action="confirm" disabled>Choose this video</button>
         </div>`;
     document.body.appendChild(dialog);
 
@@ -92,17 +92,17 @@ export function openFileBrowser(onSelect) {
             row.classList.toggle("selected", row.dataset.videoPath === file.path);
         }
         const ticket = ++infoGeneration;
-        info.textContent = "正在读取视频信息…";
+        info.textContent = "Reading video info…";
         api.fetchApi(`/amiaomiao_h3/lvm/video_file_info?path=${encodeURIComponent(file.path)}`, { cache: "no-store" })
             .then(responseJson)
             .then(data => {
                 if (ticket !== infoGeneration || selected?.path !== file.path) return;
                 const size = `${data.width || "?"}×${data.height || "?"}`;
-                const fps = data.source_fps ? `${Number(data.source_fps).toFixed(2)} fps` : "帧率未知";
-                info.textContent = `${file.name} · ${formatBytes(data.size_bytes)} · ${size} · ${formatDuration(data.duration_sec)} · ${fps} · ${data.has_audio ? "有音轨" : "无音轨"}`;
+                const fps = data.source_fps ? `${Number(data.source_fps).toFixed(2)} fps` : "frame rate unknown";
+                info.textContent = `${file.name} · ${formatBytes(data.size_bytes)} · ${size} · ${formatDuration(data.duration_sec)} · ${fps} · ${data.has_audio ? "has audio" : "no audio"}`;
             })
             .catch(error => {
-                if (ticket === infoGeneration) info.textContent = `已选择 ${file.name}；信息读取失败：${error.message}`;
+                if (ticket === infoGeneration) info.textContent = `Selected ${file.name}; failed to read info: ${error.message}`;
             });
     }
 
@@ -151,7 +151,7 @@ export function openFileBrowser(onSelect) {
         if (!visibleDirectories.length && !visibleFiles.length) {
             const empty = document.createElement("div");
             empty.className = "amiao-h3video-empty";
-            empty.textContent = query ? "当前目录没有匹配的视频" : "这里暂时没有视频；可进入子目录，或把视频复制到 input 后刷新";
+            empty.textContent = query ? "No matching videos in this folder" : "No videos here yet; open a subfolder, or copy videos into input and refresh";
             list.appendChild(empty);
         }
     }
@@ -160,8 +160,8 @@ export function openFileBrowser(onSelect) {
         const ticket = ++generation;
         selected = null;
         confirm.disabled = true;
-        info.textContent = "正在读取目录…";
-        list.textContent = "正在读取…";
+        info.textContent = "Reading folder…";
+        list.textContent = "Reading…";
         try {
             const response = await api.fetchApi(`/amiaomiao_h3/lvm/video_files?directory=${encodeURIComponent(nextDirectory)}`, { cache: "no-store" });
             const data = await responseJson(response);
@@ -173,7 +173,7 @@ export function openFileBrowser(onSelect) {
             location.textContent = `input${directory ? ` / ${directory}` : ""}`;
             location.title = location.textContent;
             up.disabled = parent === null || parent === undefined;
-            info.textContent = "选择一个视频查看信息";
+            info.textContent = "Select a video to see its info";
             renderRows();
         } catch (error) {
             if (ticket !== generation) return;
@@ -182,7 +182,7 @@ export function openFileBrowser(onSelect) {
             message.className = "amiao-h3video-empty error";
             message.textContent = error.message;
             list.appendChild(message);
-            info.textContent = "目录读取失败";
+            info.textContent = "Failed to read folder";
         }
     }
 
@@ -210,7 +210,7 @@ function installLoaderPanel(node) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "amiao-h3video-open";
-    button.textContent = "📁 选择视频（路径）";
+    button.textContent = "📁 Choose video (path)";
     const selection = document.createElement("span");
     selection.className = "amiao-h3video-selection";
     container.append(button, selection);
@@ -222,7 +222,7 @@ function installLoaderPanel(node) {
     function refreshSelection() {
         const explicit = String(widgetFor("custom_path")?.value || "").trim();
         const relative = String(widgetFor("video")?.value || "").trim();
-        selection.textContent = explicit ? `完整路径：${explicit}` : relative ? `input/${relative}` : "尚未选择视频";
+        selection.textContent = explicit ? `Full path: ${explicit}` : relative ? `input/${relative}` : "No video selected";
         selection.title = selection.textContent;
     }
     button.addEventListener("click", () => {

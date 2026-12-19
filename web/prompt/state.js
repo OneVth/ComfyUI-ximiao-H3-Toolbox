@@ -14,13 +14,13 @@ export function defaultDocument() {
 }
 export function parseDocument(raw) {
     const value = typeof raw === "string" ? JSON.parse(raw) : clone(raw);
-    if (!value || Array.isArray(value) || (value.version ?? 1) !== 1) throw new Error("不支持的草稿版本");
+    if (!value || Array.isArray(value) || (value.version ?? 1) !== 1) throw new Error("Unsupported draft version");
     const doc = { ...defaultDocument(), ...value };
-    if (!["compose", "native"].includes(doc.mode)) throw new Error("输入模式无效");
+    if (!["compose", "native"].includes(doc.mode)) throw new Error("Invalid input mode");
     for (const field of ["shots", "definitions", "assets"]) {
-        if (!Array.isArray(doc[field]) || (field === "shots" && !doc[field].length)) throw new Error(`${field} 格式错误`);
+        if (!Array.isArray(doc[field]) || (field === "shots" && !doc[field].length)) throw new Error(`${field} has an invalid format`);
         const ids = doc[field].map(item => item?.id);
-        if (ids.some(id => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw new Error(`${field} ID 无效或重复`);
+        if (ids.some(id => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw new Error(`${field} has an invalid or duplicate ID`);
     }
     doc.mc = { ...defaultDocument().mc, ...doc.mc };
     doc.music = { enabled: false, text: "", ...doc.music };
@@ -44,7 +44,7 @@ export function addDefinitionFromAsset(doc, assetId, { kind, purpose, descriptio
     const allowed = { Subject: ["image", "video"], Picture: ["image"], Video: ["video"], Audio: ["audio", "video"] };
     if (!asset || asset.skip || asset.missing || !allowed[kind]?.includes(asset.kind)
         || (kind === "Audio" && asset.kind === "video" && !asset.audio_enabled)) {
-        throw new Error("定义用途与可用素材不匹配");
+        throw new Error("The definition purpose does not match the available reference");
     }
     const definition = {
         id: uid("definition"), name: asset.alias || asset.label || "", kind, purpose, description,
@@ -71,7 +71,7 @@ export function moveShot(doc, id, direction) {
 export function shotLabels(doc) {
     const cut = doc.mc.enabled && doc.mc.mode === "cut";
     return [
-        ...(cut ? [{ id: "mc-carry", label: "Shot 1 · 承接" }] : []),
+        ...(cut ? [{ id: "mc-carry", label: "Shot 1 · Carry-over" }] : []),
         ...doc.shots.map((shot, index) => ({ id: shot.id, label: `Shot ${index + (cut ? 2 : 1)}` })),
     ];
 }
@@ -102,7 +102,7 @@ export function selectorsFromGraph(nodes) {
             try {
                 const entries = JSON.parse(widget(node, "media_files") || "[]");
                 selectors.push({ ...base, kind: original.includes("Image") ? "image" : "audio", entries });
-            } catch { errors.push(`${base.node_title} 的素材记录不是有效 JSON`); }
+            } catch { errors.push(`The reference record of ${base.node_title} is not valid JSON`); }
         } else if (original === "H3 Segment Picker") {
             selectors.push({ ...base, kind: "video", family: "lvm", legacy: type === original,
                 project: widget(node, "project_name"), segment_id: Number(widget(node, "segment_id")),
@@ -119,7 +119,7 @@ export function directSlot(asset, graph) {
     if (asset.ambiguous || asset.skip) return null;
     if (Object.hasOwn(asset, "loader_slot")) return loaderReferenceSlot(asset);
     const node = graph.getNodeById(Number(asset.node_id)) ?? graph.getNodeById(asset.node_id);
-    // 视频节点没有 loader_slot，需要看节点的 IMAGE 输出
+    // Video nodes have no loader_slot; look at the node's IMAGE output instead
     const outputSlot = asset.loader_slot ?? node?.outputs?.findIndex(o => o.type === "IMAGE" || o.type === "VIDEO" || o.type === "AUDIO");
     const output = node?.outputs?.[outputSlot];
     const slots = new Set();
@@ -141,23 +141,23 @@ export function directSlot(asset, graph) {
 
 export const ASSET_PURPOSES = {
     image: [
-        ["Picture:first frame", "首帧 / 关键帧"],
-        ["Subject:character", "角色外貌"],
-        ["Subject:environment", "场景环境"],
-        ["Subject:costume", "服装道具"],
-        ["Subject:style", "画风效果"],
+        ["Picture:first frame", "First frame / keyframe"],
+        ["Subject:character", "Character appearance"],
+        ["Subject:environment", "Scene / environment"],
+        ["Subject:costume", "Outfit / props"],
+        ["Subject:style", "Art style"],
     ],
     audio: [
-        ["Audio:voice", "音色参考"],
-        ["Audio:fully_copy", "原声复制"],
-        ["Audio:ambience", "环境声"],
-        ["Audio:music", "观众配乐"],
+        ["Audio:voice", "Voice reference"],
+        ["Audio:fully_copy", "Copy original audio"],
+        ["Audio:ambience", "Ambience"],
+        ["Audio:music", "Score (non-diegetic)"],
     ],
     video: [
-        ["Video:camera", "运镜与节奏"],
-        ["Video:continuation", "接续源"],
-        ["Video:editing", "编辑源"],
-        ["Subject:motion", "动作姿态"],
+        ["Video:camera", "Camera & pacing"],
+        ["Video:continuation", "Continuation source"],
+        ["Video:editing", "Editing source"],
+        ["Subject:motion", "Motion / pose"],
     ],
 };
 
@@ -185,7 +185,7 @@ export function applyAssetPurpose(doc, assetId, purposeKey) {
             relation: purpose === "fully_copy" ? "fully_copy" : "reference", keep: "", change: "", scope: []
         });
     } else if (kind === "Subject") {
-        // 同 purpose 的 Subject 自动合并
+        // Subjects with the same purpose are merged automatically
         let subject = doc.definitions.find(d => d.kind === "Subject" && d.purpose === purpose);
         if (!subject) {
             subject = {
@@ -202,7 +202,7 @@ export function applyAssetPurpose(doc, assetId, purposeKey) {
 }
 
 export function autoDefineAssets(doc) {
-    // 只为尚未分配用途的素材生成默认 Picture/Video/Audio 定义
+    // Only create default Picture/Video/Audio definitions for references with no purpose assigned yet
     const usedAssetIds = new Set(doc.definitions.flatMap(d => d.sources.map(s => s.asset_id)));
     for (const asset of doc.assets) {
         if (asset.skip || asset.missing || usedAssetIds.has(asset.id)) continue;

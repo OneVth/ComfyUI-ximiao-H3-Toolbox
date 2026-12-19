@@ -1,4 +1,4 @@
-// H3 生成设置: shared duration, reference video, picture controls and output HUD.
+// H3 Generation Settings: shared duration, reference video, picture controls and output HUD.
 // Edits the node's own hidden widgets only — zero backend/widget schema changes.
 import { RATIOS, planSize, scaledSize, secondsToLength } from "./refs_state.js";
 
@@ -53,26 +53,26 @@ function ratioGlyph(long, short, portrait) {
 }
 
 const RATIO_HINTS = {
-    "1:1": "方形",
-    "4:3": "传统",
-    "3:2": "相机",
-    "16:9": "常用",
-    "1.85:1": "电影",
-    "21:9": "超宽",
-    "2.39:1": "宽银幕",
+    "1:1": "Square",
+    "4:3": "Classic",
+    "3:2": "Photo",
+    "16:9": "Standard",
+    "1.85:1": "Cinema",
+    "21:9": "Ultrawide",
+    "2.39:1": "Scope",
 };
 
 const PAD_DETAIL_TEXT =
-    "H3只能按固定帧数阵列读取参考视频。当视频长度不匹配时，就会向下匹配帧率，导致参考视频被砍掉一部分结尾内容。" +
-    "开启此选项后，内部算法会自动冻结尾帧，强制补足帧长度，这样就能让原来的动作都会保留。";
-const PAD_DETAIL_NOTE = "对齐网格：17n + 5 帧 · 开启「跟随 Video 1」时，解码后会自动裁掉补出的尾帧。";
+    "H3 can only read a reference video at fixed frame counts. When the video length does not fit, it rounds down, so the end of the reference video gets cut off. " +
+    "With this option on, the last frame is frozen and repeated to pad the length, so all of the original motion is kept.";
+const PAD_DETAIL_NOTE = "Frame grid: 17n + 5 frames · With \"Follow Video 1\" on, the padded tail frames are trimmed automatically after decoding.";
 
 export class SettingsPanel {
     // fields: { get(name), set(name, value) } bound to the node widgets.
     constructor(fields, { singlePass = false } = {}) {
         this.fields = fields;
         this.singlePass = singlePass;
-        this.liveReference = { status: "missing", text: "未启用 Video 1" };
+        this.liveReference = { status: "missing", text: "Video 1 not enabled" };
         this.popover = null;
         this.popoverAnchor = null;
         this.onGlobalClose = () => this.hidePopover();
@@ -104,7 +104,7 @@ export class SettingsPanel {
         const pop = el("div", "ahs-popover");
         pop.setAttribute("role", "tooltip");
         const title = el("div", "ahs-popover-title");
-        title.append(exclamationIcon(13), el("span", "", "保留参考视频结尾说明"));
+        title.append(exclamationIcon(13), el("span", "", "About keeping the reference video ending"));
         const body = el("div", "ahs-popover-body", PAD_DETAIL_TEXT);
         const note = el("div", "ahs-popover-note", PAD_DETAIL_NOTE);
         pop.append(title, body, note);
@@ -214,13 +214,13 @@ export class SettingsPanel {
         const row = el("div", "ahs-param-row");
         const label = el("div", "ahs-param-label");
         const strong = el("strong");
-        strong.append(el("span", "", "二采放大"), el("span", "ahs-pass-tag", "P2"));
-        label.append(strong, el("small", "", "二采 3D 放大倍率"));
+        strong.append(el("span", "", "2nd-pass upscale"), el("span", "ahs-pass-tag", "P2"));
+        label.append(strong, el("small", "", "2nd-pass 3D upscale factor"));
 
         const controls = el("div", "ahs-param-controls");
         const chips = el("div", "ahs-chip-group");
-        const field = this.unitNumberField("upscale", "倍", {
-            min: 1, max: 4, step: 0.05, digits: 2, aligned: true, label: "二采放大倍率",
+        const field = this.unitNumberField("upscale", "×", {
+            min: 1, max: 4, step: 0.05, digits: 2, aligned: true, label: "2nd-pass upscale factor",
         });
         this.upInput = field.input;
         this.upButtons = [];
@@ -248,17 +248,17 @@ export class SettingsPanel {
         const portrait = this.value("orientation") === "竖";
         const refMissing = this.liveReference.status === "missing";
 
-        // 1. 时长 (Primary Tier: input + -1s/+1s + right-aligned frame badge on SAME row)
+        // 1. Duration (Primary Tier: input + -1s/+1s + right-aligned frame badge on SAME row)
         const duration = el("section", "ahs-section ahs-card");
-        duration.append(this.cardHead("时长"));
+        duration.append(this.cardHead("Duration"));
         const durRow = el("div", "ahs-line ahs-dur-row");
-        const secField = this.unitNumberField("seconds", "秒", {
-            min: 0.2, max: 150, step: 0.1, digits: 1, label: "视频时长（秒）", disabled: follow,
+        const secField = this.unitNumberField("seconds", "s", {
+            min: 0.2, max: 150, step: 0.1, digits: 1, label: "Video duration (seconds)", disabled: follow,
         });
         this.secInput = secField.input;
         const stepGroup = el("div", "ahs-step-group");
         stepGroup.setAttribute("role", "group");
-        stepGroup.setAttribute("aria-label", "秒级步进调节");
+        stepGroup.setAttribute("aria-label", "Step by seconds");
         const stepSeconds = delta => {
             const cur = Number(this.value("seconds")) || 0;
             const next = Math.min(150, Math.max(0.2, Number((cur + delta).toFixed(2))));
@@ -267,11 +267,11 @@ export class SettingsPanel {
         };
         this.btnMinus1s = el("button", "ahs-step-btn", "-1s");
         this.btnMinus1s.type = "button";
-        this.btnMinus1s.title = "减少 1 秒";
+        this.btnMinus1s.title = "Minus 1 second";
         this.btnMinus1s.addEventListener("click", () => stepSeconds(-1));
         this.btnPlus1s = el("button", "ahs-step-btn", "+1s");
         this.btnPlus1s.type = "button";
-        this.btnPlus1s.title = "增加 1 秒";
+        this.btnPlus1s.title = "Plus 1 second";
         this.btnPlus1s.addEventListener("click", () => stepSeconds(1));
         stepGroup.append(this.btnMinus1s, this.btnPlus1s);
 
@@ -279,11 +279,11 @@ export class SettingsPanel {
         durRow.append(secField.wrap, stepGroup, this.durationBadge);
         duration.append(durRow);
 
-        // 2. 参考视频 (Secondary Recessed Tier with 1px internal divider & "详情 (!)" popover)
+        // 2. Reference video (Secondary Recessed Tier with 1px internal divider & "Details (!)" popover)
         const reference = el("section", "ahs-section ahs-card is-secondary");
         const refHead = el("div", "ahs-ref-head");
         const refTitle = el("h4");
-        refTitle.append(el("span", "ahs-title-dot is-video"), el("span", "", "参考视频"));
+        refTitle.append(el("span", "ahs-title-dot is-video"), el("span", "", "Reference video"));
         refHead.append(refTitle);
 
         const rowFollow = el("div", "ahs-ref-row");
@@ -292,8 +292,8 @@ export class SettingsPanel {
         followBox.type = "checkbox";
         followBox.checked = follow;
         followBox.addEventListener("change", () => this.set("follow_reference", followBox.checked));
-        followToggle.append(followBox, el("span", "ahr-switch"), el("span", "", "成片长度跟随 Video 1"));
-        followToggle.title = "成片长度跟随 Video 1。生成时多补出的尾帧，会在解码后裁掉。";
+        followToggle.append(followBox, el("span", "ahr-switch"), el("span", "", "Length follows Video 1"));
+        followToggle.title = "The final clip length follows Video 1. Tail frames padded during generation are trimmed after decoding.";
 
         const refPill = el("span", `ahs-status-pill is-${this.liveReference.status}`);
         refPill.append(el("span", "ahs-status-dot"), el("span", "", this.referencePillText()));
@@ -307,13 +307,13 @@ export class SettingsPanel {
         padBox.checked = !!this.value("pad_reference");
         padBox.disabled = refMissing;
         padBox.addEventListener("change", () => this.set("pad_reference", padBox.checked));
-        padToggle.append(padBox, el("span", "ahr-switch"), el("span", "", "保留参考视频结尾"));
+        padToggle.append(padBox, el("span", "ahr-switch"), el("span", "", "Keep reference video ending"));
         padToggle.classList.toggle("is-disabled", padBox.disabled);
 
         const detailBtn = el("button", "ahs-info-trigger");
         detailBtn.type = "button";
-        detailBtn.setAttribute("aria-label", "查看保留参考视频结尾详情");
-        detailBtn.append(el("span", "", "详情"), exclamationIcon(14));
+        detailBtn.setAttribute("aria-label", "Details about keeping the reference video ending");
+        detailBtn.append(el("span", "", "Details"), exclamationIcon(14));
         detailBtn.addEventListener("pointerenter", () => this.showPopover(detailBtn));
         detailBtn.addEventListener("pointerleave", () => this.hidePopover());
         detailBtn.addEventListener("focus", () => this.showPopover(detailBtn));
@@ -326,21 +326,21 @@ export class SettingsPanel {
         rowPad.append(padToggle, detailBtn);
         reference.append(refHead, rowFollow, rowPad);
 
-        // 3. 一采像素 + 二采放大 (Standalone stacked card ABOVE 画幅, presets BEFORE right-aligned inputs!)
+        // 3. 1st-pass pixels + 2nd-pass upscale (Standalone stacked card ABOVE aspect ratio, presets BEFORE right-aligned inputs!)
         const scaleCard = el("section", "ahs-section ahs-card ahs-param-stack");
 
-        // Row 1: 一采像素 (-0.1 / +0.1 + aligned MP input)
+        // Row 1: 1st-pass pixels (-0.1 / +0.1 + aligned MP input)
         const mpRow = el("div", `ahs-param-row${custom ? " is-dimmed" : ""}`);
         const mpLabel = el("div", "ahs-param-label");
         const mpStrong = el("strong");
-        mpStrong.append(el("span", "", this.singlePass ? "成片像素" : "一采像素"));
+        mpStrong.append(el("span", "", this.singlePass ? "Output pixels" : "1st-pass pixels"));
         if (!this.singlePass) mpStrong.append(el("span", "ahs-pass-tag", "P1"));
-        mpLabel.append(mpStrong, el("small", "", custom ? "自定义宽高模式下不生效" : "按比例分配总像素面积"));
+        mpLabel.append(mpStrong, el("small", "", custom ? "Ignored in custom width/height mode" : "Total pixel area, split by aspect ratio"));
 
         const mpControls = el("div", "ahs-param-controls");
         const mpChips = el("div", "ahs-chip-group");
         const mpField = this.unitNumberField("megapixels", "MP", {
-            min: 0.1, max: 8, step: 0.01, digits: 2, aligned: true, label: "像素量（MP）", disabled: custom,
+            min: 0.1, max: 8, step: 0.01, digits: 2, aligned: true, label: "Pixel count (MP)", disabled: custom,
         });
         this.mpInput = mpField.input;
         const stepMp = delta => {
@@ -351,11 +351,11 @@ export class SettingsPanel {
         };
         this.btnMpMinus = el("button", "ahs-chip", "-0.1");
         this.btnMpMinus.type = "button";
-        this.btnMpMinus.title = "减少 0.1 MP";
+        this.btnMpMinus.title = "Minus 0.1 MP";
         this.btnMpMinus.addEventListener("click", () => stepMp(-0.1));
         this.btnMpPlus = el("button", "ahs-chip", "+0.1");
         this.btnMpPlus.type = "button";
-        this.btnMpPlus.title = "增加 0.1 MP";
+        this.btnMpPlus.title = "Plus 0.1 MP";
         this.btnMpPlus.addEventListener("click", () => stepMp(0.1));
         mpChips.append(this.btnMpMinus, this.btnMpPlus);
         mpControls.append(mpChips, mpField.wrap);
@@ -364,16 +364,16 @@ export class SettingsPanel {
         scaleCard.append(mpRow);
         if (!this.singlePass) scaleCard.append(this.upscaleRow());
 
-        // 4. 画幅 (BELOW 二采放大, pure aspect ratio + orientation + custom W×H drawer)
+        // 4. Aspect ratio (BELOW 2nd-pass upscale, pure aspect ratio + orientation + custom W×H drawer)
         const picture = el("section", "ahs-section ahs-card");
         picture.append(this.cardHead(
-            "画幅",
-            this.segmented("orientation", [["横", "横屏"], ["竖", "竖屏"]], "方向",
+            "Aspect ratio",
+            this.segmented("orientation", [["横", "Landscape"], ["竖", "Portrait"]], "Orientation",
                 this.value("ratio") === "1:1" || custom),
         ));
         const tiles = el("div", "ahs-ratios");
         tiles.setAttribute("role", "radiogroup");
-        tiles.setAttribute("aria-label", "比例");
+        tiles.setAttribute("aria-label", "Aspect ratio");
         for (const [name, long, short] of [...RATIOS, ["自定义", 4, 3]]) {
             const tile = el("button", "ahs-ratio");
             tile.type = "button";
@@ -383,13 +383,13 @@ export class SettingsPanel {
             if (name === "自定义") glyph.classList.add("is-custom");
             const shown = portrait && name.includes(":") && name !== "1:1"
                 ? name.split(":").reverse().join(":")
-                : name;
+                : (name === "自定义" ? "Custom" : name);
             tile.append(
                 glyph,
                 el("span", "ahs-ratio-name", shown),
-                el("small", "", RATIO_HINTS[name] || (name === "自定义" ? "宽 × 高" : "\u00A0")),
+                el("small", "", RATIO_HINTS[name] || (name === "自定义" ? "W × H" : "\u00A0")),
             );
-            tile.setAttribute("aria-label", name === "自定义" ? "自定义" : `比例 ${shown}`);
+            tile.setAttribute("aria-label", name === "自定义" ? "Custom" : `Ratio ${shown}`);
             tile.dataset.ratio = name;
             tile.addEventListener("click", () => { if (this.value("ratio") !== name) this.set("ratio", name); });
             tiles.append(tile);
@@ -399,18 +399,18 @@ export class SettingsPanel {
         if (custom) {
             const customBar = el("div", "ahs-custom-bar");
             const customInputs = el("div", "ahs-line");
-            const cw = this.unitNumberField("custom_width", "宽", {
-                min: 64, max: 8192, step: 32, digits: 0, label: "自定义宽",
+            const cw = this.unitNumberField("custom_width", "W", {
+                min: 64, max: 8192, step: 32, digits: 0, label: "Custom width",
             });
-            const ch = this.unitNumberField("custom_height", "高", {
-                min: 64, max: 8192, step: 32, digits: 0, label: "自定义高",
+            const ch = this.unitNumberField("custom_height", "H", {
+                min: 64, max: 8192, step: 32, digits: 0, label: "Custom height",
             });
             customInputs.append(cw.wrap, el("span", "ahs-times", "×"), ch.wrap);
-            customBar.append(el("span", "ahs-custom-label", "自定义宽高（32 对齐）"), customInputs);
+            customBar.append(el("span", "ahs-custom-label", "Custom W × H (multiples of 32)"), customInputs);
             picture.append(customBar);
         }
 
-        // 5. 实时输出 HUD
+        // 5. Live output HUD
         this.result = el("footer", "ahs-hud");
         this.hudP1 = el("span", "ahs-hud-val");
         this.hudP1Sub = el("span", "ahs-hud-sub");
@@ -418,17 +418,17 @@ export class SettingsPanel {
         this.hudLenSub = el("span", "ahs-hud-sub");
 
         const cell1 = el("div", this.singlePass ? "ahs-hud-cell is-hero" : "ahs-hud-cell");
-        cell1.append(el("span", "ahs-hud-label", this.singlePass ? "成片尺寸" : "一采输出"), this.hudP1, this.hudP1Sub);
+        cell1.append(el("span", "ahs-hud-label", this.singlePass ? "Output size" : "1st-pass output"), this.hudP1, this.hudP1Sub);
         this.result.append(cell1);
         if (!this.singlePass) {
             this.hudP2 = el("span", "ahs-hud-val");
             this.hudP2Sub = el("span", "ahs-hud-sub");
             const cell2 = el("div", "ahs-hud-cell is-hero");
-            cell2.append(el("span", "ahs-hud-label", "二采成片"), this.hudP2, this.hudP2Sub);
+            cell2.append(el("span", "ahs-hud-label", "2nd-pass output"), this.hudP2, this.hudP2Sub);
             this.result.append(cell2);
         }
         const cell3 = el("div", "ahs-hud-cell");
-        cell3.append(el("span", "ahs-hud-label", "实际长度"), this.hudLen, this.hudLenSub);
+        cell3.append(el("span", "ahs-hud-label", "Actual length"), this.hudLen, this.hudLenSub);
         this.result.append(cell3);
 
         this.root.append(duration, reference, scaleCard, picture, this.result);
@@ -437,10 +437,10 @@ export class SettingsPanel {
 
     referencePillText() {
         const live = this.liveReference;
-        if (live.status === "ready") return `${live.name || "Video 1"} · ${live.frames} 帧`;
-        if (live.status === "estimate") return `${live.name || "Video 1"} · 约 ${live.frames} 帧`;
-        if (live.status === "loading") return "读取 Video 1 中…";
-        return live.label || (this.value("follow_reference") ? "等待选择 Video 1" : "未启用 Video 1");
+        if (live.status === "ready") return `${live.name || "Video 1"} · ${live.frames} frames`;
+        if (live.status === "estimate") return `${live.name || "Video 1"} · ~${live.frames} frames`;
+        if (live.status === "loading") return "Reading Video 1…";
+        return live.label || (this.value("follow_reference") ? "Waiting for Video 1" : "Video 1 not enabled");
     }
 
     updateResult() {
@@ -474,26 +474,26 @@ export class SettingsPanel {
         let badgeVideo = false;
         if (follow && live.status === "ready") {
             const frames = secondsToLength(live.frames / 24);
-            badgeText = `${live.frames} → ${frames} 帧`;
+            badgeText = `${live.frames} → ${frames} frames`;
             badgeVideo = true;
-            hudLenMain = `${frames} 帧`;
-            hudLenDetail = `${(frames / 24).toFixed(2)} 秒（裁回 ${live.frames} 帧）`;
+            hudLenMain = `${frames} frames`;
+            hudLenDetail = `${(frames / 24).toFixed(2)} s (trimmed back to ${live.frames} frames)`;
         } else if (follow && live.status === "estimate") {
             const frames = secondsToLength(live.frames / 24);
-            badgeText = `约 ${live.frames} → ${frames} 帧`;
+            badgeText = `~${live.frames} → ${frames} frames`;
             badgeVideo = true;
-            hudLenMain = `约 ${frames} 帧`;
-            hudLenDetail = `${(frames / 24).toFixed(2)} 秒`;
+            hudLenMain = `~${frames} frames`;
+            hudLenDetail = `${(frames / 24).toFixed(2)} s`;
         } else if (follow) {
-            badgeText = "跟随 Video 1";
+            badgeText = "Follows Video 1";
             badgeVideo = true;
             hudLenMain = this.referencePillText();
-            hudLenDetail = live.label ? "运行时按实际解码帧数计算" : "";
+            hudLenDetail = live.label ? "Computed from the decoded frame count at run time" : "";
         } else {
             const frames = secondsToLength(seconds);
-            badgeText = `= ${frames} 帧`;
-            hudLenMain = `${frames} 帧`;
-            hudLenDetail = `${(frames / 24).toFixed(2)} 秒 · 17n+5`;
+            badgeText = `= ${frames} frames`;
+            hudLenMain = `${frames} frames`;
+            hudLenDetail = `${(frames / 24).toFixed(2)} s · 17n+5`;
         }
 
         if (this.durationBadge) {
@@ -503,11 +503,11 @@ export class SettingsPanel {
 
         const actualMp = ((w * h) / (1024 * 1024)).toFixed(2);
         this.hudP1.textContent = `${w} × ${h}`;
-        this.hudP1Sub.textContent = `实测 ${actualMp} MP · 32 对齐`;
+        this.hudP1Sub.textContent = `Actual ${actualMp} MP · 32-aligned`;
         if (!this.singlePass) {
             const [w2, h2] = scaledSize(w, h, upscale);
             this.hudP2.textContent = `${w2} × ${h2}`;
-            this.hudP2Sub.textContent = `${upscale.toFixed(2)}× 放大`;
+            this.hudP2Sub.textContent = `${upscale.toFixed(2)}× upscale`;
         }
         this.hudLen.textContent = hudLenMain;
         this.hudLenSub.textContent = hudLenDetail;

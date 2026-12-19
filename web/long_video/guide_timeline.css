@@ -247,7 +247,7 @@ overflow-x: hidden;
     pointer-events: none;
 }
 
-/* The 定位 line follows the selected card. It is a reading aid for placing guides,
+/* The locator line follows the selected card. It is a reading aid for placing guides,
    not a video playhead, and it is only labelled in the ruler row. */
 .amiao-h3guide-playhead {
     position: absolute;
@@ -432,7 +432,7 @@ overflow-x: hidden;
 .amiao-h3guide-drag-note { color: var(--h3g-info); }
 
 /* --- The card pool ---
-   The deck is the shared .amiao-h3lvm-deck grid, so the 卡片大小 control (100%-400%) and the
+   The deck is the shared .amiao-h3lvm-deck grid, so the card size control (100%-400%) and the
    wrapping grid behave like the picker and the reference loaders. Two things differ here: a
    guide card is wider because it carries two number fields and a row of buttons, and the pool
    is the section that grows with the panel - extra panel height shows more cards instead of
@@ -509,8 +509,8 @@ overflow-x: hidden;
 
 .amiao-h3guide-act {
     flex: 1 1 auto;
-    /* A button keeps its whole word: 停用 must never be cut to 「停…」。The row wraps
-       instead, and 放置 is hidden on placed cards, so the row normally stays on one line. */
+    /* A button keeps its whole word: a label must never be cut off with an ellipsis. The row wraps
+       instead, and Place is hidden on placed cards, so the row normally stays on one line. */
     min-width: max-content;
     padding: 3px 4px;
     background: var(--h3g-input);
@@ -618,7 +618,7 @@ overflow-x: hidden;
 
 /* --- Selected item detail ---
    Labelled rows in a grid that wraps. One long flex line is how IMG-02 got split in half and
-   a button got cut to 「停…」. The card keeps the two time fields; this area holds the full
+   a button got cut off with an ellipsis. The card keeps the two time fields; this area holds the full
    field set and the derived numbers, with room for the labels. */
 .amiao-h3guide-detail {
     display: flex;
@@ -974,12 +974,12 @@ overflow-x: hidden;
 .amiao-h3guide-crop-btn.on:hover { background: #334155; border-color: var(--h3g-info); color: #f8fafc; }
 
 /* Metadata is still being read: the derived checks could not run, so this is neither an
-   error nor 校验通过. */
+   error nor Valid. */
 .amiao-h3guide-foot.pending { color: var(--h3g-pending); }
 
 /* --- Lane headers: the lane is the section, and adding material belongs to it ---
    The two tabs and the two add buttons used to sit in one row above the card pool, so
-   "图片卡片" and "＋ 添加图片" looked like the same kind of control. Each lane now owns a
+   "Image cards" and "＋ Add image" looked like the same kind of control. Each lane now owns a
    header: the lane name is the tab that decides what the pool below shows, adding material
    is a secondary button under it, and the height control sits on the same line. The header
    is indented past the 52px label column so it starts where the track starts. */

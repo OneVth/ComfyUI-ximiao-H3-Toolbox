@@ -1,4 +1,4 @@
-/* H3 视频裁切 V3 & H3 长视频拼接 V3 — Scheme A · Soft Luminous Studio Split
+/* H3 Video Cut V3 & H3 Long Video Stitch V3 — Scheme A · Soft Luminous Studio Split
    Fully integrated with global anti-stripe typography (--h3-font-*), High-DPI scale (--h3-font-scale),
    AmiaomiaoH3_UiTheme (dark/light palettes + accents + large-buttons), and AlekPet-safe attributes. */
 
@@ -139,7 +139,7 @@
     gap: 8px;
 }
 
-/* Unified Bottom-Left Free Card-Size Slider Footer (matches H3 参考素材) */
+/* Unified Bottom-Left Free Card-Size Slider Footer (matches H3 References) */
 .ahr.ahv3 .ahv3-rail-foot {
     flex: none;
     padding: 10px 13px 12px;
@@ -404,7 +404,7 @@
 .ahr.ahv3 .ahv3-seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 .ahr.ahv3 .ahv3-seg button:focus-visible { outline: 2px solid var(--ahr-accent); outline-offset: 1px; }
 
-/* ---------- Left Rail Visual Project Library Card (Synced with H3 片段选择 v2) ---------- */
+/* ---------- Left Rail Visual Project Library Card (Synced with H3 Clip Picker v2) ---------- */
 .ahr.ahv3 .ahv3-lib-block {
     display: flex;
     flex-direction: column;

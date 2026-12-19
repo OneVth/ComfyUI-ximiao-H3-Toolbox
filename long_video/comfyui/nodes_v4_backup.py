@@ -187,7 +187,7 @@ class H3LongVideoManager:
                 "audio": ("AUDIO",),
                 "scale_percent": ("FLOAT", {"default": 100.0, "min": 10.0, "max": 100.0, "step": 1.0}),
                 "align_to_h3_grid": ("BOOLEAN", {"default": True}),
-                "project_name": ("STRING", {"default": DEFAULT_PROJECT, "placeholder": "留空 → 默认库：H3_LVM"}),
+                "project_name": ("STRING", {"default": DEFAULT_PROJECT, "placeholder": "Empty → default library: H3_LVM"}),
                 "save_enabled": ("BOOLEAN", {"default": True}),
                 "save_preview_mp4": ("BOOLEAN", {"default": False}),
             },
@@ -382,7 +382,7 @@ class H3SegmentPicker:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "project_name": ("STRING", {"default": DEFAULT_PROJECT, "placeholder": "库名（默认 H3_LVM）"}),
+                "project_name": ("STRING", {"default": DEFAULT_PROJECT, "placeholder": "Library name (default H3_LVM)"}),
                 "segment_id": ("INT", {"default": 1, "min": 1, "max": 999}),
             },
         }

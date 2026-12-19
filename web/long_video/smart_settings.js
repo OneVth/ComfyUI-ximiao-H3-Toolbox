@@ -1,7 +1,7 @@
 export const SMART_SPLIT_SETTINGS_SECTIONS = [
     {
         id: "source",
-        title: "视频输入与慢放",
+        title: "Video input & slow motion",
         fields: [
             { name: "fps", type: "integer", min: 1, max: 240, step: 1 },
             { name: "playback_speed", type: "combo" },
@@ -12,13 +12,13 @@ export const SMART_SPLIT_SETTINGS_SECTIONS = [
                 max: 1,
                 step: 0.1,
                 enabledWhen: { field: "playback_speed", equals: "custom" },
-                disabledNote: "仅 custom",
+                disabledNote: "custom only",
             },
         ],
     },
     {
         id: "segments",
-        title: "镜头检测与分段",
+        title: "Shot detection & splitting",
         fields: [
             { name: "detection_sensitivity", type: "combo" },
             { name: "motion_context_frames", type: "combo" },
@@ -26,7 +26,7 @@ export const SMART_SPLIT_SETTINGS_SECTIONS = [
     },
     {
         id: "image",
-        title: "画面处理",
+        title: "Image processing",
         fields: [
             {
                 name: "scale_percent",
@@ -40,20 +40,20 @@ export const SMART_SPLIT_SETTINGS_SECTIONS = [
     },
     {
         id: "output",
-        title: "输出与保存",
+        title: "Output & saving",
         fields: [
             { name: "save_enabled", type: "boolean" },
             {
                 name: "save_preview_mp4",
                 type: "boolean",
                 enabledWhen: { field: "save_enabled", equals: true },
-                disabledNote: "先开启保存",
+                disabledNote: "Enable saving first",
             },
             {
                 name: "save_dtype",
                 type: "combo",
                 enabledWhen: { field: "save_enabled", equals: true },
-                disabledNote: "先开启保存",
+                disabledNote: "Enable saving first",
             },
         ],
     },

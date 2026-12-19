@@ -1,7 +1,7 @@
 // RAFOLIE 2026-10-22: the Guide Timeline store, in plain functions.
 //
 // Why a separate module: the node decides what may run (core/guide_timeline.py) and
-// the panel has to say the same thing before the user presses 执行. Both sides read
+// the panel has to say the same thing before the user presses Run. Both sides read
 // one list of rules, so a rule cannot drift between the card deck and the node. If a
 // rule changes in core/guide_timeline.py, change it here in the same commit; the two
 // test files (tests/test_guide_timeline_core.py, work/guide_state.test.mjs) assert
@@ -302,13 +302,13 @@ export function laneHeightsDiffer(heights) {
 export function normalizeRelease(value = { enabled: false, threshold: 0.9 }) {
     if (!value || typeof value !== "object" || Array.isArray(value)
         || (value.enabled !== undefined && typeof value.enabled !== "boolean")) {
-        throw new Error("关键帧阶段控制必须包含布尔 enabled 与 0–1 阈值。");
+        throw new Error("Keyframe stage control must contain a boolean enabled and a 0–1 threshold.");
     }
     const raw = value.threshold === undefined ? 0.9 : value.threshold;
     const threshold = Number(raw);
     if (raw === null || typeof raw === "boolean" || String(raw).trim() === ""
         || !Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
-        throw new Error("关键帧释放阈值必须是 0–1 的有限数值。");
+        throw new Error("The keyframe release threshold must be a finite number between 0 and 1.");
     }
     return { enabled: value.enabled === true, threshold };
 }
@@ -363,10 +363,10 @@ export function parseDocument(raw) {
 export function assertQuota(guides) {
     const counts = countRunnable(guides);
     const over = [];
-    if (counts[IMAGE_KIND] > MAX_GUIDE_IMAGES) over.push(`启用的图片 Guide 有 ${counts[IMAGE_KIND]} 个，最多 ${MAX_GUIDE_IMAGES} 个`);
-    if (counts[AUDIO_KIND] > MAX_GUIDE_AUDIOS) over.push(`启用的音频 Guide 有 ${counts[AUDIO_KIND]} 个，最多 ${MAX_GUIDE_AUDIOS} 个`);
+    if (counts[IMAGE_KIND] > MAX_GUIDE_IMAGES) over.push(`${counts[IMAGE_KIND]} image Guides are enabled; the maximum is ${MAX_GUIDE_IMAGES}`);
+    if (counts[AUDIO_KIND] > MAX_GUIDE_AUDIOS) over.push(`${counts[AUDIO_KIND]} audio Guides are enabled; the maximum is ${MAX_GUIDE_AUDIOS}`);
     const total = counts[IMAGE_KIND] + counts[AUDIO_KIND];
-    if (total > MAX_GUIDE_TOTAL) over.push(`启用的 Guide 合计 ${total} 个，最多 ${MAX_GUIDE_TOTAL} 个`);
+    if (total > MAX_GUIDE_TOTAL) over.push(`${total} Guides are enabled in total; the maximum is ${MAX_GUIDE_TOTAL}`);
     if (over.length) throw new Error(over.join("；"));
     return guides;
 }
@@ -529,7 +529,7 @@ export function validateGuidesV2(guides, frameCount, options = {}) {
 
 export function validateGuides(guides, frameCount, { spans = {}, imageFrames = {}, fps = DEFAULT_FPS } = {}) {
     const frames = Math.trunc(Number(frameCount) || 0);
-    if (frames <= 0) return ["上游没有给出可用的 H3 AV latent，无法确定视频总帧数。"];
+    if (frames <= 0) return ["Upstream provides no usable H3 AV latent, so the total frame count is unknown."];
 
     const runnable = runnableGuides(guides);
     const counts = countRunnable(guides);
@@ -539,24 +539,24 @@ export function validateGuides(guides, frameCount, { spans = {}, imageFrames = {
     for (const guide of runnable) {
         const frame = Math.trunc(Number(guide.frame_index));
         if (frame < 0 || frame >= frames) {
-            errors.push(`${guide.label} 在第 ${frame} 帧（${formatSeconds(frameToSeconds(frame, rate))} 秒），超出视频范围 0–${frames - 1} 帧。`);
+            errors.push(`${guide.label} is at frame ${frame} (${formatSeconds(frameToSeconds(frame, rate))} s), outside the video range of frames 0–${frames - 1}.`);
             continue;
         }
         if (guide.kind === IMAGE_KIND) {
             const held = guideFramesFor(imageFrames[guide.id] || 1);
             if (frame + held > frames) {
-                errors.push(`${guide.label} 是一段 ${held} 帧的片段，放在第 ${frame} 帧放不下（视频只有 ${frames} 帧）。`);
+                errors.push(`${guide.label} is a ${held}-frame clip and does not fit at frame ${frame} (the video has only ${frames} frames).`);
             }
             continue;
         }
         const startSample = Math.trunc(Number(guide.source_start_sample) || 0);
         const endSample = Math.trunc(Number(guide.source_end_sample) || 0);
         if (endSample && endSample <= startSample) {
-            errors.push(`${guide.label} 的裁切区间是空的：起点 ${startSample} 采样点已经在终点 ${endSample} 之后。`);
+            errors.push(`${guide.label} has an empty trim range: start sample ${startSample} is already past end sample ${endSample}.`);
         }
         const span = Number(spans[guide.id] || 0);
         if (frame + span > frames + 1e-6) {
-            errors.push(`${guide.label} 从第 ${frame} 帧开始，音频长 ${formatSeconds(frameToSeconds(frame + span, rate))} 秒，超出视频结尾。`);
+            errors.push(`${guide.label} starts at frame ${frame} and its audio runs to ${formatSeconds(frameToSeconds(frame + span, rate))} s, past the end of the video.`);
         }
     }
 
@@ -565,19 +565,19 @@ export function validateGuides(guides, frameCount, { spans = {}, imageFrames = {
         if (guide.kind !== IMAGE_KIND) continue;
         const frame = Math.trunc(Number(guide.frame_index));
         if (seenFrames[frame]) {
-            errors.push(`${seenFrames[frame].label} 和 ${guide.label} 都在第 ${frame} 帧：同一帧只能锚一张图片，请错开时间。`);
+            errors.push(`${seenFrames[frame].label} and ${guide.label} are both at frame ${frame}: only one image can be anchored per frame, so move one of them.`);
         } else {
             seenFrames[frame] = guide;
         }
     }
 
     for (const [first, second, window] of findAudioOverlaps(runnable, spans)) {
-        errors.push(`${first.label} 和 ${second.label} 在 ${Math.floor(window[0])}–${Math.ceil(window[1])} 帧重叠：音频 Guide 不能互相覆盖。`);
+        errors.push(`${first.label} and ${second.label} overlap at frames ${Math.floor(window[0])}–${Math.ceil(window[1])}: audio Guides cannot cover each other.`);
     }
 
-    if (counts[IMAGE_KIND] > MAX_GUIDE_IMAGES) errors.push(`启用的图片 Guide 有 ${counts[IMAGE_KIND]} 个，最多 ${MAX_GUIDE_IMAGES} 个。`);
-    if (counts[AUDIO_KIND] > MAX_GUIDE_AUDIOS) errors.push(`启用的音频 Guide 有 ${counts[AUDIO_KIND]} 个，最多 ${MAX_GUIDE_AUDIOS} 个。`);
-    if (runnable.length > MAX_GUIDE_TOTAL) errors.push(`启用的 Guide 合计 ${runnable.length} 个，最多 ${MAX_GUIDE_TOTAL} 个。`);
+    if (counts[IMAGE_KIND] > MAX_GUIDE_IMAGES) errors.push(`${counts[IMAGE_KIND]} image Guides are enabled; the maximum is ${MAX_GUIDE_IMAGES}.`);
+    if (counts[AUDIO_KIND] > MAX_GUIDE_AUDIOS) errors.push(`${counts[AUDIO_KIND]} audio Guides are enabled; the maximum is ${MAX_GUIDE_AUDIOS}.`);
+    if (runnable.length > MAX_GUIDE_TOTAL) errors.push(`${runnable.length} Guides are enabled in total; the maximum is ${MAX_GUIDE_TOTAL}.`);
     return errors;
 }
 
@@ -658,7 +658,7 @@ export function duplicateGuide(list, id) {
     const copy = { ...source, id: newId(), frame_index: null, label: null };
     if (copy.asset) copy.asset = { ...source.asset };
     // A copy that is already on the timeline would immediately collide with its
-    // source, so it starts in 待放置 like any freshly imported card.
+    // source, so it starts in Unplaced like any freshly imported card.
     guides.splice(at + 1, 0, copy);
     return ensureLabels(guides);
 }
@@ -1121,27 +1121,27 @@ export const AUDIO_METADATA_ONLY = "metadata_only";
 export const AUDIO_FAILED = "failed";
 
 export function audioStatus(meta) {
-    if (!meta) return { state: AUDIO_DECODING, label: "正在读取音频信息…", waveform: false, confirmed: false, retry: false };
-    if (meta.status === AUDIO_DECODING) return { state: AUDIO_DECODING, label: "正在读取音频信息…", waveform: false, confirmed: false, retry: false };
+    if (!meta) return { state: AUDIO_DECODING, label: "Reading audio info…", waveform: false, confirmed: false, retry: false };
+    if (meta.status === AUDIO_DECODING) return { state: AUDIO_DECODING, label: "Reading audio info…", waveform: false, confirmed: false, retry: false };
     if (meta.status === AUDIO_FAILED || (!meta.duration && meta.error)) {
-        return { state: AUDIO_FAILED, label: meta.error || "音频读取失败", waveform: false, confirmed: false, retry: true };
+        return { state: AUDIO_FAILED, label: meta.error || "Failed to read audio", waveform: false, confirmed: false, retry: true };
     }
     const duration = Number(meta.duration) || 0;
     if (meta.status === AUDIO_READY || (meta.peaks?.length && meta.sampleRate)) {
         return {
             state: AUDIO_READY,
-            label: `波形已就绪 ${formatSeconds(duration, 2)}s · ${meta.sampleRate || "?"} Hz`,
+            label: `Waveform ready ${formatSeconds(duration, 2)}s · ${meta.sampleRate || "?"} Hz`,
             waveform: true, confirmed: true, retry: false,
         };
     }
     if (meta.status === AUDIO_METADATA_ONLY || duration > 0) {
         return {
             state: AUDIO_METADATA_ONLY,
-            label: `时长已确认 ${formatSeconds(duration, 2)}s · 波形不可用`,
+            label: `Duration confirmed ${formatSeconds(duration, 2)}s · waveform unavailable`,
             waveform: false, confirmed: true, retry: false,
         };
     }
-    return { state: AUDIO_FAILED, label: meta.error || "音频读取失败", waveform: false, confirmed: false, retry: true };
+    return { state: AUDIO_FAILED, label: meta.error || "Failed to read audio", waveform: false, confirmed: false, retry: true };
 }
 
 // The footer has three states, not two. An empty problem list is only "passed" when every
@@ -1153,11 +1153,11 @@ export function validationState(problems = [], pendingAudio = 0) {
     if (Number(pendingAudio) > 0) {
         return {
             level: "pending",
-            text: `还有 ${Number(pendingAudio)} 个音频素材的信息没有读完：音频有效时长、输出尾端与重叠检查暂时无法判断。`,
+            text: `${Number(pendingAudio)} audio references are still being read: usable audio duration, output tail and overlap checks cannot be evaluated yet.`,
             problems: [],
         };
     }
-    return { level: "ok", text: "校验通过：启用的 Guide 都在范围内，没有同帧冲突，也没有音频重叠。", problems: [] };
+    return { level: "ok", text: "Valid: all enabled Guides are in range, with no same-frame conflicts and no audio overlap.", problems: [] };
 }
 
 // How many enabled+placed audio guides still need metadata before the checks are complete.
@@ -1210,13 +1210,13 @@ export function resolveTimelineRange(options = {}) {
     const run = Math.trunc(Number(resolvedFrameCount) || 0);
     if (typed > 0) {
         return {
-            frames: alignFrameCount(rawFrames), source: "manual", label: "本节点的时间轴长度（秒）",
+            frames: alignFrameCount(rawFrames), source: "manual", label: "Timeline length (s) of this node",
             seconds: typed, rawFrames,
             runFrames: run > 0 ? run : 0, runSource: run > 0 ? String(resolvedSource || "run") : "",
         };
     }
     if (run > 0) return { frames: run, source: String(resolvedSource || "run"), label: "", seconds: 0, rawFrames: 0, runFrames: run, runSource: "" };
     const up = Math.trunc(Number(upstream?.frames) || 0);
-    if (up > 0) return { frames: up, source: "upstream", label: String(upstream.label || "上游节点"), seconds: 0, rawFrames: 0, runFrames: 0, runSource: "" };
+    if (up > 0) return { frames: up, source: "upstream", label: String(upstream.label || "upstream node"), seconds: 0, rawFrames: 0, runFrames: 0, runSource: "" };
     return { frames: 0, source: "none", label: "", seconds: 0, rawFrames: 0, runFrames: 0, runSource: "" };
 }

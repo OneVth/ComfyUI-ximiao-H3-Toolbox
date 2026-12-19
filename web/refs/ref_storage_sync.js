@@ -153,25 +153,25 @@ export function buildCardDeleteConfirm({
 }) {
     const box = el("div", compact ? "hub-card-confirm" : "ahr-clear-confirm hub-row-confirm");
     box.setAttribute("role", "group");
-    box.setAttribute("aria-label", `从「${project}」移除卡片`);
+    box.setAttribute("aria-label", `Remove card from “${project}”`);
 
     const text = el("span", compact ? "hub-card-confirm-title" : "ahr-clear-text",
-        compact ? `从「${project}」删除？` : `已入库「${project}」：`);
+        compact ? `Delete from “${project}”?` : `Saved in “${project}”:`);
 
     const acts = el("div", compact ? "hub-card-confirm-acts" : "hub-row-confirm-acts");
     const delBoth = el("button", "ahr-btn hub-btn is-danger-solid");
     delBoth.type = "button";
-    delBoth.append(icon("trash"), el("span", "", compact ? "删卡片+本地" : "删除卡片和本地文件"));
-    delBoth.title = "从项目库索引移出，并删除本地 input 目录里的对应文件";
+    delBoth.append(icon("trash"), el("span", "", compact ? "Card + file" : "Delete card and local file"));
+    delBoth.title = "Removes the card from the project library index and deletes its file in the local input folder";
 
     const removeOnly = el("button", "ahr-btn hub-btn");
     removeOnly.type = "button";
-    removeOnly.append(el("span", "", compact ? "仅移出面板" : "仅从面板移出"));
-    removeOnly.title = "仅从当前节点移出卡片（稍后点「保存改动」时会同步清理未引用文件）";
+    removeOnly.append(el("span", "", compact ? "Panel only" : "Remove from panel only"));
+    removeOnly.title = "Only removes the card from this node (unreferenced files are cleaned up when you later click “Save changes”)";
 
     const cancel = el("button", "ahr-btn hub-btn");
     cancel.type = "button";
-    cancel.append(el("span", "", "取消"));
+    cancel.append(el("span", "", "Cancel"));
 
     let busy = false;
     const wrapBusy = fn => async event => {
@@ -256,7 +256,7 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
 
     const banner = el("div", "hub-legacy-banner");
     banner.setAttribute("role", "region");
-    banner.setAttribute("aria-label", "旧版参考素材备份提示");
+    banner.setAttribute("aria-label", "Legacy reference backup notice");
 
     const head = el("div", "hub-legacy-main");
     const ico = el("span", "hub-legacy-ico");
@@ -266,13 +266,13 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
     const sizeText = status.size_mb >= 0.01 ? `${status.size_mb} MB` : `${Math.max(1, Math.round((status.total_bytes || 0) / 1024))} KB`;
     if (status.unmigrated_references > 0) {
         copy.append(
-            el("strong", "", `检测到旧备份目录 input/h3-lvm-refs/（仍有 ${status.unmigrated_references} 条索引待完成迁移）`),
-            el("p", "", `旧目录共 ${status.file_count} 个文件（${sizeText}），待全部索引迁移完成后才允许一键清理。`)
+            el("strong", "", `Legacy backup folder input/h3-lvm-refs/ found (${status.unmigrated_references} index entries still to migrate)`),
+            el("p", "", `The legacy folder holds ${status.file_count} files (${sizeText}). One-click cleanup is available once every index entry has been migrated.`)
         );
     } else {
         copy.append(
-            el("strong", "", `旧版参考素材已迁移至新目录，旧备份默认保留（${status.file_count} 个文件 · ${sizeText}）`),
-            el("p", "", `所有已入库项目索引已归集至 input/amiaomiao-h3-refs/。确认无误后，你可打开旧目录手动检查或一键删除 ${status.legacy_path || "ComfyUI/input/h3-lvm-refs"}。`)
+            el("strong", "", `Legacy references were migrated to the new folder; the old backup is kept by default (${status.file_count} files · ${sizeText})`),
+            el("p", "", `All saved project indexes now live in input/amiaomiao-h3-refs/. Once you have checked everything, you can open the legacy folder to inspect it or delete it in one click: ${status.legacy_path || "ComfyUI/input/h3-lvm-refs"}.`)
         );
     }
     head.append(ico, copy);
@@ -280,7 +280,7 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
     const actions = el("div", "hub-legacy-acts");
     const openBtn = el("button", "ahr-btn hub-btn");
     openBtn.type = "button";
-    openBtn.append(icon("folder-open"), el("span", "", "打开旧目录"));
+    openBtn.append(icon("folder-open"), el("span", "", "Open legacy folder"));
     openBtn.addEventListener("click", async () => {
         openBtn.disabled = true;
         try {
@@ -289,9 +289,9 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "open" }),
             });
-            toast("已打开旧版备份目录");
+            toast("Legacy backup folder opened");
         } catch (err) {
-            toast(`打开失败：${err.message}`, true);
+            toast(`Failed to open: ${err.message}`, true);
         } finally {
             openBtn.disabled = false;
         }
@@ -300,7 +300,7 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
 
     const dismissBtn = el("button", "ahr-btn hub-btn");
     dismissBtn.type = "button";
-    dismissBtn.append(el("span", "", "保留并隐藏提示"));
+    dismissBtn.append(el("span", "", "Keep and hide notice"));
     dismissBtn.addEventListener("click", async () => {
         dismissBtn.disabled = true;
         try {
@@ -313,9 +313,9 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
             if (cachedLegacyStatus) cachedLegacyStatus.dismissed = true;
             else cachedLegacyStatus = { ...status, dismissed: true };
             onChanged?.();
-            toast("已隐藏旧备份提示（文件仍保留在 input/h3-lvm-refs/）");
+            toast("Legacy backup notice hidden (files remain in input/h3-lvm-refs/)");
         } catch (err) {
-            toast(`操作失败：${err.message}`, true);
+            toast(`Action failed: ${err.message}`, true);
         } finally {
             dismissBtn.disabled = false;
         }
@@ -324,7 +324,7 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
     if (status.unmigrated_references > 0) {
         const retryBtn = el("button", "ahr-btn hub-btn is-accent");
         retryBtn.type = "button";
-        retryBtn.append(icon("refresh"), el("span", "", "重试检测"));
+        retryBtn.append(icon("refresh"), el("span", "", "Check again"));
         retryBtn.addEventListener("click", async () => {
             retryBtn.disabled = true;
             try {
@@ -336,10 +336,10 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
         });
         actions.append(retryBtn, dismissBtn);
     } else if (state?.confirmingLegacyDelete) {
-        const confirmText = el("span", "hub-legacy-confirm-lbl", "确认永久删除整个 input/h3-lvm-refs/？不影响新版项目库");
+        const confirmText = el("span", "hub-legacy-confirm-lbl", "Permanently delete all of input/h3-lvm-refs/? The new project library is not affected");
         const confirmDelBtn = el("button", "ahr-btn hub-btn is-danger-solid");
         confirmDelBtn.type = "button";
-        confirmDelBtn.append(icon("trash"), el("span", "", "确认删除旧备份"));
+        confirmDelBtn.append(icon("trash"), el("span", "", "Delete legacy backup"));
         confirmDelBtn.addEventListener("click", async () => {
             confirmDelBtn.disabled = true;
             try {
@@ -353,17 +353,17 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
                 await getLegacyRefsStatus(fetchJson, true);
                 onChanged?.();
                 toast(res.deleted
-                    ? `已删除旧备份目录（释放 ${res.file_count} 个文件 · ${res.size_mb ?? sizeText}）`
-                    : "旧备份目录已不存在");
+                    ? `Legacy backup folder deleted (${res.file_count} files freed · ${res.size_mb ?? sizeText})`
+                    : "The legacy backup folder no longer exists");
             } catch (err) {
-                toast(`清理失败：${err.message}`, true);
+                toast(`Cleanup failed: ${err.message}`, true);
             } finally {
                 confirmDelBtn.disabled = false;
             }
         });
         const cancelDelBtn = el("button", "ahr-btn hub-btn");
         cancelDelBtn.type = "button";
-        cancelDelBtn.append(el("span", "", "取消"));
+        cancelDelBtn.append(el("span", "", "Cancel"));
         cancelDelBtn.addEventListener("click", () => {
             if (state) state.confirmingLegacyDelete = false;
             onChanged?.();
@@ -372,7 +372,7 @@ export function buildLegacyRefsBanner({ fetchJson, toast, onChanged, state }) {
     } else {
         const delBtn = el("button", "ahr-btn hub-btn is-danger");
         delBtn.type = "button";
-        delBtn.append(icon("trash"), el("span", "", "删除旧备份"));
+        delBtn.append(icon("trash"), el("span", "", "Delete legacy backup"));
         delBtn.addEventListener("click", () => {
             if (state) state.confirmingLegacyDelete = true;
             onChanged?.();

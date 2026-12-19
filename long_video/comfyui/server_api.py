@@ -121,7 +121,7 @@ def _scope(value) -> str:
         return SEGMENT_SCOPE
     if text in (SEGMENT_SCOPE, UPLOAD_SCOPE) or text in KIND_ROOTS:
         return text
-    raise ValueError("未知的素材库类型：" + text + "。")
+    raise ValueError("Unknown library type: " + text + ".")
 
 
 def _scope_for_read(value) -> str:
@@ -228,12 +228,12 @@ def _rename_everywhere(project, new_name) -> dict:
         if os.path.isfile(os.path.join(old_dir, PRESET_NAME)):
             existing.append((kind, new_dir))
     if not existing:
-        raise FileNotFoundError("项目「%s」不存在。" % old)
+        raise FileNotFoundError("Project '%s' does not exist." % old)
     targets = [("segments", segment_new), ("uploads", upload_new)]
     targets += [(kind, new_dir) for kind, _, new_dir in refs]
     for scope, new_dir in targets:
         if os.path.exists(new_dir):
-            raise ValueError("项目「%s」已存在同名文件夹（%s），请换一个名字。" % (new, scope))
+            raise ValueError("Project '%s' already has a folder with that name (%s); choose another name." % (new, scope))
 
     done = []
     renamed_files = {}
@@ -318,7 +318,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project name"}, status=400)
         except OSError:
             logger.exception("Failed to create project")
-            return web.json_response({"error": "建立失败：没有写入权限或文件夹被占用，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Create failed: no write permission or the folder is in use; close the preview and retry."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/lvm/project/delete")
@@ -341,9 +341,9 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project name"}, status=400)
         except OSError:
             logger.exception("Failed to delete project")
-            return web.json_response({"error": "删除失败：文件夹可能正被预览占用，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Delete failed: the folder may be in use by a preview; close the preview and retry."}, status=409)
         if not result["deleted"]:
-            return web.json_response({"error": "项目已不存在，请刷新列表。"}, status=404)
+            return web.json_response({"error": "The project no longer exists; refresh the list."}, status=404)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/lvm/project/open")
@@ -366,7 +366,7 @@ def register_h3lvm_routes() -> None:
                 folder = _project_folder(scope, name)
             if not os.path.isdir(folder):
                 return web.json_response(
-                    {"error": "项目目录不存在，请先保存至少一张卡片或一个片段。"}, status=404)
+                    {"error": "The project folder does not exist; save at least one card or clip first."}, status=404)
             await asyncio.to_thread(open_local_folder, folder)
         except ValueError as exc:
             return web.json_response({"error": str(exc)}, status=400)
@@ -376,7 +376,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": str(exc)}, status=501)
         except OSError:
             logger.exception("Failed to open project folder")
-            return web.json_response({"error": "打开目录失败：没有权限或资源管理器没有响应。"}, status=409)
+            return web.json_response({"error": "Could not open the folder: no permission or the file manager did not respond."}, status=409)
         return web.json_response({"opened": name, "scope": scope},
                                  headers={"Cache-Control": "no-store"})
 
@@ -402,7 +402,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project name"}, status=400)
         except OSError:
             logger.exception("Failed to rename project")
-            return web.json_response({"error": "重命名失败：文件夹可能被占用或没有写入权限。"}, status=409)
+            return web.json_response({"error": "Rename failed: the folder may be in use or there is no write permission."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     # A reference preset is a saved combination of reference cards for one project of one
@@ -443,7 +443,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid preset"}, status=400)
         except OSError:
             logger.exception("Failed to save reference preset")
-            return web.json_response({"error": "无法写入参考素材项目，请检查 ComfyUI 输出目录的挂载、剩余空间和写入权限。"}, status=500)
+            return web.json_response({"error": "Cannot write to the reference project; check the mount, free space and write permission of the ComfyUI output folder."}, status=500)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/lvm/ref_presets/remove_card")
@@ -479,7 +479,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid card removal payload"}, status=400)
         except OSError:
             logger.exception("Failed to remove reference card")
-            return web.json_response({"error": "移除失败：文件可能正被占用或没有权限。"}, status=409)
+            return web.json_response({"error": "Remove failed: the file may be in use or there is no permission."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/lvm/ref_media/delete")
@@ -506,7 +506,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid media delete payload"}, status=400)
         except OSError:
             logger.exception("Failed to delete unreferenced reference media")
-            return web.json_response({"error": "删除本地文件失败：可能正被占用或没有权限。"}, status=409)
+            return web.json_response({"error": "Deleting the local file failed: it may be in use or there is no permission."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.get("/amiaomiao_h3/lvm/legacy_refs/status")
@@ -515,7 +515,7 @@ def register_h3lvm_routes() -> None:
             data = await asyncio.to_thread(get_legacy_refs_status)
         except OSError:
             logger.exception("Failed to inspect legacy refs status")
-            return web.json_response({"error": "检查旧版参考目录失败。"}, status=500)
+            return web.json_response({"error": "Failed to check the legacy reference folder."}, status=500)
         return web.json_response(data, headers={"Cache-Control": "no-store"})
 
     @routes.post("/amiaomiao_h3/lvm/legacy_refs/cleanup")
@@ -544,7 +544,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": str(exc)}, status=501)
         except OSError:
             logger.exception("Failed legacy refs cleanup action")
-            return web.json_response({"error": "清理旧目录失败：文件可能正被占用或没有写入权限。"}, status=409)
+            return web.json_response({"error": "Cleaning up the old folder failed: files may be in use or there is no write permission."}, status=409)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     @routes.get("/amiaomiao_h3/lvm/image_thumbnail")
@@ -558,7 +558,7 @@ def register_h3lvm_routes() -> None:
         except ValueError as exc:
             return web.json_response({"error": str(exc)}, status=400)
         except (OSError, SyntaxError):
-            return web.json_response({"error": "图片读取失败，无法生成缩略图。"}, status=422)
+            return web.json_response({"error": "Could not read the image, so no thumbnail was generated."}, status=422)
         return web.FileResponse(path, headers={"Cache-Control": "no-cache"})
 
     @routes.get("/amiaomiao_h3/lvm/image_metadata")
@@ -572,7 +572,7 @@ def register_h3lvm_routes() -> None:
         except ValueError as exc:
             return web.json_response({"error": str(exc)}, status=400)
         except (OSError, SyntaxError):
-            return web.json_response({"error": "图片信息读取失败。"}, status=422)
+            return web.json_response({"error": "Could not read the image info."}, status=422)
         return web.json_response(data, headers={"Cache-Control": "no-store"})
 
     # The Picker's second library: whole videos the user brought in, stored as they are.
@@ -618,7 +618,7 @@ def register_h3lvm_routes() -> None:
         try:
             reader = await request.multipart()
         except (RuntimeError, ValueError):
-            return web.json_response({"error": "上传内容读不出来，请重新选择视频文件。"}, status=400)
+            return web.json_response({"error": "The upload could not be read; choose the video file again."}, status=400)
         project = None
         video_part = None
         while video_part is None:
@@ -630,17 +630,17 @@ def register_h3lvm_routes() -> None:
             elif part.name == "file":
                 video_part = part
         if project is None:
-            return web.json_response({"error": "缺少项目名，请先在面板里选择项目。"}, status=400)
+            return web.json_response({"error": "Missing project name; select a project in the panel first."}, status=400)
         # A browser still sends the file part when the picker was left empty, with no
         # filename and no bytes; that is "no file", not "a zero-byte video".
         if video_part is None or not str(video_part.filename or "").strip():
-            return web.json_response({"error": "没有收到视频文件。"}, status=400)
+            return web.json_response({"error": "No video file was received."}, status=400)
         try:
             _, partial = await asyncio.to_thread(open_partial, project)
         except ValueError as exc:
             return web.json_response({"error": str(exc)}, status=400)
         except OSError:
-            return web.json_response({"error": "建立失败：没有写入权限或文件夹被占用。"}, status=409)
+            return web.json_response({"error": "Create failed: no write permission or the folder is in use."}, status=409)
         written = 0
         too_big = False
         try:
@@ -657,11 +657,11 @@ def register_h3lvm_routes() -> None:
         except (OSError, RuntimeError, ValueError):
             logger.exception("Failed to receive the uploaded video")
             _remove_partial(partial)
-            return web.json_response({"error": "上传中断了，请重试。"}, status=400)
+            return web.json_response({"error": "The upload was interrupted; please retry."}, status=400)
         if too_big:
             _remove_partial(partial)
             return web.json_response(
-                {"error": "这个视频超过单个文件 %d MB 的上限，请先裁短或缩小再上传。"
+                {"error": "This video exceeds the %d MB per-file limit; trim or shrink it before uploading."
                           % (MAX_UPLOAD_BYTES // 1024 ** 2)}, status=413)
         try:
             record = await asyncio.to_thread(
@@ -670,7 +670,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": str(exc)}, status=400)
         except OSError:
             logger.exception("Failed to store the uploaded video")
-            return web.json_response({"error": "保存失败：没有写入权限或文件正被占用。"}, status=409)
+            return web.json_response({"error": "Save failed: no write permission or the file is in use."}, status=409)
         prompt_server.send_sync("amiaomiao_h3/lvm/uploads_changed",
                                 {"scope": UPLOAD_SCOPE,
                                  "project": sanitize_project_name(project),
@@ -696,9 +696,9 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project or segment_id"}, status=400)
         except OSError:
             logger.exception("Failed to delete an uploaded video")
-            return web.json_response({"error": "删除失败：文件可能正在预览，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Delete failed: the file may be in preview; close the preview and retry."}, status=409)
         if not removed:
-            return web.json_response({"error": "这个视频已不存在，请刷新列表。"}, status=404)
+            return web.json_response({"error": "This video no longer exists; refresh the list."}, status=404)
         prompt_server.send_sync("amiaomiao_h3/lvm/uploads_changed",
                                 {"scope": UPLOAD_SCOPE,
                                  "project": sanitize_project_name(project),
@@ -728,7 +728,7 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project or order"}, status=400)
         except OSError:
             logger.exception("Failed to reorder the uploaded videos")
-            return web.json_response({"error": "保存失败：没有写入权限或文件正被占用。"}, status=409)
+            return web.json_response({"error": "Save failed: no write permission or the file is in use."}, status=409)
         prompt_server.send_sync("amiaomiao_h3/lvm/uploads_changed",
                                 {"scope": UPLOAD_SCOPE, "project": result["project"],
                                  "segment_id": None, "action": "reorder"})
@@ -875,9 +875,9 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project or segment_id"}, status=400)
         except OSError:
             logger.exception("Failed to delete saved asset")
-            return web.json_response({"error": "删除失败：文件可能被占用或没有写入权限，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Delete failed: the file may be in use or there is no write permission; close the preview and retry."}, status=409)
         if not removed:
-            return web.json_response({"error": "片段已不存在，请刷新列表。"}, status=404)
+            return web.json_response({"error": "The clip no longer exists; refresh the list."}, status=404)
         prompt_server.send_sync("amiaomiao_h3/lvm/changed", {"project": project, "deleted_id": asset_id})
         return web.json_response({"deleted": asset_id})
 
@@ -902,10 +902,10 @@ def register_h3lvm_routes() -> None:
             return web.json_response({"error": "Invalid project or segment_ids"}, status=400)
         except MemoryError:
             logger.exception("Failed to merge segments: out of memory")
-            return web.json_response({"error": "合并失败：内存不足，请减少一次合并的片段数量。"}, status=507)
+            return web.json_response({"error": "Merge failed: out of memory; merge fewer clips at a time."}, status=507)
         except OSError:
             logger.exception("Failed to merge segments")
-            return web.json_response({"error": "合并失败：文件可能被占用或没有写入权限，请关闭预览后重试。"}, status=409)
+            return web.json_response({"error": "Merge failed: the file may be in use or there is no write permission; close the preview and retry."}, status=409)
         prompt_server.send_sync("amiaomiao_h3/lvm/changed", {"project": result["project"], "merged_id": result["merged_id"]})
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 

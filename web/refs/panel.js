@@ -109,8 +109,8 @@ function select(options, value, onChange, label) {
 }
 
 function purposeLabel(kind, key) {
-    if (key === FILTER_ALL) return "全部";
-    if (key === FILTER_NONE) return "未打标";
+    if (key === FILTER_ALL) return "All";
+    if (key === FILTER_NONE) return "Untagged";
     return PURPOSES[kind]?.find(([val]) => val === key)?.[1] || key;
 }
 
@@ -251,8 +251,8 @@ export class RefHubPanel {
         const rail = el("aside", "hub-rail");
         const railHead = el("div", "hub-rail-head");
         const brand = el("span", "hub-brand");
-        brand.append(el("span", "hub-brand-dot"), el("span", "", "H3 参考素材"));
-        railHead.append(brand, el("span", "hub-brand-tag", "三合一"));
+        brand.append(el("span", "hub-brand-dot"), el("span", "", "H3 References"));
+        railHead.append(brand, el("span", "hub-brand-tag", "3-in-1"));
 
         this.railScroll = el("div", "hub-rail-scroll");
         this.railScroll.append(this.buildChannelBlock());
@@ -281,12 +281,12 @@ export class RefHubPanel {
 
         const footTools = el("div", "hub-rail-foot-tools");
         const notesRow = el("label", "hub-rail-notes-row");
-        notesRow.title = "开启或关闭所有素材卡片的描述/备注输入框（不影响用途标签，也不会删除已写的备注内容）";
+        notesRow.title = "Show or hide the description/note field on every reference card (purpose tags are not affected and existing notes are not deleted)";
         const notesToggle = el("span", "hub-toggle hub-notes-toggle");
         const notesCheck = el("input");
         notesCheck.type = "checkbox";
         notesCheck.checked = this.showNotes;
-        notesCheck.setAttribute("aria-label", "显示备注输入");
+        notesCheck.setAttribute("aria-label", "Show note fields");
         notesCheck.addEventListener("change", () => {
             this.showNotes = notesCheck.checked;
             writeShowNotes(this.showNotes);
@@ -294,15 +294,15 @@ export class RefHubPanel {
             requestAnimationFrame(() => this.drawWaveforms());
         });
         notesToggle.append(notesCheck, el("span", "hub-switch"));
-        notesRow.append(notesToggle, el("span", "hub-rail-notes-lbl", "显示备注"));
+        notesRow.append(notesToggle, el("span", "hub-rail-notes-lbl", "Show notes"));
 
-        const copyBtn = textButton("清单", "copy", () => this.copyManifest(), "hub-btn hub-copy-btn");
-        copyBtn.title = "复制当前启用的素材清单";
+        const copyBtn = textButton("Manifest", "copy", () => this.copyManifest(), "hub-btn hub-copy-btn");
+        copyBtn.title = "Copy the manifest of currently enabled references";
         footTools.append(notesRow, copyBtn);
 
         const scaleRow = el("div", "hub-scale-row");
-        const scaleLabel = el("span", "hub-scale-lbl", "卡片大小");
-        scaleLabel.title = "拖动自由调节右侧卡片显示比例（双击恢复 100%）";
+        const scaleLabel = el("span", "hub-scale-lbl", "Card size");
+        scaleLabel.title = "Drag to scale the cards on the right (double-click to reset to 100%)";
         const scaleSlider = el("input", "hub-scale-slider");
         scaleSlider.type = "range";
         scaleSlider.min = String(CARD_SCALE_MIN);
@@ -310,11 +310,11 @@ export class RefHubPanel {
         scaleSlider.step = String(CARD_SCALE_STEP);
         scaleSlider.value = cardScale.toFixed(2);
         scaleSlider.style.setProperty("--slider-pct", scaleProgress(cardScale));
-        scaleSlider.setAttribute("aria-label", "卡片显示大小");
-        scaleSlider.title = "左右拖动自由调节卡片大小（双击恢复 100%）";
+        scaleSlider.setAttribute("aria-label", "Card display size");
+        scaleSlider.title = "Drag left or right to scale the cards (double-click to reset to 100%)";
         const scaleVal = el("button", "hub-scale-val", scalePercent(cardScale));
         scaleVal.type = "button";
-        scaleVal.title = "点击恢复默认 100%";
+        scaleVal.title = "Click to reset to 100%";
 
         const applyScale = (nextRaw, commit = false) => {
             const next = normalizeCardScale(nextRaw);
@@ -389,14 +389,14 @@ export class RefHubPanel {
 
     buildChannelBlock() {
         const block = el("div", "hub-rail-block");
-        block.append(this.eyebrow("素材频道", "单线打包", false));
+        block.append(this.eyebrow("Channels", "One-wire pack", false));
         this.tabs = el("div", "hub-channels");
         this.tabs.setAttribute("role", "tablist");
         const soundtracks = soundtrackLabels(this.doc);
         const channels = [
-            ["image", "图片参考", "image", this.refProject("image")],
-            ["audio", "音频参考", "volume-up", soundtracks.length ? `含 ${soundtracks.length} 路视频原声` : this.refProject("audio")],
-            ["video", "视频参考", "video", soundtracks.length ? `${activeCount(this.doc, "video")} 视频 · ${soundtracks.length} 原声` : "裁切池 / 投放池"],
+            ["image", "Image refs", "image", this.refProject("image")],
+            ["audio", "Audio refs", "volume-up", soundtracks.length ? `incl. ${soundtracks.length} video soundtracks` : this.refProject("audio")],
+            ["video", "Video refs", "video", soundtracks.length ? `${activeCount(this.doc, "video")} videos · ${soundtracks.length} soundtracks` : "Cut pool / Upload pool"],
         ];
         for (const [page, label, iconName, subText] of channels) {
             const tab = el("button", `hub-ch is-${page}`);
@@ -422,7 +422,7 @@ export class RefHubPanel {
         return block;
     }
 
-    // Visual project library card (matching H3 片段选择 v2) + Save / New / Refresh
+    // Visual project library card (matching H3 Clip Picker v2) + Save / New / Refresh
     buildProjectCardBlock(kind) {
         const noun = KIND_NAMES[kind];
         const project = this.refProject(kind);
@@ -430,14 +430,14 @@ export class RefHubPanel {
         const { dirty, bound } = this.projectDirtyState(kind);
 
         const block = el("div", "hub-rail-block");
-        const statusText = bound ? (dirty ? "有未保存改动" : "已同步") : (cards.length ? "未绑定库" : "空项目");
-        const headRow = this.eyebrow(`${noun}项目库`, statusText, true);
+        const statusText = bound ? (dirty ? "Unsaved changes" : "Synced") : (cards.length ? "Not bound" : "Empty project");
+        const headRow = this.eyebrow(`${noun} project library`, statusText, true);
         this.projectStatusEl = headRow.querySelector(".hub-eyebrow-r");
         block.append(headRow);
 
         const cardBtn = el("button", "hub-lib-card");
         cardBtn.type = "button";
-        cardBtn.title = `点击打开${noun}项目库（切换、封面预览、重命名、删除）`;
+        cardBtn.title = `Click to open the ${noun} project library (switch, cover preview, rename, delete)`;
         const thumb = el("span", "hub-lib-thumb");
         const firstImg = kind === "image" ? (cards.find(c => !c.skip) || cards[0]) : null;
         if (firstImg?.filename) {
@@ -454,8 +454,8 @@ export class RefHubPanel {
         const info = el("span", "hub-lib-info");
         info.append(el("span", "hub-lib-name", project));
         const sub = el("span", "hub-lib-sub");
-        sub.append(el("span", "", `${cards.length} 张卡片`));
-        this.projectDirtyPill = el("span", "hub-dirty-pill", bound ? "未保存" : "未存库");
+        sub.append(el("span", "", `${cards.length} cards`));
+        this.projectDirtyPill = el("span", "hub-dirty-pill", bound ? "Unsaved" : "Not saved");
         this.projectDirtyPill.hidden = !dirty;
         sub.append(this.projectDirtyPill);
         info.append(sub);
@@ -468,19 +468,19 @@ export class RefHubPanel {
 
         const actsWrap = el("div", "hub-lib-acts-wrap");
         const acts = el("div", "hub-lib-acts");
-        const saveBtn = textButton(dirty && bound ? "保存改动" : "保存库", "save", () => this.saveRefProject(kind),
+        const saveBtn = textButton(dirty && bound ? "Save changes" : "Save library", "save", () => this.saveRefProject(kind),
             `hub-btn${dirty ? " is-warn-pulse" : ""}`);
-        saveBtn.title = `把当前${noun}卡片保存到「${project}」，旧的${noun}参考载入器也能读取`;
+        saveBtn.title = `Save the current ${noun} cards to “${project}”; the old ${noun} reference loader can read it too`;
         this.projectSaveBtn = saveBtn;
-        const createBtn = iconButton("plus", `新建${noun}项目`, () => this.showCreateProject(actsWrap, kind), "hub-icon-btn");
-        const refreshBtn = iconButton("refresh", "刷新当前项目", () => this.switchRefProject(kind, project, { refresh: true }), "hub-icon-btn");
+        const createBtn = iconButton("plus", `New ${noun} project`, () => this.showCreateProject(actsWrap, kind), "hub-icon-btn");
+        const refreshBtn = iconButton("refresh", "Refresh current project", () => this.switchRefProject(kind, project, { refresh: true }), "hub-icon-btn");
         acts.append(saveBtn, createBtn, refreshBtn);
         actsWrap.append(acts);
         block.append(actsWrap);
 
-        const openDirBtn = textButton("打开项目本地目录", "folder-open", () => this.openRefProjectFolder(kind, openDirBtn),
+        const openDirBtn = textButton("Open project folder", "folder-open", () => this.openRefProjectFolder(kind, openDirBtn),
             "hub-btn hub-open-dir-btn");
-        openDirBtn.title = `在系统资源管理器中打开「${project}」的本地目录`;
+        openDirBtn.title = `Open the local folder of “${project}” in the file manager`;
         block.append(openDirBtn);
         return block;
     }
@@ -495,9 +495,9 @@ export class RefHubPanel {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ project, scope: kind }),
             });
-            this.toast(`已打开「${project}」本地目录`);
+            this.toast(`Opened the local folder of “${project}”`);
         } catch (error) {
-            this.toast(`打开目录失败：${error.message}`, true);
+            this.toast(`Failed to open folder: ${error.message}`, true);
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -517,29 +517,29 @@ export class RefHubPanel {
         if (page !== "image" && page !== "audio") return;
         const { bound, dirty } = this.projectDirtyState(page);
         if (this.projectStatusEl) {
-            this.projectStatusEl.textContent = bound ? (dirty ? "有未保存改动" : "已同步") : (this.doc[`${page}s`].length ? "未绑定库" : "空项目");
+            this.projectStatusEl.textContent = bound ? (dirty ? "Unsaved changes" : "Synced") : (this.doc[`${page}s`].length ? "Not bound" : "Empty project");
         }
         if (this.projectDirtyPill) {
-            this.projectDirtyPill.textContent = bound ? "未保存" : "未存库";
+            this.projectDirtyPill.textContent = bound ? "Unsaved" : "Not saved";
             this.projectDirtyPill.hidden = !dirty;
         }
         if (this.projectSaveBtn) {
             this.projectSaveBtn.classList.toggle("is-warn-pulse", dirty);
             const span = this.projectSaveBtn.querySelector("span");
-            if (span) span.textContent = dirty && bound ? "保存改动" : "保存库";
+            if (span) span.textContent = dirty && bound ? "Save changes" : "Save library";
         }
     }
 
     buildImageSettingsBlock() {
         const block = el("div", "hub-rail-block");
-        block.append(this.eyebrow("图片输出设置", "自动 32 对齐", true));
+        block.append(this.eyebrow("Image output", "Auto 32-aligned", true));
         const box = el("div", "hub-param-box");
         box.setAttribute("role", "group");
-        box.setAttribute("aria-label", "图片输出设置");
+        box.setAttribute("aria-label", "Image output settings");
 
         // Row 1: Target Megapixels
         const rowMp = el("div", "hub-param-row");
-        rowMp.title = "每张图的目标像素量（百万像素），按各自比例缩放并对齐 32 像素";
+        rowMp.title = "Target pixel count per image (megapixels); each image is scaled at its own aspect ratio and aligned to 32 pixels";
         const unit = el("span", "hub-unit");
         const number = el("input");
         number.type = "number";
@@ -547,7 +547,7 @@ export class RefHubPanel {
         number.max = "8";
         number.step = "0.01";
         number.value = String(this.settings.get("target_megapixels") ?? 0.25);
-        number.setAttribute("aria-label", "图片目标像素量（MP）");
+        number.setAttribute("aria-label", "Image target pixel count (MP)");
         number.addEventListener("change", () => {
             const value = Math.min(8, Math.max(0.02, Math.round((Number(number.value) || 0.25) * 100) / 100));
             number.value = String(value);
@@ -556,30 +556,30 @@ export class RefHubPanel {
         });
         unit.append(number);
         unit.classList.add("is-bare");
-        rowMp.append(el("span", "hub-param-lbl", "目标像素 (MP)"), unit);
+        rowMp.append(el("span", "hub-param-lbl", "Target (MP)"), unit);
 
         // Row 2: Resampling method
         const rowMethod = el("div", "hub-param-row");
         const method = select(RESAMPLE_OPTIONS.map(name => [name, name]), this.settings.get("resampling_method") || "Lanczos",
-            value => this.settings.set("resampling_method", value), "图片重采样");
-        method.title = "图片重采样算法";
+            value => this.settings.set("resampling_method", value), "Image resampling");
+        method.title = "Image resampling algorithm";
         method.classList.add("hub-param-select");
-        rowMethod.append(el("span", "hub-param-lbl", "重采样"), method);
+        rowMethod.append(el("span", "hub-param-lbl", "Resampling"), method);
 
         // Row 3: Upscale small images
         const rowUp = el("div", "hub-param-row");
-        rowUp.title = "开启：比目标像素小的图片放大到目标像素\n关闭：小图保持原尺寸，只微调到 32 的倍数";
+        rowUp.title = "On: images smaller than the target are upscaled to the target\nOff: small images keep their size and are only snapped to a multiple of 32";
         const toggle = el("label", "hub-toggle");
         const checkbox = el("input");
         checkbox.type = "checkbox";
         checkbox.checked = !!this.settings.get("upscale_small_images");
-        checkbox.setAttribute("aria-label", "小于目标时放大");
+        checkbox.setAttribute("aria-label", "Upscale when smaller than the target");
         checkbox.addEventListener("change", () => {
             this.settings.set("upscale_small_images", checkbox.checked);
             this.refreshImageSizes();
         });
         toggle.append(checkbox, el("span", "hub-switch"));
-        rowUp.append(el("span", "hub-param-lbl", "小图放大"), toggle);
+        rowUp.append(el("span", "hub-param-lbl", "Upscale small"), toggle);
 
         box.append(rowMp, rowMethod, rowUp);
         block.append(box);
@@ -590,9 +590,9 @@ export class RefHubPanel {
         const tracks = soundtrackLabels(this.doc);
         if (!tracks.length) return null;
         const box = el("div", "hub-notice-box");
-        const head = el("strong", "", "视频原声由 Ref2VA 配对");
-        const lines = tracks.map(t => t.video).join("、");
-        box.append(head, el("p", "", `${lines} 携带原声，可用视频标签描述声音。本页显示的是独立音频在原生顺序中的编号。`));
+        const head = el("strong", "", "Video soundtracks are paired by Ref2VA");
+        const lines = tracks.map(t => t.video).join(", ");
+        box.append(head, el("p", "", `${lines} carry their soundtrack; use the video label to describe the sound. This page shows the labels of standalone audio in native order.`));
         return box;
     }
 
@@ -600,13 +600,13 @@ export class RefHubPanel {
         const block = el("div", "hub-rail-block");
         const activeV = activeCount(this.doc, "video");
         const tracks = soundtrackLabels(this.doc);
-        block.append(this.eyebrow("视频参考概览", `上限 ${LIMITS.video}`, true));
+        block.append(this.eyebrow("Video refs overview", `Max ${LIMITS.video}`, true));
         const box = el("div", "hub-param-box");
         const r1 = el("div", "hub-param-row");
-        r1.append(el("span", "hub-param-lbl", "已启用视频"), el("strong", "hub-val-video", `${activeV} / ${LIMITS.video}`));
+        r1.append(el("span", "hub-param-lbl", "Enabled videos"), el("strong", "hub-val-video", `${activeV} / ${LIMITS.video}`));
         const r2 = el("div", "hub-param-row");
-        r2.append(el("span", "hub-param-lbl", "携带原声"), el("strong", "hub-val-audio", `${tracks.length} 路`));
-        const r3 = el("div", "hub-param-row is-note", "每张卡可独立切换「裁切片段池」或「投放视频池」，点项目按钮可打开大库正/倒序选片。");
+        r2.append(el("span", "hub-param-lbl", "With soundtrack"), el("strong", "hub-val-audio", `${tracks.length}`));
+        const r3 = el("div", "hub-param-row is-note", "Each card can switch between the “Cut segment pool” and the “Uploaded video pool”; click the project button to open the full library and pick in forward or reverse order.");
         box.append(r1, r2, r3);
         block.append(box);
         return block;
@@ -620,7 +620,7 @@ export class RefHubPanel {
             const key = card.purpose || FILTER_NONE;
             counts.set(key, (counts.get(key) || 0) + 1);
         }
-        const entries = [[FILTER_ALL, "全部", cards.length]];
+        const entries = [[FILTER_ALL, "All", cards.length]];
         for (const [val, label] of PURPOSES[kind] || []) {
             if (!val) continue;
             const n = counts.get(val) || 0;
@@ -628,7 +628,7 @@ export class RefHubPanel {
         }
         const noneCount = counts.get(FILTER_NONE) || 0;
         if (noneCount > 0 || this.purposeFilters[kind] === FILTER_NONE) {
-            entries.push([FILTER_NONE, "未打标", noneCount]);
+            entries.push([FILTER_NONE, "Untagged", noneCount]);
         }
         return { total: cards.length, entries };
     }
@@ -643,9 +643,9 @@ export class RefHubPanel {
         host.hidden = false;
         const current = this.purposeFilters[kind] || FILTER_ALL;
         const block = el("div", "hub-rail-block");
-        const head = this.eyebrow("按标签筛选", current === FILTER_ALL ? `${total} 张` : purposeLabel(kind, current), true);
+        const head = this.eyebrow("Filter by tag", current === FILTER_ALL ? `${total} cards` : purposeLabel(kind, current), true);
         if (current !== FILTER_ALL) {
-            const reset = el("button", "hub-filter-reset", "重置");
+            const reset = el("button", "hub-filter-reset", "Reset");
             reset.type = "button";
             reset.addEventListener("click", () => {
                 this.purposeFilters[kind] = FILTER_ALL;
@@ -657,7 +657,7 @@ export class RefHubPanel {
 
         const list = el("div", "hub-tag-list");
         list.setAttribute("role", "group");
-        list.setAttribute("aria-label", "按用途标签筛选素材");
+        list.setAttribute("aria-label", "Filter references by purpose tag");
         for (const [key, label, count] of entries) {
             const chip = el("button", "hub-tag-chip");
             chip.type = "button";
@@ -683,13 +683,13 @@ export class RefHubPanel {
         const bar = el("div", "hub-stage-bar");
         const left = el("div", "hub-stage-left");
         const title = el("span", "hub-stage-title");
-        title.append(el("span", "", `${noun}素材墙`));
+        title.append(el("span", "", `${noun} wall`));
         this.stageCountBadge = el("span", "hub-stage-badge", `${activeCount(this.doc, kind)} / ${LIMITS[kind]}`);
         title.append(this.stageCountBadge);
         left.append(title);
         if (kind === "audio") {
-            const tip = el("span", "hub-stage-tip", "划选裁切 · 拖两边滑块微调 · 双击重置");
-            tip.title = "在波形上按住拖选裁切区间；裁切后可拖动左右两边滑块微调或拖动选区平移，双击重置全长";
+            const tip = el("span", "hub-stage-tip", "Drag to trim · drag handles to adjust · double-click to reset");
+            tip.title = "Hold and drag on the waveform to select the trim range; afterwards drag either handle to fine-tune or drag the selection to move it; double-click to reset to full length";
             left.append(tip);
         }
 
@@ -698,7 +698,7 @@ export class RefHubPanel {
             const matched = (this.doc[`${kind}s`] || []).filter(c => matchesPurposeFilter(c, activeFilter)).length;
             const pill = el("button", "hub-active-filter");
             pill.type = "button";
-            pill.title = "点击清除标签筛选";
+            pill.title = "Click to clear the tag filter";
             pill.append(icon("filter"), el("span", "", `${purposeLabel(kind, activeFilter)} (${matched})`), icon("times"));
             pill.addEventListener("click", () => {
                 this.purposeFilters[kind] = FILTER_ALL;
@@ -712,10 +712,10 @@ export class RefHubPanel {
             const viewMode = this.imageViewMode();
             const viewSeg = el("div", "hub-seg hub-view-seg");
             viewSeg.setAttribute("role", "group");
-            viewSeg.setAttribute("aria-label", "图片视图模式");
+            viewSeg.setAttribute("aria-label", "Image view mode");
             for (const [mode, iconName, label, tip] of [
-                ["grid", "th-large", "网格", "紧凑图墙视图（默认 3~4 列一屏看全）"],
-                ["list", "list", "列表", "横向条带列表视图（描述常显，一维上下排序）"],
+                ["grid", "th-large", "Grid", "Compact image wall (3–4 columns by default, everything on one screen)"],
+                ["list", "list", "List", "Horizontal strip list (description always shown, reorder up and down)"],
             ]) {
                 const btn = el("button", "hub-view-btn");
                 btn.type = "button";
@@ -735,10 +735,10 @@ export class RefHubPanel {
             const layoutMode = this.audioLayoutMode();
             const viewSeg = el("div", "hub-seg hub-view-seg");
             viewSeg.setAttribute("role", "group");
-            viewSeg.setAttribute("aria-label", "音频视图模式");
+            viewSeg.setAttribute("aria-label", "Audio view mode");
             for (const [mode, iconName, label, tip] of [
-                ["card", "th-list", "标准", "紧凑双层音频卡（波形与裁切同行，描述折叠）"],
-                ["strip", "bars", "极简", "极简 DAW 音轨条（60px 超薄单行，裁切备注按需展开）"],
+                ["card", "th-list", "Standard", "Compact two-row audio card (waveform and trim on one row, description folded)"],
+                ["strip", "bars", "Minimal", "Minimal DAW track strip (60px single row; trim and note expand on demand)"],
             ]) {
                 const btn = el("button", "hub-view-btn");
                 btn.type = "button";
@@ -757,7 +757,7 @@ export class RefHubPanel {
         }
         right.append(
             this.clearButton(kind),
-            textButton(`添加${noun}`, "plus", () => {
+            textButton(`Add ${noun}`, "plus", () => {
                 this.purposeFilters[kind] = FILTER_ALL;
                 if (kind === "video") this.addVideo();
                 else this.pickFiles(kind);
@@ -786,18 +786,18 @@ export class RefHubPanel {
     clearButton(kind) {
         const noun = KIND_NAMES[kind];
         const total = this.doc[`${kind}s`].length;
-        const button = iconButton("trash", `清空全部${noun}卡片`, () => {
+        const button = iconButton("trash", `Clear all ${noun} cards`, () => {
             const confirm = el("div", "ahr-clear-confirm");
             confirm.setAttribute("role", "group");
-            confirm.setAttribute("aria-label", `确认清空${noun}`);
-            const yes = textButton(`清空 ${total} 个`, "trash", () => {
+            confirm.setAttribute("aria-label", `Confirm clearing ${noun}`);
+            const yes = textButton(`Clear ${total}`, "trash", () => {
                 clearCards(this.doc, kind);
                 this.purposeFilters[kind] = FILTER_ALL;
                 this.save(true);
-                this.toast(`已清空${noun}卡片（文件仍保留）`);
+                this.toast(`Cleared ${noun} cards (files are kept)`);
             }, "is-danger-solid");
-            const no = textButton("取消", "", () => confirm.replaceWith(button));
-            confirm.append(el("span", "ahr-clear-text", `清空全部${noun}？`), yes, no);
+            const no = textButton("Cancel", "", () => confirm.replaceWith(button));
+            confirm.append(el("span", "ahr-clear-text", `Clear all ${noun}?`), yes, no);
             button.replaceWith(confirm);
             no.focus();
             confirm.addEventListener("keydown", event => {
@@ -813,9 +813,9 @@ export class RefHubPanel {
         const { changed, left } = setAllSkip(this.doc, kind, skip);
         if (!changed && !left) return;
         this.save(true);
-        if (skip) this.toast(`已停用全部${noun}（${changed} 个）`);
-        else if (left) this.toast(`已启用 ${changed} 个，${noun}最多启用 ${LIMITS[kind]} 个，其余 ${left} 个仍停用`, !changed);
-        else this.toast(`已启用全部${noun}（${changed} 个）`);
+        if (skip) this.toast(`Disabled all ${noun} (${changed})`);
+        else if (left) this.toast(`Enabled ${changed}; at most ${LIMITS[kind]} ${noun} can be enabled, the other ${left} stay disabled`, !changed);
+        else this.toast(`Enabled all ${noun} (${changed})`);
     }
 
     imageViewMode() {
@@ -824,7 +824,7 @@ export class RefHubPanel {
 
     shortImageBadge(card) {
         const info = this.labels.get(card.id);
-        return info ? `P${info.slot + 1}` : "停用";
+        return info ? `P${info.slot + 1}` : "Off";
     }
 
     // ---------- page 1: images ----------
@@ -833,7 +833,7 @@ export class RefHubPanel {
         const { active } = splitCards(this.doc, "image");
         body.append(...this.zones("image", isList ? "hub-img-list" : "ahr-image-grid",
             card => isList ? this.imageRow(card, active) : this.imageCard(card, active),
-            () => this.addTile("image", "添加图片", "image", isList)));
+            () => this.addTile("image", "Add image", "image", isList)));
     }
 
     audioLayoutMode() {
@@ -846,14 +846,14 @@ export class RefHubPanel {
         const { active } = splitCards(this.doc, "audio");
         body.append(...this.zones("audio", `hub-aud-list${isStrip ? " is-strip" : ""}`,
             card => isStrip ? this.audioStrip(card, active) : this.audioCard(card, active),
-            () => this.addTile("audio", "添加音频", "volume-up", true)));
+            () => this.addTile("audio", "Add audio", "volume-up", true)));
     }
 
     // ---------- page 3: video ----------
     renderVideoPage(body) {
         const { active } = splitCards(this.doc, "video");
         body.append(...this.zones("video", "hub-vid-list", card => this.videoCard(card, active),
-            () => this.addTile("video", "添加视频", "video", true)));
+            () => this.addTile("video", "Add video", "video", true)));
     }
 
     // Active cards (numbered, sent to H3) and parked cards (kept, not sent) in two zones.
@@ -869,9 +869,9 @@ export class RefHubPanel {
             const empty = el("div", "hub-filter-empty");
             empty.append(
                 icon("filter"),
-                el("strong", "", `标签「${purposeLabel(kind, filterKey)}」下暂无素材`),
-                el("small", "", "可以给卡片切换用途标签，或清除筛选查看全部素材"),
-                textButton("显示全部素材", "times", () => {
+                el("strong", "", `No references under the tag “${purposeLabel(kind, filterKey)}”`),
+                el("small", "", "Change a card's purpose tag, or clear the filter to see every reference"),
+                textButton("Show all references", "times", () => {
                     this.purposeFilters[kind] = FILTER_ALL;
                     this.render();
                 }, "hub-btn is-accent")
@@ -883,20 +883,20 @@ export class RefHubPanel {
         const activeZone = el("div", "ahr-zone is-active");
         const activeHead = el("div", "ahr-zone-head");
         const activeCountText = filtered
-            ? `筛选 ${visibleActive.length} · 共 ${active.length} / ${LIMITS[kind]}`
+            ? `Filtered ${visibleActive.length} · total ${active.length} / ${LIMITS[kind]}`
             : `${active.length} / ${LIMITS[kind]}`;
-        activeHead.append(el("span", "ahr-zone-dot"), el("span", "ahr-zone-title", "启用 · 会输出"),
+        activeHead.append(el("span", "ahr-zone-dot"), el("span", "ahr-zone-title", "Enabled · output"),
             el("span", "ahr-zone-count", activeCountText));
         if (active.length) {
-            const off = textButton("全部停用", "pause", () => this.batchSkip(kind, true), "ahr-zone-action is-disable");
-            off.title = `把启用区的全部${KIND_NAMES[kind]}移到停用区`;
+            const off = textButton("Disable all", "pause", () => this.batchSkip(kind, true), "ahr-zone-action is-disable");
+            off.title = `Move every ${KIND_NAMES[kind]} in the enabled zone to the disabled zone`;
             activeHead.append(off);
         }
         const activeList = el("div", listClass);
         for (const card of visibleActive) activeList.append(render(card));
         if (!filtered && active.length < LIMITS[kind]) activeList.append(addTile());
         if (filtered && !visibleActive.length) {
-            activeList.append(el("div", "hub-zone-filter-none", `启用区没有「${purposeLabel(kind, filterKey)}」标签的素材`));
+            activeList.append(el("div", "hub-zone-filter-none", `No reference tagged “${purposeLabel(kind, filterKey)}” in the enabled zone`));
         }
         activeZone.append(activeHead, activeList);
         this.makeZoneDrop(activeZone, kind, false);
@@ -906,15 +906,15 @@ export class RefHubPanel {
         const parkedZone = el("div", `ahr-zone is-parked${visibleParked.length ? "" : " is-empty"}`);
         const parkedHead = el("div", "ahr-zone-head");
         const parkedCountText = filtered
-            ? (visibleParked.length ? `筛选 ${visibleParked.length} / 共 ${parked.length}` : "无匹配停用卡")
-            : (parked.length ? `${parked.length} 项` : "拖卡片到这里停用");
-        parkedHead.append(el("span", "ahr-zone-dot"), el("span", "ahr-zone-title", "停用 · 不输出，卡片保留"),
+            ? (visibleParked.length ? `Filtered ${visibleParked.length} / total ${parked.length}` : "No matching disabled cards")
+            : (parked.length ? `${parked.length} items` : "Drop cards here to disable");
+        parkedHead.append(el("span", "ahr-zone-dot"), el("span", "ahr-zone-title", "Disabled · no output, card kept"),
             el("span", "ahr-zone-count", parkedCountText));
         if (parked.length) {
-            const on = textButton("全部启用", "play", () => this.batchSkip(kind, false), "ahr-zone-action is-enable");
-            on.title = `按顺序启用停用区的${KIND_NAMES[kind]}，最多 ${LIMITS[kind]} 个`;
+            const on = textButton("Enable all", "play", () => this.batchSkip(kind, false), "ahr-zone-action is-enable");
+            on.title = `Enable ${KIND_NAMES[kind]} cards from the disabled zone in order, up to ${LIMITS[kind]}`;
             on.disabled = active.length >= LIMITS[kind];
-            if (on.disabled) on.title = `启用区已满 ${LIMITS[kind]} 个`;
+            if (on.disabled) on.title = `The enabled zone is full (${LIMITS[kind]})`;
             parkedHead.append(on);
         }
         parkedZone.append(parkedHead);
@@ -951,7 +951,7 @@ export class RefHubPanel {
     applyPlace(kind, id, skip, index) {
         const result = placeCard(this.doc, kind, id, skip, index);
         if (!result.ok && result.reason === "full") {
-            this.toast(`${KIND_NAMES[kind]}最多启用 ${LIMITS[kind]} 个，先停用一个再启用`, true);
+            this.toast(`At most ${LIMITS[kind]} ${KIND_NAMES[kind]} can be enabled; disable one first`, true);
             return;
         }
         this.save(true);
@@ -1014,7 +1014,7 @@ export class RefHubPanel {
                 if (this.refProject(kind) === name) this.detachProject(kind);
                 this.projects.delete(kind);
                 this.save(true);
-                if (this.refProject(kind) === name) this.toast("项目已删除，当前卡片仍保留在工作流里。");
+                if (this.refProject(kind) === name) this.toast("Project deleted; the current cards stay in the workflow.");
             },
         });
     }
@@ -1050,19 +1050,19 @@ export class RefHubPanel {
         const saved = [...container.children];
         const form = el("form", "hub-create-form");
         const input = el("input", "ahr-name hub-create-input");
-        input.placeholder = `新${noun}项目名…`;
+        input.placeholder = `New ${noun} project name…`;
         input.maxLength = 80;
-        input.setAttribute("aria-label", `新${noun}项目名称`);
-        const confirm = textButton("建立", "check", () => {}, "hub-btn is-accent");
+        input.setAttribute("aria-label", `New ${noun} project name`);
+        const confirm = textButton("Create", "check", () => {}, "hub-btn is-accent");
         confirm.type = "submit";
         confirm.disabled = true;
         const error = el("span", "hub-create-error");
         const restore = () => {
             container.classList.remove("is-creating");
             container.replaceChildren(...saved);
-            container.querySelector(".ahr-icon-btn[aria-label^='新建']")?.focus();
+            container.querySelector(".ahr-icon-btn[aria-label^='New']")?.focus();
         };
-        const cancel = iconButton("times", "取消", () => restore(), "hub-icon-btn");
+        const cancel = iconButton("times", "Cancel", () => restore(), "hub-icon-btn");
         input.addEventListener("input", () => { confirm.disabled = !input.value.trim(); error.textContent = ""; });
         input.addEventListener("keydown", event => {
             event.stopPropagation();
@@ -1110,7 +1110,7 @@ export class RefHubPanel {
         for (const [label, action, extraClass = ""] of choice.actions) {
             actions.append(textButton(label, "", () => { close(); action(); }, `hub-btn ${extraClass}`.trim()));
         }
-        actions.append(textButton("取消", "", close, "hub-btn"));
+        actions.append(textButton("Cancel", "", close, "hub-btn"));
         box.append(actions);
         box.addEventListener("keydown", event => {
             if (event.key === "Escape") { event.stopPropagation(); close(); }
@@ -1121,7 +1121,7 @@ export class RefHubPanel {
     async readRefProject(kind, project) {
         const data = await this.fetchJson(`/amiaomiao_h3/lvm/ref_presets?strict=1&kind=${kind}&project=${encodeURIComponent(project)}`);
         if (!(data.revision === null || typeof data.revision === "string") || !Array.isArray(data.references)) {
-            throw new Error("无法读取项目，请重启 ComfyUI 后重试。");
+            throw new Error("Cannot read the project. Restart ComfyUI and try again.");
         }
         return data;
     }
@@ -1154,7 +1154,7 @@ export class RefHubPanel {
         const result = await this.fetchJson("/amiaomiao_h3/lvm/ref_presets", { method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ kind, project, expected_revision: revision, entries: toPresetEntries(this.doc, kind) }) });
-        if (typeof result.revision !== "string") throw new Error("保存响应无效，请重启 ComfyUI 后重试。");
+        if (typeof result.revision !== "string") throw new Error("Invalid save response. Restart ComfyUI and try again.");
         if (Array.isArray(result.entries)) {
             syncSavedEntryPaths(this.doc[`${kind}s`], result.entries);
             for (const entry of result.entries) {
@@ -1199,10 +1199,10 @@ export class RefHubPanel {
                 keepEntries: toPresetEntries(this.doc, kind),
             });
             if (this.disposed) return;
-            if (res?.deleted) this.toast("已移除卡片并清理本地文件");
-            else if (res?.reason === "referenced") this.toast("已移除卡片（其他项目或卡片仍在使用该文件，已保留）");
+            if (res?.deleted) this.toast("Card removed and local file cleaned up");
+            else if (res?.reason === "referenced") this.toast("Card removed (the file is still used by another project or card, so it was kept)");
         } catch (err) {
-            if (!this.disposed) this.toast(`移除卡片成功，本地清理失败：${err.message}`, true);
+            if (!this.disposed) this.toast(`Card removed, but local cleanup failed: ${err.message}`, true);
         }
     }
 
@@ -1243,8 +1243,8 @@ export class RefHubPanel {
                     this.projects.delete(kind);
                     this.save(true);
                     this.toast(res.file_deleted
-                        ? "已从项目库删除并清理本地文件"
-                        : "已从项目库移除卡片（其他项目仍在引用该文件，已保留）");
+                        ? "Deleted from the project library and local file cleaned up"
+                        : "Card removed from the project library (another project still references the file, so it was kept)");
                 } catch (err) {
                     if (!this.disposed) this.toast(err.message, true);
                 }
@@ -1254,7 +1254,7 @@ export class RefHubPanel {
                 removeCard(this.doc, kind, card.id);
                 this.confirmDeleteCardId = null;
                 this.save(true);
-                this.toast("已从当前面板移出（点击「保存改动」后将清理未引用文件）");
+                this.toast("Removed from this panel (unreferenced files are cleaned up after you click “Save changes”)");
             },
             onCancel: () => {
                 this.confirmDeleteCardId = null;
@@ -1266,7 +1266,7 @@ export class RefHubPanel {
     async runProjectAction(action) {
         if (this.projectOperation || this.disposed) return false;
         if (this.pendingImports) {
-            this.toast("正在添加素材，请等上传完成后再操作项目。", true);
+            this.toast("References are still being added; wait for the upload to finish before changing projects.", true);
             return false;
         }
         const operation = {};
@@ -1305,13 +1305,13 @@ export class RefHubPanel {
         if (!refresh && !create && target === source && binding) return false;
         if (dirty && !decision && (refresh || !binding)) {
             const proceed = choice => this.switchRefProject(kind, target, { refresh, create, decision: choice });
-            const message = refresh ? "刷新会替换当前卡片和未保存的改动。" :
-                `当前卡片尚未绑定项目。保存并切换会替换「${source}」中的卡片。`;
+            const message = refresh ? "Refreshing replaces the current cards and any unsaved changes." :
+                `The current cards are not bound to a project. Save and switch replaces the cards in “${source}”.`;
             this.chooseProjectAction(kind, message, refresh ? [
-                ["放弃改动并刷新", () => proceed("discard"), "is-danger-solid"],
+                ["Discard and refresh", () => proceed("discard"), "is-danger-solid"],
             ] : [
-                ["保存并切换", () => proceed("save"), "is-accent"],
-                ["不保存，切换", () => proceed("discard")],
+                ["Save and switch", () => proceed("save"), "is-accent"],
+                ["Switch without saving", () => proceed("discard")],
             ]);
             return true;
         }
@@ -1324,9 +1324,9 @@ export class RefHubPanel {
                     if (refresh && target === source && binding) {
                         this.detachProject(kind);
                         this.save();
-                        return () => this.toast(`项目「${target}」在磁盘上已不存在，已解除旧绑定（当前卡片已保留）`, true);
+                        return () => this.toast(`Project “${target}” no longer exists on disk; the old binding was removed (current cards kept)`, true);
                     }
-                    throw new Error(`项目「${target}」不存在，当前卡片未更改。`);
+                    throw new Error(`Project “${target}” does not exist; the current cards were not changed.`);
                 }
             }
             const shouldSaveOld = !refresh && (decision === "save" || decision === "force_save"
@@ -1347,18 +1347,18 @@ export class RefHubPanel {
                     if (err.status !== 409) throw err;
                     const latest = await this.readRefProject(kind, source);
                     if (!current()) return;
-                    const targetLabel = create ? `新建「${target}」` : `切换到「${target}」`;
+                    const targetLabel = create ? `create “${target}”` : `switch to “${target}”`;
                     if (latest.revision === null) {
                         return () => this.chooseProjectAction(kind,
-                            `原项目「${source}」在磁盘上已不存在（可能已被删除或重命名），无法自动保存。`, [
-                                [`不保存，直接${targetLabel}`, () => this.switchRefProject(kind, target, { refresh, create, decision: "discard" }), "is-accent"],
-                                [`重建「${source}」保存后再切换`, () => this.switchRefProject(kind, target, { refresh, create, decision: "force_save", forceRevision: null })],
+                            `The original project “${source}” no longer exists on disk (it may have been deleted or renamed), so it cannot be saved automatically.`, [
+                                [`Don't save, ${targetLabel}`, () => this.switchRefProject(kind, target, { refresh, create, decision: "discard" }), "is-accent"],
+                                [`Recreate “${source}”, save, then switch`, () => this.switchRefProject(kind, target, { refresh, create, decision: "force_save", forceRevision: null })],
                             ]);
                     }
                     return () => this.chooseProjectAction(kind,
-                        `原项目「${source}」在磁盘上已有更新（磁盘 ${latest.references.length} 张），切换前要如何处理？`, [
-                            [`覆盖保存「${source}」并切换`, () => this.switchRefProject(kind, target, { refresh, create, decision: "force_save", forceRevision: latest.revision }), "is-accent"],
-                            [`不保存，直接${targetLabel}`, () => this.switchRefProject(kind, target, { refresh, create, decision: "discard" })],
+                        `The original project “${source}” was updated on disk (${latest.references.length} cards on disk). What should happen before switching?`, [
+                            [`Overwrite “${source}” and switch`, () => this.switchRefProject(kind, target, { refresh, create, decision: "force_save", forceRevision: latest.revision }), "is-accent"],
+                            [`Don't save, ${targetLabel}`, () => this.switchRefProject(kind, target, { refresh, create, decision: "discard" })],
                         ]);
                 }
             }
@@ -1370,7 +1370,7 @@ export class RefHubPanel {
                 data = await this.readRefProject(kind, target);
             }
             if (!current()) return;
-            if (!data.revision) throw new Error(`项目「${target}」不存在，当前卡片未更改。`);
+            if (!data.revision) throw new Error(`Project “${target}” does not exist; the current cards were not changed.`);
             this.closePreview();
             this.stopAudio();
             this.confirmDeleteCardId = null;
@@ -1385,7 +1385,7 @@ export class RefHubPanel {
             this.bindProject(kind, data.project_name || target, data.revision);
             this.projects.delete(kind);
             this.save();
-            return `${refresh ? "已刷新" : "已切换到"}${KIND_NAMES[kind]}项目「${target}」：${data.references.length} 个`;
+            return `${refresh ? "Refreshed" : "Switched to"} ${KIND_NAMES[kind]} project “${target}”: ${data.references.length} cards`;
         });
     }
 
@@ -1402,8 +1402,8 @@ export class RefHubPanel {
                     const savedDoc = { [`${kind}s`]: this.doc[`${kind}s`] };
                     fromPresetEntries(savedDoc, kind, data.references, true);
                     if (this.projectSignature(kind, savedDoc) !== this.projectSignature(kind)) {
-                        return () => this.chooseProjectAction(kind, `用当前卡片替换「${project}」里已保存的素材？`, [
-                            ["确认保存", () => this.saveRefProject(kind, revision), "is-accent"],
+                        return () => this.chooseProjectAction(kind, `Replace the references saved in “${project}” with the current cards?`, [
+                            ["Save", () => this.saveRefProject(kind, revision), "is-accent"],
                         ]);
                     }
                 }
@@ -1416,23 +1416,23 @@ export class RefHubPanel {
                 this.save();
                 const prunedCount = Array.isArray(saved.pruned) ? saved.pruned.length : 0;
                 return prunedCount
-                    ? `已保存到${KIND_NAMES[kind]}项目「${project}」（已清理 ${prunedCount} 个未引用文件）`
-                    : `已保存到${KIND_NAMES[kind]}项目「${project}」`;
+                    ? `Saved to ${KIND_NAMES[kind]} project “${project}” (${prunedCount} unreferenced files cleaned up)`
+                    : `Saved to ${KIND_NAMES[kind]} project “${project}”`;
             } catch (err) {
                 if (err.status !== 409) throw err;
                 const latest = await this.readRefProject(kind, project);
                 if (!current()) return;
                 if (latest.revision === null) {
                     return () => this.chooseProjectAction(kind,
-                        `项目「${project}」在磁盘上已不存在（可能已被删除或重命名）。要如何处理当前卡片？`, [
-                            ["重新创建并保存当前卡片", () => this.saveRefProject(kind, null), "is-accent"],
-                            ["解除旧绑定（保留卡片）", () => { this.detachProject(kind); this.save(true); this.toast("已解除旧项目绑定，当前卡片已保留"); }],
+                        `Project “${project}” no longer exists on disk (it may have been deleted or renamed). What should happen to the current cards?`, [
+                            ["Recreate and save current cards", () => this.saveRefProject(kind, null), "is-accent"],
+                            ["Remove old binding (keep cards)", () => { this.detachProject(kind); this.save(true); this.toast("Old project binding removed; current cards kept"); }],
                         ]);
                 }
                 return () => this.chooseProjectAction(kind,
-                    `项目「${project}」在磁盘上已有更新（磁盘 ${latest.references.length} 张，可能是另一窗口保存过或刷新前未保存工作流）。`, [
-                        ["用当前卡片覆盖保存", () => this.saveRefProject(kind, latest.revision), "is-accent"],
-                        ["放弃改动，加载磁盘最新版", () => this.switchRefProject(kind, project, { refresh: true, decision: "discard" }), "is-danger-solid"],
+                    `Project “${project}” was updated on disk (${latest.references.length} cards on disk; another window may have saved it, or the workflow was not saved before a refresh).`, [
+                        ["Overwrite with current cards", () => this.saveRefProject(kind, latest.revision), "is-accent"],
+                        ["Discard changes, load from disk", () => this.switchRefProject(kind, project, { refresh: true, decision: "discard" }), "is-danger-solid"],
                     ]);
             }
         });
@@ -1444,7 +1444,7 @@ export class RefHubPanel {
         tile.append(icon(iconName), el("span", "ahr-add-label", label));
         if (kind !== "video") {
             tile.dataset.fileDrop = "";
-            tile.append(el("span", "ahr-add-hint", "或拖入文件"));
+            tile.append(el("span", "ahr-add-hint", "or drop files here"));
         }
         tile.addEventListener("click", () => {
             this.purposeFilters[kind] = FILTER_ALL;
@@ -1456,22 +1456,22 @@ export class RefHubPanel {
 
     badge(card, kind) {
         const info = this.labels.get(card.id);
-        const badge = el("span", `ahr-badge is-${kind}`, info ? info.display : "已停用");
+        const badge = el("span", `ahr-badge is-${kind}`, info ? info.display : "Disabled");
         if (!info) badge.classList.add("is-off");
         return badge;
     }
 
     cardTools(card, kind, preview = null) {
         const tools = el("div", "ahr-card-tools");
-        const toggle = textButton(card.skip ? "启用" : "停用", card.skip ? "play" : "pause",
+        const toggle = textButton(card.skip ? "Enable" : "Disable", card.skip ? "play" : "pause",
             () => this.applyPlace(kind, card.id, !card.skip, Infinity), card.skip ? "is-enable" : "is-disable");
-        toggle.title = card.skip ? "启用：加入输出并分配编号" : "停用：保留卡片，但不输出、不占编号";
-        const remove = iconButton("trash", "移除卡片（文件不会被删除）", () => {
+        toggle.title = card.skip ? "Enable: add to the output and assign a label" : "Disable: keep the card, but with no output and no label";
+        const remove = iconButton("trash", "Remove card (the file is not deleted)", () => {
             removeCard(this.doc, kind, card.id);
             this.save(true);
         }, "is-danger");
         if (preview && this.root.dataset.density === "xlarge") {
-            tools.append(iconButton(kind === "video" ? "play" : "expand", kind === "video" ? "播放视频" : "放大预览", preview));
+            tools.append(iconButton(kind === "video" ? "play" : "expand", kind === "video" ? "Play video" : "Enlarge preview", preview));
         }
         tools.append(toggle, remove);
         return tools;
@@ -1481,20 +1481,20 @@ export class RefHubPanel {
         const fields = el("div", "ahr-fields");
         const name = el("input", "ahr-name");
         name.value = card.name;
-        name.placeholder = "名称";
+        name.placeholder = "Name";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "名称");
+        name.setAttribute("aria-label", "Name");
         name.addEventListener("input", () => { card.name = name.value; this.save(); });
         const purpose = select(PURPOSES[kind], card.purpose, value => {
             card.purpose = value;
             const activeFilter = this.purposeFilters[kind] || FILTER_ALL;
             this.save(activeFilter !== FILTER_ALL);
-        }, "用途标签");
+        }, "Purpose tag");
         const note = el("textarea", "ahr-note");
         note.value = card.note;
         note.rows = 2;
-        note.placeholder = "描述（选填）";
-        note.setAttribute("aria-label", "描述");
+        note.placeholder = "Description (optional)";
+        note.setAttribute("aria-label", "Description");
         note.addEventListener("input", () => { card.note = note.value; this.save(); });
         const row = el("div", "ahr-field-row");
         row.append(name, purpose);
@@ -1559,7 +1559,7 @@ export class RefHubPanel {
     placeImageWithFeedback(card, skip, index) {
         const result = placeCard(this.doc, "image", card.id, skip, index);
         if (!result.ok && result.reason === "full") {
-            this.toast(`图片最多启用 ${LIMITS.image} 个，先停用一个再启用`, true);
+            this.toast(`At most ${LIMITS.image} images can be enabled; disable one first`, true);
             return false;
         }
         this.flashCardId = card.id;
@@ -1570,8 +1570,8 @@ export class RefHubPanel {
             this.root?.querySelector(".is-flash")?.classList.remove("is-flash");
         }, 760);
         const info = this.labels.get(card.id);
-        const label = card.name || card.filename || "图片";
-        this.toast(`已将「${label}」移至 ${info ? info.display : "停用区"}`);
+        const label = card.name || card.filename || "Image";
+        this.toast(`Moved “${label}” to ${info ? info.display : "the disabled zone"}`);
         return true;
     }
 
@@ -1652,7 +1652,7 @@ export class RefHubPanel {
                     thumb.alt = "";
                     thumb.addEventListener("error", () => { if (!thumb.dataset.fb) { thumb.dataset.fb = "1"; thumb.src = this.fileUrl(card); } });
                     const code = el("code", "", this.shortImageBadge(card));
-                    const title = el("span", "", card.name || card.filename || "图片");
+                    const title = el("span", "", card.name || card.filename || "Image");
                     ghost.append(thumb, code, title);
                     document.body.append(ghost);
                 }
@@ -1674,7 +1674,7 @@ export class RefHubPanel {
                     const hitSkip = hit.dataset.skip === "true";
                     if (!hitSkip && card.skip && activeCount(this.doc, "image") >= LIMITS.image) {
                         hit.classList.add("is-drop-full");
-                        hit.setAttribute("data-drop-hint", `启用区已满 (${LIMITS.image}/${LIMITS.image})`);
+                        hit.setAttribute("data-drop-hint", `Enabled zone full (${LIMITS.image}/${LIMITS.image})`);
                     } else {
                         hit.classList.add(after ? "is-drop-after" : "is-drop-before");
                         if (!hitSkip) {
@@ -1683,7 +1683,7 @@ export class RefHubPanel {
                             const pos = tIdx < 0 ? act.length + 1 : tIdx + (after ? 2 : 1);
                             hit.setAttribute("data-drop-hint", `→ Picture ${pos}`);
                         } else {
-                            hit.setAttribute("data-drop-hint", "→ 停用区");
+                            hit.setAttribute("data-drop-hint", "→ Disabled zone");
                         }
                     }
                     dropTarget = { targetId: hit.dataset.cardId, after, skip: hitSkip };
@@ -1759,21 +1759,21 @@ export class RefHubPanel {
         const head = el("div", "hub-img-head");
         const dragBadge = el("span", `hub-img-badge${info ? "" : " is-off"}`);
         dragBadge.append(el("span", "hub-drag-dots", "⋮⋮"), el("span", "", this.shortImageBadge(card)));
-        dragBadge.title = info ? `${info.display}（${info.label}）· 按住拖动排序` : "已停用 · 按住拖到启用区可启用";
+        dragBadge.title = info ? `${info.display} (${info.label}) · hold and drag to reorder` : "Disabled · hold and drag into the enabled zone to enable";
         this.bindImagePointerDrag(dragBadge, node, card, "grid");
 
         const name = el("input", "ahr-name hub-img-name");
         name.value = card.name;
-        name.placeholder = card.filename || "名称";
+        name.placeholder = card.filename || "Name";
         name.title = card.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "名称");
+        name.setAttribute("aria-label", "Name");
         name.addEventListener("input", () => { card.name = name.value; this.save(); });
         head.append(dragBadge, name);
 
         // Band 2: Pure Unobstructed Image (Zero overlays, drag anywhere to reorder, click to preview)
         const media = el("div", "ahr-image-media hub-img-media");
-        media.title = `${card.name || card.filename}（按住拖动排序 / 点击放大预览）`;
+        media.title = `${card.name || card.filename} (hold and drag to reorder / click to enlarge)`;
         const image = el("img");
         image.alt = card.name || card.filename;
         image.loading = "lazy";
@@ -1799,20 +1799,20 @@ export class RefHubPanel {
             card.purpose = value;
             const activeFilter = this.purposeFilters.image || FILTER_ALL;
             this.save(activeFilter !== FILTER_ALL);
-        }, "用途标签");
+        }, "Purpose tag");
         purpose.classList.add("hub-img-purpose");
 
         const acts = el("div", "hub-img-acts");
-        const toggleBtn = el("button", `hub-tbtn ${card.skip ? "is-enable" : "is-pause"}`, card.skip ? "启用" : "停");
+        const toggleBtn = el("button", `hub-tbtn ${card.skip ? "is-enable" : "is-pause"}`, card.skip ? "Enable" : "Off");
         toggleBtn.type = "button";
-        toggleBtn.title = card.skip ? "启用：加入输出并分配编号" : "停用：保留卡片，但不输出、不占编号";
-        toggleBtn.setAttribute("aria-label", card.skip ? "启用" : "停用");
+        toggleBtn.title = card.skip ? "Enable: add to the output and assign a label" : "Disable: keep the card, but with no output and no label";
+        toggleBtn.setAttribute("aria-label", card.skip ? "Enable" : "Disable");
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.applyPlace("image", card.id, !card.skip, Infinity); });
 
         const delBtn = el("button", "hub-tbtn is-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; for a saved card you can choose to delete the file too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => {
             event.stopPropagation();
             void this.requestDeleteRefCard("image", card);
@@ -1824,15 +1824,15 @@ export class RefHubPanel {
         const mountNoteBar = () => {
             const btn = el("button", `hub-note-bar${card.note ? " has-note" : ""}`);
             btn.type = "button";
-            btn.title = card.note ? `${card.note}\n（点击编辑描述）` : "点击添加描述（选填）";
-            btn.append(el("span", "", card.note || "+ 添加描述（选填）"));
+            btn.title = card.note ? `${card.note}\n(click to edit the description)` : "Click to add a description (optional)";
+            btn.append(el("span", "", card.note || "+ Add description (optional)"));
             btn.addEventListener("click", () => {
                 const ta = el("textarea", "ahr-note hub-note-edit");
                 ta.value = card.note;
                 ta.rows = 2;
                 ta.maxLength = 400;
-                ta.placeholder = "描述（选填）";
-                ta.setAttribute("aria-label", "描述");
+                ta.placeholder = "Description (optional)";
+                ta.setAttribute("aria-label", "Description");
                 ta.addEventListener("input", () => { card.note = ta.value; this.save(); });
                 ta.addEventListener("keydown", e2 => {
                     if (e2.key === "Escape") { e2.stopPropagation(); ta.blur(); }
@@ -1871,11 +1871,11 @@ export class RefHubPanel {
         };
 
         const grip = el("div", "hub-row-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up or down to reorder, or drop into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const thumb = el("div", "hub-row-thumb");
-        thumb.title = `${card.name || card.filename}（点击放大预览 / 按住拖动排序）`;
+        thumb.title = `${card.name || card.filename} (click to enlarge / hold and drag to reorder)`;
         const image = el("img");
         image.alt = card.name || card.filename;
         image.loading = "lazy";
@@ -1893,17 +1893,17 @@ export class RefHubPanel {
         const top = el("div", "hub-row-top");
         const name = el("input", "ahr-name hub-img-name");
         name.value = card.name;
-        name.placeholder = card.filename || "名称";
+        name.placeholder = card.filename || "Name";
         name.title = card.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "名称");
+        name.setAttribute("aria-label", "Name");
         name.addEventListener("input", () => { card.name = name.value; this.save(); });
 
         const purpose = select(PURPOSES.image, card.purpose, value => {
             card.purpose = value;
             const activeFilter = this.purposeFilters.image || FILTER_ALL;
             this.save(activeFilter !== FILTER_ALL);
-        }, "用途标签");
+        }, "Purpose tag");
         purpose.classList.add("hub-row-purpose");
 
         const dim = el("span", "hub-row-dim ahr-image-size");
@@ -1914,21 +1914,21 @@ export class RefHubPanel {
         const note = el("input", "hub-row-note");
         note.value = card.note;
         note.maxLength = 400;
-        note.placeholder = "描述（选填，直接单行输入）";
-        note.setAttribute("aria-label", "描述");
+        note.placeholder = "Description (optional, single line)";
+        note.setAttribute("aria-label", "Description");
         note.addEventListener("input", () => { card.note = note.value; this.save(); });
         fields.append(top, note);
 
         const acts = el("div", "hub-row-acts");
-        const toggleBtn = el("button", `ahr-btn hub-btn${card.skip ? " is-accent" : ""}`, card.skip ? "启用" : "停用");
+        const toggleBtn = el("button", `ahr-btn hub-btn${card.skip ? " is-accent" : ""}`, card.skip ? "Enable" : "Disable");
         toggleBtn.type = "button";
-        toggleBtn.title = card.skip ? "启用：加入输出并分配编号" : "停用：保留卡片，但不输出、不占编号";
+        toggleBtn.title = card.skip ? "Enable: add to the output and assign a label" : "Disable: keep the card, but with no output and no label";
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.applyPlace("image", card.id, !card.skip, Infinity); });
 
         const delBtn = el("button", "ahr-icon-btn hub-icon-btn is-danger hub-row-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; for a saved card you can choose to delete the file too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => {
             event.stopPropagation();
             void this.requestDeleteRefCard("image", card);
@@ -1972,7 +1972,7 @@ export class RefHubPanel {
             !!this.settings.get("upscale_small_images"));
         const same = out && out[0] === source[0] && out[1] === source[1];
         dim.textContent = !out ? "" : same ? `${out[0]}×${out[1]}` : `${source[0]}×${source[1]} → ${out[0]}×${out[1]}`;
-        dim.title = out ? `文件：${card.filename}\n原图：${source[0]}×${source[1]}\n输出：${out[0]}×${out[1]}（${(out[0] * out[1] / 1e6).toFixed(2)} MP）` : card.filename;
+        dim.title = out ? `File: ${card.filename}\nSource: ${source[0]}×${source[1]}\nOutput: ${out[0]}×${out[1]} (${(out[0] * out[1] / 1e6).toFixed(2)} MP)` : card.filename;
     }
 
     refreshImageSizes() {
@@ -1994,7 +1994,7 @@ export class RefHubPanel {
     placeAudioWithFeedback(card, skip, index) {
         const result = placeCard(this.doc, "audio", card.id, skip, index);
         if (!result.ok && result.reason === "full") {
-            this.toast(`音频最多启用 ${LIMITS.audio} 个，先停用一个再启用`, true);
+            this.toast(`At most ${LIMITS.audio} audio clips can be enabled; disable one first`, true);
             return false;
         }
         this.flashCardId = card.id;
@@ -2005,8 +2005,8 @@ export class RefHubPanel {
             this.root?.querySelector(".is-flash")?.classList.remove("is-flash");
         }, 760);
         const info = this.labels.get(card.id);
-        const label = card.name || card.filename || "音频";
-        this.toast(`已将「${label}」移至 ${info ? info.display : "停用区"}`);
+        const label = card.name || card.filename || "Audio";
+        this.toast(`Moved “${label}” to ${info ? info.display : "the disabled zone"}`);
         return true;
     }
 
@@ -2083,7 +2083,7 @@ export class RefHubPanel {
                     this.root.dataset.dragging = "audio";
                     const info = this.labels.get(card.id);
                     ghost = el("div", "hub-drag-ghost is-audio");
-                    ghost.append(icon("volume-up"), el("code", "", info ? info.display : "停用"), el("span", "", card.name || card.filename || "音频"));
+                    ghost.append(icon("volume-up"), el("code", "", info ? info.display : "Off"), el("span", "", card.name || card.filename || "Audio"));
                     document.body.append(ghost);
                 }
                 e2.preventDefault();
@@ -2102,7 +2102,7 @@ export class RefHubPanel {
                     const hitSkip = hit.dataset.skip === "true";
                     if (!hitSkip && card.skip && activeCount(this.doc, "audio") >= LIMITS.audio) {
                         hit.classList.add("is-drop-full");
-                        hit.setAttribute("data-drop-hint", `启用区已满 (${LIMITS.audio}/${LIMITS.audio})`);
+                        hit.setAttribute("data-drop-hint", `Enabled zone full (${LIMITS.audio}/${LIMITS.audio})`);
                     } else {
                         hit.classList.add(after ? "is-drop-after" : "is-drop-before");
                         if (!hitSkip) {
@@ -2111,7 +2111,7 @@ export class RefHubPanel {
                             const pos = tIdx < 0 ? act.length + 1 : tIdx + (after ? 2 : 1);
                             hit.setAttribute("data-drop-hint", `→ Audio ${pos + soundtrackLabels(this.doc).length}`);
                         } else {
-                            hit.setAttribute("data-drop-hint", "→ 停用区");
+                            hit.setAttribute("data-drop-hint", "→ Disabled zone");
                         }
                     }
                     dropTarget = { targetId: hit.dataset.cardId, after, skip: hitSkip };
@@ -2186,10 +2186,10 @@ export class RefHubPanel {
         sel.hidden = true;
         const leftHandle = el("span", "hub-wave-handle is-left");
         leftHandle.dataset.trimEdge = "start";
-        leftHandle.title = "拖动微调起点";
+        leftHandle.title = "Drag to adjust the start";
         const rightHandle = el("span", "hub-wave-handle is-right");
         rightHandle.dataset.trimEdge = "end";
-        rightHandle.title = "拖动微调终点";
+        rightHandle.title = "Drag to adjust the end";
         sel.append(leftHandle, rightHandle);
 
         const timePill = el("span", "hub-wave-time ahr-audio-info");
@@ -2248,7 +2248,7 @@ export class RefHubPanel {
             onSyncUi?.();
             this.save();
             this.drawWaveform(canvas, card);
-            this.toast(`已重置「${card.name || card.filename}」裁切为全长`);
+            this.toast(`Trim of “${card.name || card.filename}” reset to full length`);
         });
 
         waveWrap.addEventListener("pointerdown", event => {
@@ -2333,7 +2333,7 @@ export class RefHubPanel {
                 this.save();
                 this.drawWaveform(canvas, card);
                 const { start, end } = trimWindow(total, card.start, card.duration);
-                const verb = mode === "start" ? "已微调起点" : mode === "end" ? "已微调终点" : mode === "move" ? "已平移选区" : "已框选裁切";
+                const verb = mode === "start" ? "Start adjusted:" : mode === "end" ? "End adjusted:" : mode === "move" ? "Selection moved:" : "Trim selected:";
                 this.toast(`${verb} ${formatSeconds(start)}–${formatSeconds(end)}`);
             };
 
@@ -2380,56 +2380,56 @@ export class RefHubPanel {
         // Row 1: Grip + Play + Audio Badge + Name + Purpose + Actions
         const r1 = el("div", "hub-aud-r1");
         const grip = el("div", "hub-row-grip hub-aud-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up or down to reorder, or drop into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const play = this.audioPreviewButton(card);
 
         const badge = el("span", `hub-aud-badge${info ? "" : " is-off"}`);
-        badge.append(el("span", "", info ? info.display : "停用"));
-        badge.title = info ? `文件：${card.filename}\n接入 ${info.port}，提示词写 ${info.label}` : `文件：${card.filename}\n已停用`;
+        badge.append(el("span", "", info ? info.display : "Off"));
+        badge.title = info ? `File: ${card.filename}\nFeeds ${info.port}; write ${info.label} in the prompt` : `File: ${card.filename}\nDisabled`;
 
         const name = el("input", "ahr-name hub-img-name");
         name.value = card.name;
-        name.placeholder = card.filename || "名称";
+        name.placeholder = card.filename || "Name";
         name.title = card.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "名称");
+        name.setAttribute("aria-label", "Name");
         name.addEventListener("input", () => { card.name = name.value; this.save(); });
 
         const purpose = select(PURPOSES.audio, card.purpose, value => {
             card.purpose = value;
             const activeFilter = this.purposeFilters.audio || FILTER_ALL;
             this.save(activeFilter !== FILTER_ALL);
-        }, "用途标签");
+        }, "Purpose tag");
         purpose.classList.add("hub-row-purpose");
 
         const acts = el("div", "hub-row-acts");
         if (!card.skip) {
             const upBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↑");
             upBtn.type = "button";
-            upBtn.title = "上移一位";
-            upBtn.setAttribute("aria-label", "上移一位");
+            upBtn.title = "Move up";
+            upBtn.setAttribute("aria-label", "Move up");
             upBtn.disabled = idxInAct <= 0;
             upBtn.addEventListener("click", event => { event.stopPropagation(); this.nudgeAudioCard(card, -1); });
 
             const downBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↓");
             downBtn.type = "button";
-            downBtn.title = "下移一位";
-            downBtn.setAttribute("aria-label", "下移一位");
+            downBtn.title = "Move down";
+            downBtn.setAttribute("aria-label", "Move down");
             downBtn.disabled = idxInAct < 0 || idxInAct >= activeCards.length - 1;
             downBtn.addEventListener("click", event => { event.stopPropagation(); this.nudgeAudioCard(card, 1); });
             acts.append(upBtn, downBtn);
         }
-        const toggleBtn = el("button", `ahr-btn hub-btn${card.skip ? " is-accent" : ""}`, card.skip ? "启用" : "停用");
+        const toggleBtn = el("button", `ahr-btn hub-btn${card.skip ? " is-accent" : ""}`, card.skip ? "Enable" : "Disable");
         toggleBtn.type = "button";
-        toggleBtn.title = card.skip ? "启用：加入输出并分配编号" : "停用：保留卡片，但不输出、不占编号";
+        toggleBtn.title = card.skip ? "Enable: add to the output and assign a label" : "Disable: keep the card, but with no output and no label";
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.applyPlace("audio", card.id, !card.skip, Infinity); });
 
         const delBtn = el("button", "ahr-icon-btn hub-icon-btn is-danger hub-row-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; for a saved card you can choose to delete the file too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => {
             event.stopPropagation();
             void this.requestDeleteRefCard("audio", card);
@@ -2442,8 +2442,8 @@ export class RefHubPanel {
         const { waveWrap, wave } = this.buildAudioWaveBox(card, false);
 
         const trimGroup = el("div", "hub-aud-trim");
-        const startCtl = this.buildAudioTrimInput(card, "start", "起", "截取起始时间（秒，负数表示从结尾倒数）", wave);
-        const durCtl = this.buildAudioTrimInput(card, "duration", "长", "截取时长（秒，0 表示截到结尾）", wave);
+        const startCtl = this.buildAudioTrimInput(card, "start", "In", "Trim start time (seconds; a negative value counts back from the end)", wave);
+        const durCtl = this.buildAudioTrimInput(card, "duration", "Len", "Trim duration (seconds; 0 means up to the end)", wave);
         trimGroup.append(startCtl.wrap, durCtl.wrap);
         r2.append(waveWrap, trimGroup);
 
@@ -2458,15 +2458,15 @@ export class RefHubPanel {
         const mountNoteBar = () => {
             const btn = el("button", `hub-note-bar${card.note ? " has-note" : ""}`);
             btn.type = "button";
-            btn.title = card.note ? `${card.note}\n（点击编辑描述）` : "点击添加描述（选填）";
-            btn.append(el("span", "", card.note || "+ 添加描述（选填）"));
+            btn.title = card.note ? `${card.note}\n(click to edit the description)` : "Click to add a description (optional)";
+            btn.append(el("span", "", card.note || "+ Add description (optional)"));
             btn.addEventListener("click", () => {
                 const ta = el("textarea", "ahr-note hub-note-edit is-audio");
                 ta.value = card.note;
                 ta.rows = 2;
                 ta.maxLength = 400;
-                ta.placeholder = "描述（选填）";
-                ta.setAttribute("aria-label", "描述");
+                ta.placeholder = "Description (optional)";
+                ta.setAttribute("aria-label", "Description");
                 ta.addEventListener("input", () => { card.note = ta.value; this.save(); });
                 ta.addEventListener("keydown", e2 => { if (e2.key === "Escape") { e2.stopPropagation(); ta.blur(); } });
                 ta.addEventListener("blur", () => mountNoteBar());
@@ -2500,22 +2500,22 @@ export class RefHubPanel {
 
         const strip = el("div", "hub-aud-strip");
         const grip = el("div", "hub-row-grip hub-aud-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up or down to reorder, or drop into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const play = this.audioPreviewButton(card);
 
         const idCol = el("div", "hub-aud-idcol");
         const idTop = el("div", "hub-aud-idtop");
-        const miniBadge = el("span", `hub-aud-badge is-mini${info ? "" : " is-off"}`, info ? `A${info.slot + 1}` : "停");
-        miniBadge.title = info ? `${info.display}（提示词写 ${info.label}）\n文件：${card.filename}` : `已停用\n文件：${card.filename}`;
+        const miniBadge = el("span", `hub-aud-badge is-mini${info ? "" : " is-off"}`, info ? `A${info.slot + 1}` : "Off");
+        miniBadge.title = info ? `${info.display} (write ${info.label} in the prompt)\nFile: ${card.filename}` : `Disabled\nFile: ${card.filename}`;
 
         const name = el("input", "ahr-name hub-aud-mini-name");
         name.value = card.name;
-        name.placeholder = card.filename || "名称";
+        name.placeholder = card.filename || "Name";
         name.title = card.filename || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "名称");
+        name.setAttribute("aria-label", "Name");
         name.addEventListener("input", () => { card.name = name.value; this.save(); });
         idTop.append(miniBadge, name);
 
@@ -2523,7 +2523,7 @@ export class RefHubPanel {
             card.purpose = value;
             const activeFilter = this.purposeFilters.audio || FILTER_ALL;
             this.save(activeFilter !== FILTER_ALL);
-        }, "用途标签");
+        }, "Purpose tag");
         purpose.classList.add("hub-aud-mini-purpose");
         idCol.append(idTop, purpose);
 
@@ -2532,11 +2532,11 @@ export class RefHubPanel {
         const acts = el("div", "hub-row-acts");
         const drawerBtn = el("button", "ahr-btn hub-btn hub-aud-drawer-btn");
         drawerBtn.type = "button";
-        drawerBtn.title = "展开或收起精确裁切与描述设置";
+        drawerBtn.title = "Expand or collapse the precise trim and description settings";
         const syncDrawerBtn = () => {
             const lit = open || this.isAudioTrimmed(card) || !!card.note;
             drawerBtn.classList.toggle("is-lit", lit);
-            drawerBtn.textContent = open ? "收起" : "设置";
+            drawerBtn.textContent = open ? "Collapse" : "Settings";
         };
         syncDrawerBtn();
         drawerBtn.addEventListener("click", event => {
@@ -2550,28 +2550,28 @@ export class RefHubPanel {
         if (!card.skip) {
             const upBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↑");
             upBtn.type = "button";
-            upBtn.title = "上移一位";
-            upBtn.setAttribute("aria-label", "上移一位");
+            upBtn.title = "Move up";
+            upBtn.setAttribute("aria-label", "Move up");
             upBtn.disabled = idxInAct <= 0;
             upBtn.addEventListener("click", event => { event.stopPropagation(); this.nudgeAudioCard(card, -1); });
 
             const downBtn = el("button", "ahr-btn hub-btn hub-row-nudge", "↓");
             downBtn.type = "button";
-            downBtn.title = "下移一位";
-            downBtn.setAttribute("aria-label", "下移一位");
+            downBtn.title = "Move down";
+            downBtn.setAttribute("aria-label", "Move down");
             downBtn.disabled = idxInAct < 0 || idxInAct >= activeCards.length - 1;
             downBtn.addEventListener("click", event => { event.stopPropagation(); this.nudgeAudioCard(card, 1); });
             acts.append(upBtn, downBtn);
         }
-        const toggleBtn = el("button", `ahr-btn hub-btn${card.skip ? " is-accent" : ""}`, card.skip ? "启用" : "停");
+        const toggleBtn = el("button", `ahr-btn hub-btn${card.skip ? " is-accent" : ""}`, card.skip ? "Enable" : "Off");
         toggleBtn.type = "button";
-        toggleBtn.title = card.skip ? "启用：加入输出并分配编号" : "停用：保留卡片，但不输出、不占编号";
+        toggleBtn.title = card.skip ? "Enable: add to the output and assign a label" : "Disable: keep the card, but with no output and no label";
         toggleBtn.addEventListener("click", event => { event.stopPropagation(); this.applyPlace("audio", card.id, !card.skip, Infinity); });
 
         const delBtn = el("button", "ahr-icon-btn hub-icon-btn is-danger hub-row-del", "×");
         delBtn.type = "button";
-        delBtn.title = "移除卡片（未入库直接清理本地文件，已入库可选择同步删除）";
-        delBtn.setAttribute("aria-label", "移除卡片");
+        delBtn.title = "Remove card (an unsaved card has its local file cleaned up; for a saved card you can choose to delete the file too)";
+        delBtn.setAttribute("aria-label", "Remove card");
         delBtn.addEventListener("click", event => {
             event.stopPropagation();
             void this.requestDeleteRefCard("audio", card);
@@ -2584,11 +2584,11 @@ export class RefHubPanel {
         let startCtl = null, durCtl = null;
         if (open) {
             const drawer = el("div", "hub-aud-drawer");
-            startCtl = this.buildAudioTrimInput(card, "start", "起点", "截取起始时间（秒，负数表示从结尾倒数）", wave, syncDrawerBtn);
-            durCtl = this.buildAudioTrimInput(card, "duration", "时长", "截取时长（秒，0 表示截到结尾）", wave, syncDrawerBtn);
-            const resetBtn = el("button", "ahr-btn hub-btn hub-aud-reset", "重置全长");
+            startCtl = this.buildAudioTrimInput(card, "start", "Start", "Trim start time (seconds; a negative value counts back from the end)", wave, syncDrawerBtn);
+            durCtl = this.buildAudioTrimInput(card, "duration", "Duration", "Trim duration (seconds; 0 means up to the end)", wave, syncDrawerBtn);
+            const resetBtn = el("button", "ahr-btn hub-btn hub-aud-reset", "Full length");
             resetBtn.type = "button";
-            resetBtn.title = "恢复起点 0s、时长 0s（使用整条音频）";
+            resetBtn.title = "Reset to start 0s, duration 0s (use the whole audio)";
             resetBtn.addEventListener("click", () => {
                 card.start = 0;
                 card.duration = 0;
@@ -2601,8 +2601,8 @@ export class RefHubPanel {
             const note = el("input", "hub-row-note hub-aud-drawer-note");
             note.value = card.note;
             note.maxLength = 400;
-            note.placeholder = "描述（选填，直接单行输入）";
-            note.setAttribute("aria-label", "描述");
+            note.placeholder = "Description (optional, single line)";
+            note.setAttribute("aria-label", "Description");
             note.addEventListener("input", () => { card.note = note.value; syncDrawerBtn(); this.save(); });
             drawer.append(startCtl.wrap, durCtl.wrap, resetBtn, note);
             node.append(drawer);
@@ -2621,7 +2621,7 @@ export class RefHubPanel {
     }
 
     addVideo() {
-        if (activeCount(this.doc, "video") >= LIMITS.video) return this.toast(`视频已达上限 ${LIMITS.video} 个`, true);
+        if (activeCount(this.doc, "video") >= LIMITS.video) return this.toast(`Video limit of ${LIMITS.video} reached`, true);
         const beforeIds = new Set(this.doc.videos.map(v => v.id));
         addCards(this.doc, "video", [{ source: "segments", project: DEFAULT_PROJECT, segment_id: null,
             use_audio: false, max_side: 0 }]);
@@ -2635,7 +2635,7 @@ export class RefHubPanel {
     placeVideoWithFeedback(card, skip, index) {
         const result = placeCard(this.doc, "video", card.id, skip, index);
         if (!result.ok && result.reason === "full") {
-            this.toast(`视频最多启用 ${LIMITS.video} 个，先停用一个再启用`, true);
+            this.toast(`At most ${LIMITS.video} videos can be enabled; disable one first`, true);
             return false;
         }
         this.flashCardId = card.id;
@@ -2646,8 +2646,8 @@ export class RefHubPanel {
             this.root?.querySelector(".is-flash")?.classList.remove("is-flash");
         }, 760);
         const info = this.labels.get(card.id);
-        const label = card.name || card.view?.title || "视频";
-        this.toast(`已将「${label}」移至 ${info ? info.display : "停用区"}`);
+        const label = card.name || card.view?.title || "Video";
+        this.toast(`Moved “${label}” to ${info ? info.display : "the disabled zone"}`);
         return true;
     }
 
@@ -2732,7 +2732,7 @@ export class RefHubPanel {
                     } else {
                         ghost.append(icon("video"));
                     }
-                    ghost.append(el("code", "", info ? info.display : "停用"), el("span", "", card.name || card.view?.title || "视频"));
+                    ghost.append(el("code", "", info ? info.display : "Off"), el("span", "", card.name || card.view?.title || "Video"));
                     document.body.append(ghost);
                 }
                 e2.preventDefault();
@@ -2751,7 +2751,7 @@ export class RefHubPanel {
                     const hitSkip = hit.dataset.skip === "true";
                     if (!hitSkip && card.skip && activeCount(this.doc, "video") >= LIMITS.video) {
                         hit.classList.add("is-drop-full");
-                        hit.setAttribute("data-drop-hint", `启用区已满 (${LIMITS.video}/${LIMITS.video})`);
+                        hit.setAttribute("data-drop-hint", `Enabled zone full (${LIMITS.video}/${LIMITS.video})`);
                     } else {
                         hit.classList.add(after ? "is-drop-after" : "is-drop-before");
                         if (!hitSkip) {
@@ -2760,7 +2760,7 @@ export class RefHubPanel {
                             const pos = tIdx < 0 ? act.length + 1 : tIdx + (after ? 2 : 1);
                             hit.setAttribute("data-drop-hint", `→ Video ${pos}`);
                         } else {
-                            hit.setAttribute("data-drop-hint", "→ 停用区");
+                            hit.setAttribute("data-drop-hint", "→ Disabled zone");
                         }
                     }
                     dropTarget = { targetId: hit.dataset.cardId, after, skip: hitSkip };
@@ -2851,8 +2851,8 @@ export class RefHubPanel {
 
         // Layer 1: full-width preview stage. Layer 2: identity. Layer 3: settings | actions.
         const grip = el("div", "hub-row-grip hub-vid-grip", "⋮⋮");
-        grip.title = "按住上下拖动排序，或拖入停用区";
-        grip.setAttribute("aria-label", "拖动排序");
+        grip.title = "Hold and drag up or down to reorder, or drop into the disabled zone";
+        grip.setAttribute("aria-label", "Drag to reorder");
 
         const cover = el("div", "ahr-video-cover hub-vid-cover");
         if (card.view?.cover_url) {
@@ -2864,7 +2864,7 @@ export class RefHubPanel {
             cover.append(image, el("div", "hub-media-scrim"));
         } else if (card.source !== "uploads") {
             const emptyCover = el("div", "hub-vid-empty");
-            emptyCover.append(icon("video"), el("span", "", "未选片"));
+            emptyCover.append(icon("video"), el("span", "", "No clip"));
             cover.append(emptyCover);
         }
         if (!card.view?.cover_url) cover.classList.add("is-empty");
@@ -2889,23 +2889,23 @@ export class RefHubPanel {
                 cover.classList.add("is-playing");
                 cover.append(video);
             });
-            cover.title = `点击在卡片内播放 ${card.view.title || ""}`;
-            cover.append(iconButton("window-maximize", "放大播放", preview, "hub-vid-expand"));
+            cover.title = `Click to play in the card: ${card.view.title || ""}`;
+            cover.append(iconButton("window-maximize", "Play enlarged", preview, "hub-vid-expand"));
         } else if (card.source !== "uploads" && !card.segment_id) {
             cover.addEventListener("click", () => {
                 this.expandedVideoDrawers.add(card.id);
                 this.render();
             });
-            cover.title = "点击展开选片胶片条";
+            cover.title = "Click to open the clip filmstrip";
         }
 
-        const miniBadge = el("span", `hub-vid-badge${labelInfo ? "" : " is-off"}`, labelInfo ? `V${labelInfo.slot + 1}` : "停");
-        miniBadge.title = labelInfo ? `${labelInfo.display}（提示词写 ${labelInfo.label}）` : "已停用";
+        const miniBadge = el("span", `hub-vid-badge${labelInfo ? "" : " is-off"}`, labelInfo ? `V${labelInfo.slot + 1}` : "Off");
+        miniBadge.title = labelInfo ? `${labelInfo.display} (write ${labelInfo.label} in the prompt)` : "Disabled";
         cover.append(miniBadge);
 
         const result = this.results.get(card.id);
         const shortDur = card.view?.facts ? card.view.facts.split(" · ")[0] : "";
-        const coverTag = result?.frames ? `${result.frames}帧` : shortDur;
+        const coverTag = result?.frames ? `${result.frames}f` : shortDur;
         if (coverTag) cover.append(el("span", "hub-vid-dur", coverTag));
 
         const mid = el("div", "hub-vid-mid");
@@ -2913,28 +2913,28 @@ export class RefHubPanel {
 
         const name = el("input", "ahr-name hub-img-name");
         name.value = card.name;
-        name.placeholder = card.view?.title || "视频名称";
+        name.placeholder = card.view?.title || "Video name";
         name.title = card.view?.title || "";
         name.maxLength = 60;
-        name.setAttribute("aria-label", "名称");
+        name.setAttribute("aria-label", "Name");
         name.addEventListener("input", () => { card.name = name.value; this.save(); });
 
         const purpose = select(PURPOSES.video, card.purpose, value => {
             card.purpose = value;
             const activeFilter = this.purposeFilters.video || FILTER_ALL;
             this.save(activeFilter !== FILTER_ALL);
-        }, "用途标签");
+        }, "Purpose tag");
         purpose.classList.add("hub-row-purpose");
 
         topRow.append(grip, name, purpose);
 
         const subRow = el("div", "hub-vid-sub");
-        const poolShort = card.source === "uploads" ? "投放池" : "裁切池";
+        const poolShort = card.source === "uploads" ? "Upload pool" : "Cut pool";
         subRow.append(el("span", "hub-vid-src", `${poolShort} · ${card.project}`));
         const factsFull = [
-            card.segment_id ? `#${card.segment_id}` : "待选片",
+            card.segment_id ? `#${card.segment_id}` : "No clip picked",
             card.view?.facts || "",
-            result?.frames ? `${result.frames} 帧 · ${result.size[0]}×${result.size[1]}` : "",
+            result?.frames ? `${result.frames} frames · ${result.size[0]}×${result.size[1]}` : "",
         ].filter(Boolean).join(" · ");
         subRow.append(el("span", "hub-vid-facts", factsFull));
         if (card.note) subRow.append(el("span", "hub-vid-note-preview", card.note));
@@ -2947,24 +2947,24 @@ export class RefHubPanel {
         audioCheck.type = "checkbox";
         audioCheck.checked = !!card.use_audio;
         audioCheck.disabled = silent && !card.use_audio;
-        audioCheck.setAttribute("aria-label", "携带原声");
+        audioCheck.setAttribute("aria-label", "Carry audio");
         audioCheck.addEventListener("change", () => {
             card.use_audio = audioCheck.checked;
             this.save(true);
         });
-        audioToggle.append(audioCheck, el("span", "hub-switch"), el("span", "", silent && !card.use_audio ? "无音轨" : "携带原声"));
+        audioToggle.append(audioCheck, el("span", "hub-switch"), el("span", "", silent && !card.use_audio ? "No audio track" : "Carry audio"));
         audioToggle.title = silent
-            ? (card.use_audio ? "这段视频没有可用音轨，请关闭「携带原声」或重新选择视频" : "这段视频没有音轨")
+            ? (card.use_audio ? "This video has no usable audio track; turn off “Carry audio” or pick another video" : "This video has no audio track")
             : (card.use_audio
-                ? `原声与视频一同送入 Ref2VA 自动编码${labelInfo ? `；可用 ${labelInfo.label} 描述声音` : ""}`
-                : "开启后，原声与对应视频一同送入 Ref2VA");
+                ? `The soundtrack is sent to Ref2VA with the video and encoded automatically${labelInfo ? `; use ${labelInfo.label} to describe the sound` : ""}`
+                : "When on, the soundtrack is sent to Ref2VA together with its video");
         ctrl.append(audioToggle);
 
         const acts = el("div", "hub-row-acts hub-vid-acts");
         const drawerBtn = el("button", `ahr-btn hub-btn hub-vid-drawer-btn${open || !card.segment_id ? " is-lit" : ""}`);
         drawerBtn.type = "button";
-        drawerBtn.title = open ? "收起选片与设置" : "展开选片、来源池与描述";
-        drawerBtn.append(icon("images"), el("span", "", open ? "收起" : "选片"), icon(open ? "chevron-up" : "chevron-down"));
+        drawerBtn.title = open ? "Collapse clip picker and settings" : "Expand clip picker, source pool and description";
+        drawerBtn.append(icon("images"), el("span", "", open ? "Collapse" : "Pick"), icon(open ? "chevron-up" : "chevron-down"));
         drawerBtn.addEventListener("click", event => {
             event.stopPropagation();
             if (this.expandedVideoDrawers.has(card.id)) this.expandedVideoDrawers.delete(card.id);
@@ -2973,12 +2973,12 @@ export class RefHubPanel {
         });
         acts.append(drawerBtn);
 
-        const toggleBtn = textButton(card.skip ? "启用" : "停用", card.skip ? "play" : "pause",
+        const toggleBtn = textButton(card.skip ? "Enable" : "Disable", card.skip ? "play" : "pause",
             () => this.applyPlace("video", card.id, !card.skip, Infinity),
             `hub-btn hub-vid-skip${card.skip ? " is-accent" : ""}`);
-        toggleBtn.title = card.skip ? "启用：加入输出并分配编号" : "停用：保留卡片，但不输出、不占编号";
+        toggleBtn.title = card.skip ? "Enable: add to the output and assign a label" : "Disable: keep the card, but with no output and no label";
 
-        const delBtn = iconButton("trash", "移除卡片（文件不会被删除）", () => {
+        const delBtn = iconButton("trash", "Remove card (the file is not deleted)", () => {
             this.expandedVideoDrawers.delete(card.id);
             removeCard(this.doc, "video", card.id);
             this.save(true);
@@ -2995,10 +2995,10 @@ export class RefHubPanel {
             const srcRow = el("div", "hub-vid-drawer-row");
             const poolSeg = el("div", "hub-seg");
             poolSeg.setAttribute("role", "radiogroup");
-            poolSeg.setAttribute("aria-label", "视频来源池");
+            poolSeg.setAttribute("aria-label", "Video source pool");
             for (const [value, text, tip] of [
-                ["segments", "裁切片段池", "来自 Long Video / Smart Split 的裁切片段库"],
-                ["uploads", "投放视频池", "自己上传投放的完整参考视频"],
+                ["segments", "Cut segment pool", "Cut segment library from Long Video / Smart Split"],
+                ["uploads", "Uploaded video pool", "Complete reference videos you uploaded yourself"],
             ]) {
                 const btn = el("button", "", text);
                 btn.type = "button";
@@ -3015,23 +3015,23 @@ export class RefHubPanel {
             }
             srcRow.append(poolSeg);
 
-            const poolName = card.source === "uploads" ? "投放视频" : "裁切片段";
+            const poolName = card.source === "uploads" ? "uploaded video" : "cut segment";
             const browse = el("button", "ahr-btn hub-btn hub-vlib-btn hub-vid-drawer-ctl");
             browse.type = "button";
-            browse.title = `打开${poolName}库（封面、正/倒序内容预览、重命名、删除）`;
-            browse.setAttribute("aria-label", `打开${poolName}库`);
+            browse.title = `Open the ${poolName} library (covers, forward/reverse content preview, rename, delete)`;
+            browse.setAttribute("aria-label", `Open the ${poolName} library`);
             browse.append(icon("folder-open"), el("span", "", card.project), icon("chevron-right"));
             browse.addEventListener("click", event => { event.stopPropagation(); this.openVideoLibrary(card); });
             srcRow.append(browse);
 
-            srcRow.append(iconButton("refresh", "刷新素材库", () => {
+            srcRow.append(iconButton("refresh", "Refresh library", () => {
                 this.libraries.delete(`${card.source}:${card.project}`);
                 this.projects.delete(card.source);
                 this.render();
             }, "hub-icon-btn hub-vid-drawer-ico"));
 
             if (card.source === "uploads") {
-                srcRow.append(textButton("投放视频", "upload", () => this.uploadVideo(card), "hub-btn hub-vid-drawer-ctl"));
+                srcRow.append(textButton("Upload video", "upload", () => this.uploadVideo(card), "hub-btn hub-vid-drawer-ctl"));
                 const current = card.max_side || 0;
                 const known = VIDEO_SIZES.some(([value]) => value === current);
                 const preset = this.customVideoSides.has(card.id) || !known ? "custom" : current;
@@ -3044,22 +3044,22 @@ export class RefHubPanel {
                         card.max_side = Number(value);
                     }
                     this.save(true);
-                }, "输出尺寸");
+                }, "Output size");
                 sizeSel.classList.add("hub-vsize-sel");
                 srcRow.append(sizeSel);
                 if (preset === "custom") {
                     const unit = el("span", "hub-unit hub-vid-unit");
                     const custom = el("input");
                     Object.assign(custom, { type: "number", min: "64", max: "8192", step: "32", value: String(card.max_side) });
-                    custom.setAttribute("aria-label", "自定义最长边");
-                    custom.title = "最长边（像素），按 32 对齐";
+                    custom.setAttribute("aria-label", "Custom long side");
+                    custom.title = "Long side (pixels), aligned to 32";
                     custom.addEventListener("change", () => {
                         card.max_side = customVideoSide(custom.value);
                         this.save(true);
                     });
                     unit.append(custom, el("span", "", "px"));
                     const [width, height] = decodedVideoSize(card.view?.width, card.view?.height, card.max_side);
-                    const output = width && height ? `输出 ${width}×${height}` : "选片后显示尺寸";
+                    const output = width && height ? `Output ${width}×${height}` : "Size shown after picking a clip";
                     srcRow.append(unit, el("span", "ahr-video-output-size", output));
                 }
             }
@@ -3068,8 +3068,8 @@ export class RefHubPanel {
             const noteInput = el("input", "hub-row-note hub-vid-drawer-note");
             noteInput.value = card.note;
             noteInput.maxLength = 400;
-            noteInput.placeholder = "描述（选填，直接单行输入）";
-            noteInput.setAttribute("aria-label", "描述");
+            noteInput.placeholder = "Description (optional, single line)";
+            noteInput.setAttribute("aria-label", "Description");
             noteInput.addEventListener("input", () => {
                 card.note = noteInput.value;
                 const previewSpan = subRow.querySelector(".hub-vid-note-preview");
@@ -3084,8 +3084,8 @@ export class RefHubPanel {
             noteRow.append(noteInput);
 
             const stripHead = el("div", "hub-vstrip-head");
-            const stripLabel = el("span", "", `快捷选片 · ${card.project}`);
-            stripHead.append(stripLabel, el("span", "hub-vid-strip-tip", "点击缩略图直接装配"));
+            const stripLabel = el("span", "", `Quick pick · ${card.project}`);
+            stripHead.append(stripLabel, el("span", "hub-vid-strip-tip", "Click a thumbnail to use it"));
             const strip = el("div", "ahr-strip");
             this.fillStrip(strip, card, stripLabel);
 
@@ -3101,7 +3101,7 @@ export class RefHubPanel {
         const response = await this.api.fetchApi(path, { cache: "no-store", ...options });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-            const err = new Error(data.error || `请求失败（${response.status}）`);
+            const err = new Error(data.error || `Request failed (${response.status})`);
             err.status = response.status;
             throw err;
         }
@@ -3131,12 +3131,12 @@ export class RefHubPanel {
             has_audio: item.has_audio == null ? null : !!item.has_audio,
             width: Number(item.width) || 0,
             height: Number(item.height) || 0,
-            facts: [seconds ? `${seconds.toFixed(1)} 秒` : "", size, item.has_audio ? "有声" : "无声"].filter(Boolean).join(" · "),
+            facts: [seconds ? `${seconds.toFixed(1)} s` : "", size, item.has_audio ? "Audio" : "Silent"].filter(Boolean).join(" · "),
         };
     }
 
     async fillStrip(strip, card, countLabel = null) {
-        strip.append(el("div", "ahr-strip-note", "读取中…"));
+        strip.append(el("div", "ahr-strip-note", "Loading…"));
         let items;
         try {
             items = await this.library(card);
@@ -3144,7 +3144,7 @@ export class RefHubPanel {
             strip.replaceChildren(el("div", "ahr-strip-note is-error", error.message));
             return;
         }
-        if (countLabel?.isConnected) countLabel.textContent = `快捷选片 · ${card.project}（${items.length} 项）`;
+        if (countLabel?.isConnected) countLabel.textContent = `Quick pick · ${card.project} (${items.length} items)`;
         let lost = false;
         if (card.segment_id) {
             const { record, moved } = matchLibrary(card, items);
@@ -3153,7 +3153,7 @@ export class RefHubPanel {
             } else if (moved || !card.key || !card.view || card.view.has_audio === undefined
                     || !card.view.width || !card.view.height) {
                 const note = record.segment_id !== card.segment_id
-                    ? `素材库编号已变化，已找回原视频（#${card.segment_id} → #${record.segment_id}）` : "";
+                    ? `Library numbering changed; the original video was found again (#${card.segment_id} → #${record.segment_id})` : "";
                 card.segment_id = record.segment_id;
                 card.key = libraryKey(card.source, record);
                 card.view = this.viewFor(card, record);
@@ -3163,7 +3163,7 @@ export class RefHubPanel {
             }
         }
         if (!items.length) {
-            strip.replaceChildren(el("div", "ahr-strip-note", card.source === "uploads" ? "这个素材库还没有视频" : "这个素材库还没有裁切片段"));
+            strip.replaceChildren(el("div", "ahr-strip-note", card.source === "uploads" ? "This library has no videos yet" : "This library has no cut segments yet"));
             return;
         }
         const options = items.map(item => {
@@ -3194,12 +3194,12 @@ export class RefHubPanel {
                 if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(); }
             });
             if (card.source === "uploads") {
-                const remove = iconButton("trash", "从投放视频库删除", () => this.confirmDeleteUpload(option, card, item), "is-danger ahr-strip-delete");
+                const remove = iconButton("trash", "Delete from the uploaded video library", () => this.confirmDeleteUpload(option, card, item), "is-danger ahr-strip-delete");
                 option.append(remove);
             }
             return option;
         });
-        strip.replaceChildren(...(lost ? [el("div", "ahr-strip-note is-error", "原来选的视频已不在库中，请重新选择")] : []), ...options);
+        strip.replaceChildren(...(lost ? [el("div", "ahr-strip-note is-error", "The previously selected video is no longer in the library; pick again")] : []), ...options);
         const chosen = strip.querySelector('[aria-pressed="true"]');
         if (chosen) strip.scrollLeft = Math.max(0, chosen.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2);
     }
@@ -3207,9 +3207,9 @@ export class RefHubPanel {
     confirmDeleteUpload(option, card, item) {
         const confirm = el("div", "ahr-strip-confirm");
         confirm.setAttribute("role", "group");
-        confirm.setAttribute("aria-label", "确认删除投放视频");
-        const yes = textButton("删除", "trash", () => this.deleteUpload(card, item), "is-danger-solid");
-        const no = textButton("取消", "", () => confirm.remove());
+        confirm.setAttribute("aria-label", "Confirm deleting the uploaded video");
+        const yes = textButton("Delete", "trash", () => this.deleteUpload(card, item), "is-danger-solid");
+        const no = textButton("Cancel", "", () => confirm.remove());
         confirm.append(yes, no);
         confirm.addEventListener("click", event => event.stopPropagation());
         confirm.addEventListener("keydown", event => {
@@ -3238,9 +3238,9 @@ export class RefHubPanel {
             this.libraries.delete(`uploads:${card.project}`);
             this.projects.delete("uploads");
             this.save(true);
-            this.toast("已从投放视频库删除");
+            this.toast("Deleted from the uploaded video library");
         } catch (error) {
-            this.toast(`删除失败：${error.message}`, true);
+            this.toast(`Delete failed: ${error.message}`, true);
         }
     }
 
@@ -3257,18 +3257,18 @@ export class RefHubPanel {
         cover.classList.add("is-upload-target");
         if (empty) {
             const hint = el("div", "ahr-upload-hint");
-            hint.append(icon("upload"), el("strong", "", "投放视频"), el("small", "", "点击选择，或把视频拖到这里"));
+            hint.append(icon("upload"), el("strong", "", "Upload video"), el("small", "", "Click to choose, or drop a video here"));
             cover.append(hint);
             cover.addEventListener("click", () => this.uploadVideo(card));
             cover.setAttribute("role", "button");
             cover.tabIndex = 0;
-            cover.setAttribute("aria-label", "投放视频");
+            cover.setAttribute("aria-label", "Upload video");
             cover.addEventListener("keydown", event => {
                 if (event.target === cover && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); this.uploadVideo(card); }
             });
         } else {
             const replace = el("div", "ahr-upload-replace");
-            replace.append(icon("upload"), el("span", "", "松开即投放并替换"));
+            replace.append(icon("upload"), el("span", "", "Release to upload and replace"));
             cover.append(replace);
         }
         cover.dataset.fileDrop = "";
@@ -3283,7 +3283,7 @@ export class RefHubPanel {
             event.preventDefault();
             event.stopPropagation();
             const file = [...event.dataTransfer.files].find(item => mediaKind(item.name) === "video");
-            if (!file) return this.toast("这里只能放视频文件（mp4 / mov / mkv / webm / avi / m4v）", true);
+            if (!file) return this.toast("Only video files can be dropped here (mp4 / mov / mkv / webm / avi / m4v)", true);
             this.importVideo(card, file);
         });
     }
@@ -3291,9 +3291,9 @@ export class RefHubPanel {
     async importVideo(card, file) {
         if (this.uploading?.has(card.id)) return;
         this.uploading ||= new Map();
-        this.uploading.set(card.id, `正在投放 ${file.name}`);
+        this.uploading.set(card.id, `Uploading ${file.name}`);
         this.render();
-        let message = "已投放", failed = false;
+        let message = "Uploaded", failed = false;
         try {
             const form = new FormData();
             form.append("project", card.project);
@@ -3329,7 +3329,7 @@ export class RefHubPanel {
 
     async importFiles(files, forcedKind) {
         if (this.projectOperation || this.disposed) {
-            this.toast("项目正在切换，请稍后再添加素材。", true);
+            this.toast("The project is switching; add references again in a moment.", true);
             return;
         }
         this.pendingImports += 1;
@@ -3368,9 +3368,9 @@ export class RefHubPanel {
         if (added) {
             if (!groups[this.doc.ui.page]?.length) this.doc.ui.page = groups.image.length ? "image" : "audio";
             this.save(true);
-            this.toast(parked ? `已添加 ${added} 个，其中 ${parked} 个超出上限已停用` : `已添加 ${added} 个`);
+            this.toast(parked ? `Added ${added}; ${parked} over the limit were disabled` : `Added ${added}`);
         } else if (ignored) {
-            this.toast("视频请拖到「投放视频池」视频卡的左侧封面区", true);
+            this.toast("Drop videos onto the cover area on the left of an “Uploaded video pool” video card", true);
         }
     }
 
@@ -3382,7 +3382,7 @@ export class RefHubPanel {
         form.append("type", "input");
         const response = await this.api.fetchApi("/upload/image", { method: "POST", body: form });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.name) throw new Error(`上传失败：${file.name}`);
+        if (!response.ok || !data.name) throw new Error(`Upload failed: ${file.name}`);
         const card = { filename: data.name, subfolder: data.subfolder || subfolder, type: data.type || "input",
             name: nameFromFile(file.name) };
         if (kind === "audio") Object.assign(card, { start: 0, duration: 0 });
@@ -3513,7 +3513,7 @@ export class RefHubPanel {
 
     audioPreviewButton(card) {
         const active = this.audio && this.previewAudioId === card.id;
-        const button = iconButton(active ? "pause" : "play", "试听裁切片段", () => this.toggleAudio(card, button),
+        const button = iconButton(active ? "pause" : "play", "Preview trimmed audio", () => this.toggleAudio(card, button),
             `hub-aud-play${active ? " is-playing" : ""}`);
         if (active) this.previewAudioButton = button;
         return button;
@@ -3570,7 +3570,7 @@ export class RefHubPanel {
         const finish = (failed = false) => {
             if (this.audio !== audio) return;
             this.stopAudio();
-            if (failed) this.toast("试听失败：无法播放这条音频", true);
+            if (failed) this.toast("Preview failed: this audio cannot be played", true);
         };
         audio.addEventListener("loadedmetadata", () => {
             if (this.audio !== audio) return;
@@ -3601,7 +3601,7 @@ export class RefHubPanel {
         const overlay = el("div", "ahr-preview");
         const frame = el("div", "ahr-preview-frame");
         const head = el("div", "ahr-preview-head");
-        head.append(el("span", "", title || ""), iconButton("times", "关闭", () => this.closePreview()));
+        head.append(el("span", "", title || ""), iconButton("times", "Close", () => this.closePreview()));
         const media = kind === "video" ? el("video") : el("img");
         media.src = src;
         if (fallbackSrc) {
@@ -3642,7 +3642,7 @@ export class RefHubPanel {
             document.execCommand("copy");
             area.remove();
         }
-        this.toast("素材清单已复制");
+        this.toast("Reference manifest copied");
     }
 
     showResults(message) {

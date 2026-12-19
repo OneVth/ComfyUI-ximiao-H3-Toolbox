@@ -92,10 +92,10 @@ def checked_project_name(name: Any) -> str:
     """Validate a name the user typed for a project that is about to be created/renamed."""
     typed = str("" if name is None else name).strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("项目名称里至少要有一个字母或数字（例如「科幻短片 01」）。")
+        raise ValueError("The project name needs at least one letter or digit (e.g. 'Sci-Fi Short 01').")
     safe = sanitize_project_name(typed)
     if len(safe) > MAX_PROJECT_NAME_LENGTH:
-        raise ValueError("项目名称太长，请控制在 %d 个字符以内。" % MAX_PROJECT_NAME_LENGTH)
+        raise ValueError("The project name is too long; keep it within %d characters." % MAX_PROJECT_NAME_LENGTH)
     return safe
 
 
@@ -617,10 +617,10 @@ def create_project(project: Any) -> Dict[str, Any]:
     """
     typed = str("" if project is None else project).strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("项目名称里至少要有一个字母或数字（例如「科幻短片 01」）。")
+        raise ValueError("The project name needs at least one letter or digit (e.g. 'Sci-Fi Short 01').")
     safe_name = sanitize_project_name(typed)
     if len(safe_name) > MAX_PROJECT_NAME_LENGTH:
-        raise ValueError("项目名称太长，请控制在 %d 个字符以内。" % MAX_PROJECT_NAME_LENGTH)
+        raise ValueError("The project name is too long; keep it within %d characters." % MAX_PROJECT_NAME_LENGTH)
     with _project_lock(safe_name):
         existed = os.path.isdir(get_project_dir(safe_name, create=False))
         if not existed:
@@ -641,15 +641,15 @@ def delete_project(project: Any, confirm: Any = "") -> Dict[str, Any]:
     """
     typed = str("" if project is None else project).strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("项目名称里至少要有一个字母或数字。")
+        raise ValueError("The project name needs at least one letter or digit.")
     safe_name = sanitize_project_name(typed)
     if str("" if confirm is None else confirm).strip() != safe_name:
-        raise ValueError("请先确认要删除的项目名称，再按删除。")
+        raise ValueError("Confirm the name of the project to delete before pressing delete.")
     with _project_lock(safe_name):
         base = os.path.realpath(get_base_dir())
         target = os.path.realpath(os.path.join(base, safe_name))
         if target == base or os.path.dirname(target) != base:
-            raise ValueError("项目名称无效，只能删除素材库内的项目文件夹。")
+            raise ValueError("Invalid project name; only project folders inside the clip library can be deleted.")
         if not os.path.isdir(target):
             return {"name": safe_name, "deleted": False, "segments": 0}
         segments = len(load_project_index(safe_name).get("segments", []))
@@ -674,9 +674,9 @@ def rename_project(project: Any, new_name: Any) -> Dict[str, Any]:
         old_dir = get_project_dir(old, create=False)
         new_dir = get_project_dir(new, create=False)
         if not os.path.isfile(os.path.join(old_dir, INDEX_NAME)):
-            raise FileNotFoundError("项目「%s」不存在。" % old)
+            raise FileNotFoundError("Project '%s' does not exist." % old)
         if os.path.exists(new_dir):
-            raise ValueError("项目「%s」已存在，请换一个名字。" % new)
+            raise ValueError("Project '%s' already exists; choose another name." % new)
         shutil.move(old_dir, new_dir)
         try:
             with open(os.path.join(new_dir, INDEX_NAME), "r", encoding="utf-8") as stream:
@@ -784,14 +784,14 @@ def _segment_dir(project: str, seg_index_1based: int) -> str:
 def _checked_merge_ids(segment_ids: Any) -> List[int]:
     """Validate IDs; library-position adjacency is checked under the project lock."""
     if isinstance(segment_ids, (str, bytes)) or not isinstance(segment_ids, (list, tuple)):
-        raise ValueError("请给出要合并的片段编号列表。")
+        raise ValueError("Provide the list of clip numbers to merge.")
     ids = set()
     for value in segment_ids:
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError("segment_id 必须是正整数")
+            raise ValueError("segment_id must be a positive integer")
         ids.add(int(value))
     if len(ids) < 2:
-        raise ValueError("请至少选择两个片段再合并。")
+        raise ValueError("Select at least two clips to merge.")
     ordered = sorted(ids)
     return ordered
 
@@ -803,7 +803,7 @@ def _load_segment_tensors(project: str, seg_index_1based: int) -> Dict[str, torc
         path = os.path.join(sdir, name)
         if os.path.isfile(path):
             return _load_tensors(path)
-    raise ValueError(f"片段 {seg_index_1based} 的张量文件缺失，无法合并。")
+    raise ValueError(f"The tensor file of clip {seg_index_1based} is missing, so it cannot be merged.")
 
 
 def _rename_segment_dir(project: str, old_id: int, new_id: int) -> None:
@@ -812,9 +812,9 @@ def _rename_segment_dir(project: str, old_id: int, new_id: int) -> None:
     old_dir = _segment_dir(project, old_id)
     new_dir = os.path.join(os.path.dirname(old_dir), new_tag)
     if not os.path.isdir(old_dir):
-        raise ValueError(f"片段 {old_id} 已不存在，请刷新列表。")
+        raise ValueError(f"Clip {old_id} no longer exists; refresh the list.")
     if os.path.exists(new_dir):
-        raise ValueError(f"片段编号 {new_id} 已被占用，请刷新列表后重试。")
+        raise ValueError(f"Clip number {new_id} is already taken; refresh the list and retry.")
     os.rename(old_dir, new_dir)
     for name in sorted(os.listdir(new_dir)):
         if name.startswith(old_tag):
@@ -862,24 +862,24 @@ def merge_segments(project: Any, segment_ids: Any) -> Dict[str, Any]:
              if isinstance(s.get("segment_id"), int)}
     missing = [i for i in ids if i not in by_id]
     if missing:
-        raise ValueError("片段 " + "、".join(str(i) for i in missing) + " 已不存在，请刷新列表。")
+        raise ValueError("Clips " + ", ".join(str(i) for i in missing) + " no longer exist; refresh the list.")
     # IDs remain stable on deletion; adjacency means consecutive positions
     # in the current library, not consecutive integer IDs. Check under lock.
     available = sorted(by_id)
     start = available.index(ids[0])
     if available[start:start + len(ids)] != ids:
-        raise ValueError("只能合并当前素材库中相邻的卡片，请勿跳过仍存在的片段。")
+        raise ValueError("Only adjacent cards of the current library can be merged; do not skip clips that still exist.")
     metas = [by_id[i] for i in ids]
 
     fps = int(metas[0].get("fps") or 0)
     size = (int(metas[0].get("width") or 0), int(metas[0].get("height") or 0))
     if fps < 1 or size[0] < 1 or size[1] < 1:
-        raise ValueError("片段的元数据缺少帧率或分辨率，无法合并。")
+        raise ValueError("The clip metadata lacks frame rate or resolution, so the clips cannot be merged.")
     for meta in metas[1:]:
         if int(meta.get("fps") or 0) != fps:
-            raise ValueError("这些片段的帧率不同，无法合并成一个片段。")
+            raise ValueError("These clips have different frame rates and cannot be merged into one clip.")
         if (int(meta.get("width") or 0), int(meta.get("height") or 0)) != size:
-            raise ValueError("这些片段的分辨率不同，无法合并成一个片段。")
+            raise ValueError("These clips have different resolutions and cannot be merged into one clip.")
 
     save_dtype = normalize_save_dtype(metas[0].get("video_dtype"))
     wants_float = save_dtype == "fp16"
@@ -887,7 +887,7 @@ def merge_segments(project: Any, segment_ids: Any) -> Dict[str, Any]:
     for position, meta in enumerate(metas):
         frames = int(meta.get("frames") or 0)
         if frames < 1:
-            raise ValueError("片段索引缺少有效帧数，无法合并。")
+            raise ValueError("The clip index lacks a valid frame count, so the clips cannot be merged.")
         overlap = 0
         if position:
             overlap = min(max(0, int(meta.get("context_frames") or 0)), frames - 1)
@@ -903,9 +903,9 @@ def merge_segments(project: Any, segment_ids: Any) -> Dict[str, Any]:
         tensors = _load_segment_tensors(project, seg_id)
         video = tensors.get("video")
         if not isinstance(video, torch.Tensor) or video.ndim != 4 or video.shape[0] < 1:
-            raise ValueError(f"片段 {seg_id} 的视频张量形状异常，无法合并。")
+            raise ValueError(f"The video tensor of clip {seg_id} has an abnormal shape, so it cannot be merged.")
         if int(video.shape[0]) != int(metas[position].get("frames") or 0):
-            raise ValueError(f"片段 {seg_id} 的索引帧数与文件不一致，请重新生成该片段后再合并。")
+            raise ValueError(f"The indexed frame count of clip {seg_id} does not match the file; regenerate the clip before merging.")
         is_float = video.dtype in (torch.float16, torch.bfloat16, torch.float32, torch.float64)
         if is_float != wants_float:
             video = _encode_video(_decode_video(video), save_dtype)
@@ -922,7 +922,7 @@ def merge_segments(project: Any, segment_ids: Any) -> Dict[str, Any]:
                 (sum(planned_counts), *clipped.shape[1:]), dtype=clipped.dtype, device="cpu")
         count = int(clipped.shape[0])
         if count != planned_counts[position]:
-            raise ValueError(f"片段 {seg_id} 的有效帧数与索引不一致，无法合并。")
+            raise ValueError(f"The valid frame count of clip {seg_id} does not match the index, so it cannot be merged.")
         merged_video[video_offset:video_offset + count].copy_(clipped)
         video_offset += count
         if position == 0:

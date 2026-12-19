@@ -1,7 +1,7 @@
 // Modified by RAFOLIE 2026-09-28: Nodes 2.0 DOM layout and lifecycle.
 // Modified by RAFOLIE 2026-10-19: one node, two libraries. The panel has two mode
-// buttons: 裁切片段 (the original cut-segment library, unchanged behaviour) and
-// 投放视频 (whole videos the user brings in, stored as they are). The graph truth is
+// buttons: Cut clips (the original cut-segment library, unchanged behaviour) and
+// Uploaded videos (whole videos the user brings in, stored as they are). The graph truth is
 // still project_name / segment_id / source_mode; node.properties only carries the
 // *other* mode's project and selection so switching back restores it.
 //
@@ -125,22 +125,22 @@ function setupPickerUI(node) {
     // English snake_case above a Chinese panel. label is display-only; saved workflows
     // still carry project_name / segment_id / source_mode, so nothing breaks on load.
     try {
-        if (projectWidget) projectWidget.label = "项目素材库";
-        if (segmentWidget) segmentWidget.label = "片段编号";
+        if (projectWidget) projectWidget.label = "Project library";
+        if (segmentWidget) segmentWidget.label = "Clip number";
         if (modeWidget) {
-            modeWidget.label = "素材来源模式";
-            modeWidget.title = "面板顶部两个按钮写的就是这个值：它决定节点读哪一个库";
+            modeWidget.label = "Source mode";
+            modeWidget.title = "This is the value the two buttons at the top of the panel write: it decides which library the node reads";
             modeWidget.options = modeWidget.options || {};
             modeWidget.options.hidden = true;
         }
         if (sizeWidget) {
-            sizeWidget.label = "输出分辨率";
-            sizeWidget.title = "只作用于投放视频：执行时把画面等比缩小到该最长边，磁盘上的原文件不变。"
-                + "4K/2K 素材建议选 1920 或 1280，交给 MiniMax 的压力会小很多；选「自定义」时用下面的「自定义最长边」填像素数。";
+            sizeWidget.label = "Output resolution";
+            sizeWidget.title = "Applies to uploaded videos only: at run time the frame is scaled down proportionally to this longest side; the original file on disk is unchanged. "
+                + "For 4K/2K material, 1920 or 1280 is recommended and is much lighter on MiniMax; when the custom option (自定义) is chosen, enter the pixel count in “Custom longest side” below.";
         }
         if (customSizeWidget) {
-            customSizeWidget.title = "只在「输出分辨率」选择自定义时生效：解码时把画面等比缩小到这个最长边（像素）。"
-                + "等比缩放、对齐偶数、不会放大，磁盘上的原文件不变。";
+            customSizeWidget.title = "Only applies when “Output resolution” is set to the custom option (自定义): on decode the frame is scaled down proportionally to this longest side (pixels). "
+                + "Proportional, aligned to even numbers, never upscaled; the original file on disk is unchanged.";
         }
     } catch (e) {
         console.warn("[H3 LVM] widget label translation failed:", e);
@@ -192,13 +192,13 @@ function setupPickerUI(node) {
 
     const refreshBtn = document.createElement("button");
     refreshBtn.className = "amiao-h3lvm-refresh-btn";
-    refreshBtn.textContent = "🔄 刷新";
-    refreshBtn.title = "重新读取当前项目的片段列表";
+    refreshBtn.textContent = "🔄 Refresh";
+    refreshBtn.title = "Reload the clip list of the current project";
 
     const uploadBtn = document.createElement("button");
     uploadBtn.className = "amiao-h3lvm-refresh-btn amiao-h3lvm-upload-btn";
-    uploadBtn.textContent = "＋ 载入视频";
-    uploadBtn.title = "选择视频文件导入当前项目；导入不需要运行工作流";
+    uploadBtn.textContent = "＋ Load video";
+    uploadBtn.title = "Choose video files to import into the current project; importing does not require running the workflow";
     uploadBtn.hidden = true;
 
     const fileInput = document.createElement("input");
@@ -215,7 +215,7 @@ function setupPickerUI(node) {
 
     const statusText = document.createElement("span");
     statusText.className = "amiao-h3lvm-status";
-    statusText.textContent = `当前选中：片段 ${segmentWidget?.value || 1}`;
+    statusText.textContent = `Selected: clip ${segmentWidget?.value || 1}`;
 
     toolbar.appendChild(refreshBtn);
     toolbar.appendChild(uploadBtn);
@@ -289,11 +289,11 @@ function setupPickerUI(node) {
     function syncCustomSizeLabel() {
         if (!customSizeWidget) return;
         if (builtMode !== MODE_UPLOADS) {
-            customSizeWidget.label = "自定义最长边（裁切不用）";
+            customSizeWidget.label = "Custom longest side (unused for cut clips)";
         } else if (String(currentOutputSize()).indexOf("自定义") >= 0) {
-            customSizeWidget.label = "自定义最长边（生效中）";
+            customSizeWidget.label = "Custom longest side (active)";
         } else {
-            customSizeWidget.label = "自定义最长边（选自定义后可用）";
+            customSizeWidget.label = "Custom longest side (available with the custom option)";
         }
     }
 
@@ -335,13 +335,13 @@ function setupPickerUI(node) {
         uploadBtn.hidden = mode !== MODE_UPLOADS;
         deck.classList.toggle("amiao-h3lvm-drop-zone", mode === MODE_UPLOADS);
         refreshBtn.title = mode === MODE_UPLOADS
-            ? "重新读取当前项目的投放视频列表"
-            : "重新读取当前项目的片段列表";
-        if (projectWidget) projectWidget.label = mode === MODE_UPLOADS ? "项目视频库" : "项目素材库";
-        if (segmentWidget) segmentWidget.label = mode === MODE_UPLOADS ? "视频编号" : "片段编号";
+            ? "Reload the uploaded video list of the current project"
+            : "Reload the clip list of the current project";
+        if (projectWidget) projectWidget.label = mode === MODE_UPLOADS ? "Project video library" : "Project library";
+        if (segmentWidget) segmentWidget.label = mode === MODE_UPLOADS ? "Video number" : "Clip number";
         // The control only ever applies to the upload library; saying so on the widget is
         // clearer than hiding it, because hiding would also make it look broken.
-        if (sizeWidget) sizeWidget.label = mode === MODE_UPLOADS ? "输出分辨率" : "输出分辨率（裁切不用）";
+        if (sizeWidget) sizeWidget.label = mode === MODE_UPLOADS ? "Output resolution" : "Output resolution (unused for cut clips)";
         syncCustomSizeLabel();
     }
     function switchMode(next) {
@@ -404,20 +404,20 @@ function setupPickerUI(node) {
 
     // --- Cut segments (the original behaviour) ---
     async function loadSegments(request, mode, project, deletedId = null) {
-        statusText.textContent = `当前选中：片段 ${segmentWidget?.value || 1}`;
-        projectCount.textContent = "读取中…";
+        statusText.textContent = `Selected: clip ${segmentWidget?.value || 1}`;
+        projectCount.textContent = "Loading…";
 
         try {
             const { ok, status, data } = await fetchJsonShared(
                 api, `/amiaomiao_h3/lvm/segments?project=${encodeURIComponent(project)}`);
             if (isStale(request, mode, project)) return;
             if (!ok) {
-                projectCount.textContent = "读取失败";
-                deck.innerHTML = `<div class="amiao-h3lvm-empty">接口读取失败（HTTP ${status}）</div>`;
+                projectCount.textContent = "Load failed";
+                deck.innerHTML = `<div class="amiao-h3lvm-empty">API request failed (HTTP ${status})</div>`;
                 return;
             }
             const segments = data.segments || [];
-            projectCount.textContent = segments.length ? `共 ${segments.length} 段` : "空库";
+            projectCount.textContent = segments.length ? `${segments.length} clips` : "Empty library";
             // A project switch starts at the first card of the new bin: the number
             // from the previous story means nothing here even when it also exists.
             const resetToFirst = resetSelectionFor === project;
@@ -429,14 +429,14 @@ function setupPickerUI(node) {
                     persist();
                     node.setDirtyCanvas?.(true, true);
                 }
-                if (segments.length) statusText.textContent = `当前选中：片段 ${first}`;
+                if (segments.length) statusText.textContent = `Selected: clip ${first}`;
             } else if (deletedId != null && Number(segmentWidget?.value) === Number(deletedId)) {
                 segmentWidget.value = segments[0]?.segment_id || 1;
-                statusText.textContent = segments.length ? `当前选中：片段 ${segmentWidget.value}` : "该库暂无片段";
+                statusText.textContent = segments.length ? `Selected: clip ${segmentWidget.value}` : "No clips in this library";
                 node.setDirtyCanvas?.(true, true);
             }
             if (segments.length && !segments.some(seg => seg.segment_id === Number(segmentWidget?.value))) {
-                statusText.textContent = `片段 ${segmentWidget?.value} 已不存在，请重新选择`;
+                statusText.textContent = `Clip ${segmentWidget?.value} no longer exists; select another`;
             }
 
             const currentSel = parseInt(segmentWidget?.value || 1);
@@ -444,8 +444,8 @@ function setupPickerUI(node) {
             const rebuild = renderKey !== renderedDeckKey;
 
             if (segments.length === 0) {
-                statusText.textContent = "该库暂无片段";
-                projectCount.textContent = "空库";
+                statusText.textContent = "No clips in this library";
+                projectCount.textContent = "Empty library";
                 if (rebuild) {
                     deck.innerHTML = `<div class="amiao-h3lvm-empty">
                         <div>📭 「${project}」${MODE_LABELS[MODE_SEGMENTS].emptyTitle}</div>
@@ -475,7 +475,7 @@ function setupPickerUI(node) {
                 if (seg.segment_id === currentSel) {
                     const badge = document.createElement("div");
                     badge.className = "amiao-h3lvm-active-badge";
-                    badge.textContent = "已选中";
+                    badge.textContent = "Selected";
                     thumbWrap.appendChild(badge);
                 }
 
@@ -484,7 +484,7 @@ function setupPickerUI(node) {
                     const playBtn = document.createElement("button");
                     playBtn.className = "amiao-h3lvm-play-btn";
                     playBtn.textContent = "▶";
-                    playBtn.title = "预览视频";
+                    playBtn.title = "Preview video";
                     playBtn.onclick = (e) => {
                         e.stopPropagation();
                         openPreview(seg, signal);
@@ -497,14 +497,14 @@ function setupPickerUI(node) {
                 // Meta
                 const meta = document.createElement("div");
                 meta.className = "amiao-h3lvm-meta";
-                const dur = seg.duration_sec != null ? `${seg.duration_sec.toFixed(1)} 秒` : "";
+                const dur = seg.duration_sec != null ? `${seg.duration_sec.toFixed(1)} s` : "";
                 const res = `${seg.width}×${seg.height}`;
                 meta.innerHTML = `
-                    <div class="amiao-h3lvm-seg-label">片段 ${seg.segment_id}</div>
-                    <div class="amiao-h3lvm-seg-info">${seg.frames} 帧 · ${dur} · ${res}</div>
+                    <div class="amiao-h3lvm-seg-label">Clip ${seg.segment_id}</div>
+                    <div class="amiao-h3lvm-seg-info">${seg.frames} frames · ${dur} · ${res}</div>
                 `;
                 addDeleteButton(meta, {
-                    description: `项目「${project}」的片段 ${seg.segment_id}`,
+                    description: `clip ${seg.segment_id} of project “${project}”`,
                     signal,
                     onDelete: async () => {
                         document.getElementById("amiao-h3lvm-preview-overlay")?._h3Close?.();
@@ -514,7 +514,7 @@ function setupPickerUI(node) {
                         });
                         if (!response.ok) {
                             const error = await response.json().catch(() => ({}));
-                            throw new Error(error.error || `删除失败 (${response.status})；请确认已重启 ComfyUI。`);
+                            throw new Error(error.error || `Delete failed (${response.status}); make sure ComfyUI has been restarted.`);
                         }
                         if (!signal.aborted && builtMode === MODE_SEGMENTS && currentProject() === project) {
                             await loadDeck(seg.segment_id);
@@ -524,7 +524,7 @@ function setupPickerUI(node) {
                 card.appendChild(meta);
 
                 // Click to select
-                card.onclick = () => selectCard(card, seg.segment_id, "片段");
+                card.onclick = () => selectCard(card, seg.segment_id, "clip");
 
                     deck.appendChild(card);
                 }
@@ -537,14 +537,14 @@ function setupPickerUI(node) {
         } catch (e) {
             if (isStale(request, mode, project)) return;
             console.warn("[H3 LVM] Failed to load segments:", e);
-            projectCount.textContent = "读取失败";
-            deck.innerHTML = `<div class="amiao-h3lvm-empty">读取失败：${e.message}</div>`;
+            projectCount.textContent = "Load failed";
+            deck.innerHTML = `<div class="amiao-h3lvm-empty">Load failed: ${e.message}</div>`;
         }
     }
     // --- Uploaded videos (the second library) ---
     async function loadUploads(request, mode, project, deletedId = null, beforeIds = null) {
-        statusText.textContent = `当前选中：视频 ${segmentWidget?.value || 1}`;
-        projectCount.textContent = "读取中…";
+        statusText.textContent = `Selected: video ${segmentWidget?.value || 1}`;
+        projectCount.textContent = "Loading…";
 
         try {
             const url = `/amiaomiao_h3/lvm/uploads?project=${encodeURIComponent(project)}`
@@ -553,12 +553,12 @@ function setupPickerUI(node) {
             const { ok, status, data } = await fetchJsonShared(api, url);
             if (isStale(request, mode, project)) return;
             if (!ok) {
-                projectCount.textContent = "读取失败";
-                deck.innerHTML = `<div class="amiao-h3lvm-empty">接口读取失败（HTTP ${status}）；请确认已重启 ComfyUI。</div>`;
+                projectCount.textContent = "Load failed";
+                deck.innerHTML = `<div class="amiao-h3lvm-empty">API request failed (HTTP ${status}); make sure ComfyUI has been restarted.</div>`;
                 return;
             }
             const videos = Array.isArray(data.videos) ? data.videos : [];
-            projectCount.textContent = videos.length ? `共 ${videos.length} 个视频` : "空视频库";
+            projectCount.textContent = videos.length ? `${videos.length} videos` : "Empty video library";
 
             // Same rule as the cut segments: a new bin starts at its first video,
             // never at a number left over from the previous story.
@@ -571,7 +571,7 @@ function setupPickerUI(node) {
                     persist();
                     node.setDirtyCanvas?.(true, true);
                 }
-                if (videos.length) statusText.textContent = `当前选中：视频 ${first}`;
+                if (videos.length) statusText.textContent = `Selected: video ${first}`;
             } else if (deletedId != null) {
                 // Deleting closes the gap: the cards after it move up one number, so the
                 // selection follows the card it was pointing at. Only a deleted selection
@@ -579,16 +579,16 @@ function setupPickerUI(node) {
                 const followed = followCardAfterDelete(beforeIds, deletedId, segmentWidget?.value);
                 if (followed != null && videos.some((v) => Number(v.segment_id) === followed)) {
                     segmentWidget.value = followed;
-                    statusText.textContent = `${'当前选中：视频 '}${followed}${'（后面的编号已顺延）'}`;
+                    statusText.textContent = `${'Selected: video '}${followed}${' (later numbers shifted up)'}`;
                     node.setDirtyCanvas?.(true, true);
                 } else if (Number(segmentWidget?.value) === Number(deletedId)) {
                     segmentWidget.value = videos[0]?.segment_id || 1;
-                    statusText.textContent = videos.length ? `${'当前选中：视频 '}${segmentWidget.value}` : "该视频库暂无视频";
+                    statusText.textContent = videos.length ? `${'Selected: video '}${segmentWidget.value}` : "No videos in this library";
                     node.setDirtyCanvas?.(true, true);
                 }
             }
             if (videos.length && !videos.some(v => Number(v.segment_id) === Number(segmentWidget?.value))) {
-                statusText.textContent = `视频 ${segmentWidget?.value} 已不存在，请重新选择`;
+                statusText.textContent = `Video ${segmentWidget?.value} no longer exists; select another`;
             }
 
             const currentSel = parseInt(segmentWidget?.value || 1);
@@ -596,12 +596,12 @@ function setupPickerUI(node) {
             const rebuild = renderKey !== renderedDeckKey;
 
             if (videos.length === 0) {
-                statusText.textContent = "该视频库暂无视频";
-                projectCount.textContent = "空视频库";
+                statusText.textContent = "No videos in this library";
+                projectCount.textContent = "Empty video library";
                 if (rebuild) {
                     deck.innerHTML = `<div class="amiao-h3lvm-empty">
                         <div>📥 ${MODE_LABELS[MODE_UPLOADS].emptyTitle}</div>
-                        <div class="amiao-h3lvm-empty-hint">「${project}」是空的。${MODE_LABELS[MODE_UPLOADS].emptyHint}</div>
+                        <div class="amiao-h3lvm-empty-hint">“${project}” is empty. ${MODE_LABELS[MODE_UPLOADS].emptyHint}</div>
                     </div>`;
                     renderedDeckKey = renderKey;
                 }
@@ -620,8 +620,8 @@ function setupPickerUI(node) {
         } catch (e) {
             if (isStale(request, mode, project)) return;
             console.warn("[H3 LVM] Failed to load uploaded videos:", e);
-            projectCount.textContent = "读取失败";
-            deck.innerHTML = `<div class="amiao-h3lvm-empty">读取失败：${e.message}</div>`;
+            projectCount.textContent = "Load failed";
+            deck.innerHTML = `<div class="amiao-h3lvm-empty">Load failed: ${e.message}</div>`;
         }
     }
 
@@ -655,25 +655,25 @@ function setupPickerUI(node) {
         if (Number(video.segment_id) === currentSel) {
             const badge = document.createElement("div");
             badge.className = "amiao-h3lvm-active-badge";
-            badge.textContent = "已选中";
+            badge.textContent = "Selected";
             thumbWrap.appendChild(badge);
         }
         if (video.missing_file) {
             const missing = document.createElement("div");
             missing.className = "amiao-h3lvm-missing-badge";
-            missing.textContent = "文件已丢失";
-            missing.title = "索引里还有这张卡片，但磁盘上的视频文件不见了。删除卡片或重新导入。";
+            missing.textContent = "File missing";
+            missing.title = "The index still has this card, but the video file is gone from disk. Delete the card or import it again.";
             thumbWrap.appendChild(missing);
         }
 
         const playBtn = document.createElement("button");
         playBtn.className = "amiao-h3lvm-play-btn";
         playBtn.textContent = "▶";
-        playBtn.title = "预览视频；浏览器不兼容时自动生成 H.264 临时预览，不改原文件";
+        playBtn.title = "Preview video; if the browser cannot play it, a temporary H.264 preview is generated without changing the original file";
         playBtn.onclick = async (e) => {
             e.stopPropagation();
             if (video.missing_file || !video.video_url) {
-                window.alert("视频文件已丢失，无法预览。请重新上传，或删除这张卡片。");
+                window.alert("The video file is missing and cannot be previewed. Upload it again, or delete this card.");
                 return;
             }
             playBtn.disabled = true;
@@ -685,7 +685,7 @@ function setupPickerUI(node) {
                     body: JSON.stringify({ project, segment_id: video.segment_id }),
                 });
                 const data = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(data.error || `预览读取失败（HTTP ${response.status}）`);
+                if (!response.ok) throw new Error(data.error || `Preview failed to load (HTTP ${response.status})`);
                 if (signal.aborted) return;
                 openPreview({
                     ...video,
@@ -694,7 +694,7 @@ function setupPickerUI(node) {
                     proxy_recommended: data.proxy_recommended || !canBrowserPreview(video),
                 }, signal, uploadPreviewText(video));
             } catch (error) {
-                if (!signal.aborted) window.alert(`预览读取失败：${error.message}`);
+                if (!signal.aborted) window.alert(`Preview failed to load: ${error.message}`);
             } finally {
                 playBtn.disabled = false;
                 playBtn.textContent = "▶";
@@ -707,10 +707,10 @@ function setupPickerUI(node) {
         meta.className = "amiao-h3lvm-meta";
         const label = document.createElement("div");
         label.className = "amiao-h3lvm-seg-label";
-        label.textContent = `视频 ${video.segment_id}`;
+        label.textContent = `Video ${video.segment_id}`;
         const name = document.createElement("div");
         name.className = "amiao-h3lvm-seg-name";
-        name.textContent = video.original_name || video.storage_name || "(无文件名)";
+        name.textContent = video.original_name || video.storage_name || "(no file name)";
         name.title = name.textContent;
         meta.append(label, name);
         for (const line of uploadInfoLines(video)) {
@@ -720,7 +720,7 @@ function setupPickerUI(node) {
             meta.appendChild(info);
         }
         addDeleteButton(meta, {
-            description: `投放视频库「${project}」的视频 ${video.segment_id}（${video.original_name || video.storage_name}）`,
+            description: `video ${video.segment_id} (${video.original_name || video.storage_name}) of uploaded video library “${project}”`,
             signal,
             onDelete: async () => {
                 document.getElementById("amiao-h3lvm-preview-overlay")?._h3Close?.();
@@ -730,7 +730,7 @@ function setupPickerUI(node) {
                 });
                 if (!response.ok) {
                     const error = await response.json().catch(() => ({}));
-                    throw new Error(error.error || `删除失败 (${response.status})；请确认已重启 ComfyUI。`);
+                    throw new Error(error.error || `Delete failed (${response.status}); make sure ComfyUI has been restarted.`);
                 }
                 if (!signal.aborted && builtMode === MODE_UPLOADS && currentProject() === project) {
                     // Read the deck order before the delete: that is what tells the panel
@@ -741,12 +741,12 @@ function setupPickerUI(node) {
         });
         card.appendChild(meta);
 
-        card.onclick = () => selectCard(card, Number(video.segment_id), "视频");
+        card.onclick = () => selectCard(card, Number(video.segment_id), "video");
         deck.appendChild(card);
     }
 
     function uploadPreviewText(video) {
-        return `视频 ${video.segment_id} · ${video.original_name || video.storage_name || ""} · `
+        return `Video ${video.segment_id} · ${video.original_name || video.storage_name || ""} · `
             + `${formatDuration(video.duration_sec)} · ${video.width}×${video.height}`;
     }
 
@@ -762,9 +762,9 @@ function setupPickerUI(node) {
         card.classList.add("active");
         const badge = document.createElement("div");
         badge.className = "amiao-h3lvm-active-badge";
-        badge.textContent = "已选中";
+        badge.textContent = "Selected";
         card.querySelector(".amiao-h3lvm-thumb-wrap")?.appendChild(badge);
-        statusText.textContent = `当前选中：${noun} ${assetId}`;
+        statusText.textContent = `Selected: ${noun} ${assetId}`;
         persist();
     }
 
@@ -787,7 +787,7 @@ function setupPickerUI(node) {
         const failed = [];
         for (const file of files) {
             if (signal.aborted) break;
-            statusText.textContent = `上传中（${done + failed.length + 1}/${files.length}）：${file.name}`;
+            statusText.textContent = `Uploading (${done + failed.length + 1}/${files.length}): ${file.name}`;
             try {
                 const form = new FormData();
                 // Order matters: the server reads the "project" field before the file.
@@ -795,19 +795,19 @@ function setupPickerUI(node) {
                 form.append("file", file, file.name);
                 const res = await api.fetchApi("/amiaomiao_h3/lvm/uploads/import", { method: "POST", body: form });
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || `上传失败（HTTP ${res.status}）`);
+                if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
                 done++;
             } catch (error) {
-                failed.push(`${file.name}：${error.message || "上传失败"}`);
+                failed.push(`${file.name}: ${error.message || "upload failed"}`);
             }
         }
         uploadBtn.disabled = false;
         importing = false;
         if (signal.aborted) return;
         if (failed.length) {
-            statusText.textContent = `已导入 ${done} 个，失败 ${failed.length} 个：${failed[0]}`;
+            statusText.textContent = `Imported ${done}, failed ${failed.length}: ${failed[0]}`;
         } else {
-            statusText.textContent = done ? `已导入 ${done} 个视频` : "没有导入任何视频";
+            statusText.textContent = done ? `Imported ${done} videos` : "No videos were imported";
         }
         if (builtMode === MODE_UPLOADS && currentProject() === project) {
             await loadDeck();
@@ -1032,7 +1032,7 @@ function setupPickerUI(node) {
                 body: JSON.stringify({ project, order }),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || `排序失败（HTTP ${res.status}）`);
+            if (!res.ok) throw new Error(data.error || `Reorder failed (HTTP ${res.status})`);
             const nextId = renumberedId(order, draggedId);
             if (nextId && segmentWidget) {
                 segmentWidget.value = nextId;
@@ -1042,7 +1042,7 @@ function setupPickerUI(node) {
                 await loadDeck();
             }
         } catch (error) {
-            statusText.textContent = `排序没有保存：${error.message || "未知错误"}`;
+            statusText.textContent = `Order was not saved: ${error.message || "unknown error"}`;
             if (!signal.aborted && builtMode === MODE_UPLOADS) await loadDeck();
         } finally {
             reordering = false;

@@ -53,7 +53,7 @@ export function button(label, name, action, compact = false) {
 export async function fetchJson(path, options = {}) {
     const response = await api.fetchApi(path, { cache: "no-store", ...options });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `请求失败 (${response.status})`);
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     return data;
 }
 
@@ -91,21 +91,21 @@ export function createShell(node, title, subtitle, symbol, accentKind, signal) {
     const rail = el("aside", "ahv3-rail");
     const railScroll = el("div", "ahv3-rail-scroll");
 
-    // Unified Bottom-Left Free Card-Size Slider (consistent with H3 参考素材)
+    // Unified Bottom-Left Free Card-Size Slider (consistent with the H3 reference loader)
     const railFoot = el("div", "ahv3-rail-foot");
     const scaleRow = el("div", "ahv3-scale-row");
-    const scaleLabel = el("span", "ahv3-scale-lbl", "卡片大小");
-    scaleLabel.title = "拖动自由调节右侧卡片显示比例（双击恢复 100%）";
+    const scaleLabel = el("span", "ahv3-scale-lbl", "Card size");
+    scaleLabel.title = "Drag to scale the cards on the right (double-click to reset to 100%)";
     const scaleSlider = el("input", "ahv3-scale-slider");
     scaleSlider.type = "range";
     scaleSlider.min = String(CARD_SCALE_MIN);
     scaleSlider.max = String(CARD_SCALE_MAX);
     scaleSlider.step = String(CARD_SCALE_STEP);
-    scaleSlider.setAttribute("aria-label", "卡片显示大小");
-    scaleSlider.title = "左右拖动自由调节卡片大小（双击恢复 100%）";
+    scaleSlider.setAttribute("aria-label", "Card display size");
+    scaleSlider.title = "Drag left/right to adjust card size (double-click to reset to 100%)";
     const scaleVal = el("button", "ahv3-scale-val", "100%");
     scaleVal.type = "button";
-    scaleVal.title = "点击恢复默认 100%";
+    scaleVal.title = "Click to reset to 100%";
 
     function applyScaleUi(scale) {
         root.dataset.density = "custom";
@@ -348,17 +348,17 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
 
     const block = el("section", "ahv3-lib-block");
 
-    // Eyebrow row matching H3 片段选择 v2 (dot + title + optional right-side dual/single switch)
+    // Eyebrow row matching H3 clip picker v2 (dot + title + optional right-side dual/single switch)
     const eyebrow = el("div", "ahv3-eyebrow");
     const eyebrowLeft = el("span", "ahv3-eyebrow-title");
     const eyebrowDot = el("span", `ahv3-eyebrow-dot${cut ? " is-video" : ""}`);
-    const eyebrowText = el("span", "", cut ? "裁切项目库" : "双采项目库");
+    const eyebrowText = el("span", "", cut ? "Cut project library" : "Dual-pass project library");
     eyebrowLeft.append(eyebrowDot, eyebrowText);
     eyebrow.append(eyebrowLeft);
     if (headerRight) eyebrow.append(headerRight);
     block.append(eyebrow);
 
-    // Visual Project Library Card Button (exact sibling of H3 片段选择 v2 .ahc-lib-card)
+    // Visual Project Library Card Button (exact sibling of H3 clip picker v2 .ahc-lib-card)
     const card = el("button", "ahv3-lib-card");
     card.type = "button";
     const openBrowser = () => {
@@ -386,7 +386,7 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
     const info = el("div", "ahv3-lib-info");
     const nameEl = el("strong", "ahv3-lib-name", current());
     const metaBox = el("div", "ahv3-lib-meta");
-    metaBox.append(el("span", "ahv3-lib-time", "读取中…"));
+    metaBox.append(el("span", "ahv3-lib-time", "Loading…"));
     info.append(nameEl, metaBox);
 
     const chev = el("span", "ahv3-lib-chevron");
@@ -395,14 +395,14 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
     card.append(thumb, info, chev);
     block.append(card);
 
-    // Action row underneath: 浏览库 | + 新建 | ↻ (replaces with inline create form on click)
+    // Action row underneath: Browse | + New | ↻ (replaces with inline create form on click)
     const actionsWrap = el("div", "ahv3-lib-actions-wrap");
     const actions = el("div", "ahv3-lib-actions");
-    const browseBtn = button("浏览库", "folder-open", openBrowser);
-    browseBtn.title = "打开项目库弹窗（封面、内容预览、切换、重命名、删除）";
-    const createBtn = button("新建", "plus", () => showCreate(true));
-    createBtn.title = cut ? "新建裁切项目" : "新建片段项目";
-    const refreshBtn = button("刷新", "refresh", () => {
+    const browseBtn = button("Browse", "folder-open", openBrowser);
+    browseBtn.title = "Open the project library dialog (covers, content preview, switch, rename, delete)";
+    const createBtn = button("New", "plus", () => showCreate(true));
+    createBtn.title = cut ? "New cut project" : "New clip project";
+    const refreshBtn = button("Refresh", "refresh", () => {
         void refresh();
         onRefresh?.();
     }, true);
@@ -410,13 +410,13 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
 
     const form = el("form", "ahv3-create-form");
     const nameInput = el("input", "ahv3-create-input");
-    nameInput.placeholder = "新项目名称…";
+    nameInput.placeholder = "New project name…";
     nameInput.maxLength = 80;
-    nameInput.setAttribute("aria-label", "新项目名称");
+    nameInput.setAttribute("aria-label", "New project name");
     nameInput.required = true;
-    const submitBtn = el("button", "ahv3-btn is-primary", "建立");
+    const submitBtn = el("button", "ahv3-btn is-primary", "Create");
     submitBtn.type = "submit";
-    const cancelBtn = button("取消", null, () => showCreate(false));
+    const cancelBtn = button("Cancel", null, () => showCreate(false));
     const errorEl = el("div", "ahv3-create-error");
     errorEl.setAttribute("role", "alert");
     form.append(nameInput, submitBtn, cancelBtn, errorEl);
@@ -425,21 +425,21 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
     actionsWrap.append(actions, form);
     block.append(actionsWrap);
 
-    const openDirBtn = button("打开项目本地目录", "folder-open", async () => {
+    const openDirBtn = button("Open project folder", "folder-open", async () => {
         const project = current();
         if (!project || openDirBtn.disabled) return;
         openDirBtn.disabled = true;
         try {
             await post(`${base}/project/open`, cut ? { project, scope } : { project }, signal);
-            if (!signal.aborted) toast(`已打开「${project}」本地目录`);
+            if (!signal.aborted) toast(`Opened the local folder of "${project}"`);
         } catch (err) {
-            if (!signal.aborted) toast(`打开目录失败：${err.message}`, true);
+            if (!signal.aborted) toast(`Failed to open folder: ${err.message}`, true);
         } finally {
             openDirBtn.disabled = false;
         }
     });
     openDirBtn.classList.add("ahv3-open-dir-btn");
-    openDirBtn.title = `在系统资源管理器中打开「${current()}」的本地目录`;
+    openDirBtn.title = `Open the local folder of "${current()}" in the system file explorer`;
     block.append(openDirBtn);
 
     let browser, projects = [], request = 0;
@@ -451,10 +451,10 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
 
     function renderCard() {
         const selected = current();
-        if (!cut) eyebrowText.textContent = kind() === "single" ? "单采项目库" : "双采项目库";
+        if (!cut) eyebrowText.textContent = kind() === "single" ? "Single-pass project library" : "Dual-pass project library";
         nameEl.textContent = selected;
-        card.setAttribute("aria-label", `切换项目库：${selected}`);
-        openDirBtn.title = `在系统资源管理器中打开「${selected}」的本地目录`;
+        card.setAttribute("aria-label", `Switch project library: ${selected}`);
+        openDirBtn.title = `Open the local folder of "${selected}" in the system file explorer`;
 
         const row = projects.find(r => r.name === selected) || null;
         const rowCount = row ? (row.count ?? row.segments ?? row.clips ?? row.segment_count ?? row.clip_count) : undefined;
@@ -482,25 +482,25 @@ export function createProjectBar({ parent, fields, cut, signal, toast, onSelect,
         metaBox.classList.remove("is-empty");
         metaBox.replaceChildren();
         if (count === null) {
-            metaBox.append(el("span", "ahv3-lib-time", "读取中…"));
+            metaBox.append(el("span", "ahv3-lib-time", "Loading…"));
         } else if (count > 0) {
-            const unit = cut ? "段" : "片段";
+            const unit = cut ? "clips" : "clips";
             const when = relativeTime(updatedAt);
             metaBox.append(el("span", "ahv3-lib-count", `${count} ${unit}`));
             if (when) metaBox.append(el("span", "ahv3-lib-dot", "·"), el("span", "ahv3-lib-time", when));
         } else {
             metaBox.classList.add("is-empty");
             metaBox.append(
-                el("span", "ahv3-lib-count", "空库"),
+                el("span", "ahv3-lib-count", "Empty"),
                 el("span", "ahv3-lib-dot", "·"),
-                el("span", "ahv3-lib-time", cut ? "暂无裁切片段" : "暂无归档片段"),
+                el("span", "ahv3-lib-time", cut ? "No cut clips yet" : "No archived clips yet"),
             );
         }
 
         const full = fullTime(updatedAt);
         card.title = full
-            ? `${selected} · 点击打开项目库（最近更新：${full}）`
-            : `${selected} · 点击打开项目库（切换、搜索、新建、重命名或删除）`;
+            ? `${selected} · click to open the project library (last updated: ${full})`
+            : `${selected} · click to open the project library (switch, search, create, rename or delete)`;
     }
 
     async function refresh() {
@@ -581,14 +581,14 @@ export function createPreview(signal) {
         dialog.setAttribute("aria-label", title);
         const request = new AbortController();
         const actions = el("div", "ahv3-preview-actions");
-        const status = el("div", "ahv3-preview-status", "正在载入视频…");
+        const status = el("div", "ahv3-preview-status", "Loading video…");
         status.setAttribute("role", "status");
         const video = el("video", "ahv3-player");
         video.controls = video.playsInline = true;
         video.autoplay = autoplay;
         video.preload = "metadata";
         let attempted = false;
-        const retry = button("重试", "refresh", () => {
+        const retry = button("Retry", "refresh", () => {
             if (attempted || !source) void loadCompatible();
             else loadSource(source);
         });
@@ -606,7 +606,7 @@ export function createPreview(signal) {
             retry.hidden = false;
         }
         function loadSource(url) {
-            loading("正在载入视频…");
+            loading("Loading video…");
             video.src = mediaUrl(url);
             video.load();
         }
@@ -614,7 +614,7 @@ export function createPreview(signal) {
             if (!proxy || compatible.disabled) return;
             attempted = true;
             compatible.disabled = true;
-            loading("正在生成兼容预览…");
+            loading("Generating compatible preview…");
             try {
                 const result = await post(proxy, {}, request.signal);
                 if (dialog.open) loadSource(result.url);
@@ -624,9 +624,9 @@ export function createPreview(signal) {
                 compatible.disabled = false;
             }
         }
-        const compatible = proxy && button("兼容预览", "refresh", loadCompatible);
+        const compatible = proxy && button("Compatible preview", "refresh", loadCompatible);
         if (compatible) actions.append(compatible);
-        const dismiss = button("关闭", "times", () => dialog.close());
+        const dismiss = button("Close", "times", () => dialog.close());
         dismiss.autofocus = true;
         actions.append(dismiss);
         const heading = el("strong", "ahv3-modal-title", title);
@@ -644,7 +644,7 @@ export function createPreview(signal) {
         video.addEventListener("error", () => {
             if (!dialog.open) return;
             if (compatible && !attempted) void loadCompatible();
-            else error("无法播放这段视频。请重试，或检查原文件是否仍在。");
+            else error("Cannot play this video. Retry, or check that the original file still exists.");
         });
         dialog.addEventListener("keydown", event => {
             event.stopPropagation();

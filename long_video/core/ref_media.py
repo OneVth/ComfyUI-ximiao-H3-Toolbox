@@ -242,7 +242,7 @@ def trim_audio(audio: dict, start: float = 0.0, duration: float = 0.0) -> dict:
     last = max(first, min(last, total))
     if last <= first:
         raise ValueError(
-            "裁切后没有音频样本：开始 %s 秒已经到文件末尾（全片 %.3f 秒），请减小开始时间或改用时长的写法。"
+            "No audio samples remain after trimming: start %s s is already at the end of the file (total %.3f s); reduce the start time or use a duration instead."
             % (start, total / float(sample_rate))
         )
     if first == 0 and last == total:

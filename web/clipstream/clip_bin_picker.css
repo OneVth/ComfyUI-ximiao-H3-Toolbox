@@ -1247,7 +1247,7 @@
     border-color: #60a5fa;
 }
 
-.amiao-minimax-project-action[title*="删除"]:hover {
+.amiao-minimax-project-action[title*="Delete"]:hover {
     color: #fca5a5;
     border-color: #ef4444;
     background: #451a1a;

@@ -173,8 +173,8 @@ def _av():
         return av
     except ImportError:
         raise MediaError(
-            "读取视频需要 PyAV（它自带 FFmpeg 解码器）。请在 ComfyUI 所用的 Python 环境里执行："
-            "pip install av。安装后重启 ComfyUI。"
+            "Reading videos needs PyAV (it bundles the FFmpeg decoders). Run this in the Python environment ComfyUI uses: "
+            "pip install av. Restart ComfyUI after installing."
         )
 
 
@@ -263,11 +263,11 @@ def probe_video(path: str) -> Dict[str, Any]:
     try:
         container = av.open(path)
     except _ffmpeg_errors(av) as exc:
-        raise MediaError("这个文件读不出来，可能已损坏或不是受支持的容器格式（%s）。" % (exc.message if hasattr(exc, "message") else exc)) from exc
+        raise MediaError("This file cannot be read; it may be corrupted or not a supported container format (%s)." % (exc.message if hasattr(exc, "message") else exc)) from exc
     try:
         streams = list(container.streams.video)
         if not streams:
-            raise MediaError("这个文件里没有视频流，不能作为投放视频。")
+            raise MediaError("This file has no video stream and cannot be used as an uploaded video.")
         stream = streams[0]
         num, den = _rate_pair(stream)
         fps = (float(num) / float(den)) if num and den else None
@@ -297,14 +297,14 @@ def write_cover(video_path: str, cover_path: str, max_edge: int = COVER_MAX_EDGE
     try:
         container = av.open(video_path)
     except _ffmpeg_errors(av) as exc:
-        raise MediaError("生成封面失败：这个视频读不出画面（%s）。" % (getattr(exc, "message", exc))) from exc
+        raise MediaError("Cover generation failed: no picture can be read from this video (%s)." % (getattr(exc, "message", exc))) from exc
     try:
         for frame in container.decode(video=0):
             image = frame.to_image().convert("RGB")
             image.thumbnail((int(max_edge), int(max_edge)))
             image.save(cover_path, "JPEG", quality=82)
             return {"cover_width": image.width, "cover_height": image.height}
-        raise MediaError("生成封面失败：这个视频里没有任何可解码的画面。")
+        raise MediaError("Cover generation failed: this video has no decodable frames.")
     finally:
         container.close()
 
@@ -373,7 +373,7 @@ def _decode_frames(path: str, target_fps: int,
     try:
         container = av.open(path)
     except _ffmpeg_errors(av) as exc:
-        raise MediaError("解码失败：这个视频读不出来（%s）。" % (getattr(exc, "message", exc))) from exc
+        raise MediaError("Decode failed: this video cannot be read (%s)." % (getattr(exc, "message", exc))) from exc
     try:
         stream = container.streams.video[0]
         num, den = _rate_pair(stream)
@@ -384,8 +384,8 @@ def _decode_frames(path: str, target_fps: int,
         estimate = _estimate_bytes(duration, plan["width"], plan["height"], target_fps)
         if estimate and estimate > MAX_DECODE_BYTES:
             raise MediaError(
-                "这个视频解码后约需 %.1f GB 内存（%d 帧 × %dx%d），超过了本节点允许的 %.1f GB。"
-                "请在节点上把「输出分辨率」调小，或先用其他工具把它缩小、裁短，再投放。"
+                "Decoding this video needs about %.1f GB of memory (%d frames × %dx%d), more than the %.1f GB this node allows. "
+                "Lower 'Output resolution' on the node, or shrink or trim the video with another tool before uploading it."
                 % (estimate / 1024 ** 3, int(duration * target_fps), plan["width"], plan["height"],
                    MAX_DECODE_BYTES / 1024 ** 3)
             )
@@ -406,7 +406,7 @@ def _decode_frames(path: str, target_fps: int,
             try:
                 return frame.reformat(**kwargs).to_ndarray(format="rgb24")
             except (AttributeError, TypeError, ValueError) as exc:
-                raise MediaError("这个视频缩小画面失败（%s）。请把「输出分辨率」改回原始再试。"
+                raise MediaError("Downscaling this video failed (%s). Set 'Output resolution' back to original and retry."
                                  % (getattr(exc, "message", exc) or exc)) from exc
 
         frames: List[torch.Tensor] = []
@@ -423,14 +423,14 @@ def _decode_frames(path: str, target_fps: int,
             target = int(math.ceil((seconds + span - origin) * target_fps - 1e-6))
             if (int(getattr(frame, "width", width)) != width
                     or int(getattr(frame, "height", height)) != height):
-                raise MediaError("这个视频在播放过程中改变了分辨率，无法作为一段连续输出。")
+                raise MediaError("This video changes resolution during playback and cannot be output as one continuous clip.")
             if target <= filled:
                 continue
             array = pixels(frame)
             if shape is None:
                 shape = array.shape
             elif tuple(array.shape) != tuple(shape):
-                raise MediaError("这个视频在播放过程中改变了分辨率，无法作为一段连续输出。")
+                raise MediaError("This video changes resolution during playback and cannot be output as one continuous clip.")
             tensor = torch.from_numpy(array)
             while filled < target:
                 frames.append(tensor)
@@ -441,7 +441,7 @@ def _decode_frames(path: str, target_fps: int,
                 logger.warning("[H3 LVM Uploads] stopped decoding after %d frames", MAX_DECODE_FRAMES)
                 break
         if not frames:
-            raise MediaError("解码失败：这个视频里没有任何可解码的画面。")
+            raise MediaError("Decode failed: this video has no decodable frames.")
         packed = torch.stack(frames) if len(frames) > 1 else frames[0].unsqueeze(0)
         frames.clear()
         video = packed.to(torch.float32).mul_(1.0 / 255.0)

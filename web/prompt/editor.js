@@ -25,7 +25,7 @@ function select(options, value, change, label) {
         const option = el("option", "", name); option.value = id; control.append(option);
     }
     if (![...control.options].some(o => o.value === String(value ?? "")) && value) {
-        const missing = el("option", "", "已失效 · " + value); missing.value = value; control.append(missing);
+        const missing = el("option", "", "Invalid · " + value); missing.value = value; control.append(missing);
     }
     control.value = value ?? "";
     control.addEventListener("change", () => change(control.value));
@@ -79,7 +79,7 @@ export class ComposerPanel {
     constructor({ node, api, graph, value, onChange }) {
         this.node = node; this.api = api; this.graph = graph; this.onChange = onChange;
         this.root = el("div", "h3p-root");
-        this.root.setAttribute("aria-label", "H3 提示词编排器");
+        this.root.setAttribute("aria-label", "H3 Prompt Composer");
         this.lifetime = new AbortController(); this.version = 0; this.disposed = false;
         for (const name of ["pointerdown", "mousedown", "click", "dblclick", "wheel", "keydown"]) {
             this.root.addEventListener(name, event => event.stopPropagation());
@@ -137,7 +137,7 @@ export class ComposerPanel {
             this.doc = parseDocument(raw); this.history = createHistory(this.doc);
             this.lastCompiled = null; this.version++; this.render(); this.scheduleCompile();
         } catch (error) {
-            this.root.replaceChildren(el("p", "h3p-error", "草稿读取失败，原文仍保留：" + error.message));
+            this.root.replaceChildren(el("p", "h3p-error", "Failed to read the draft; the original text is kept: " + error.message));
         }
     }
     commit(key) {
@@ -152,7 +152,7 @@ export class ComposerPanel {
     }
     scheduleCompile() {
         clearTimeout(this.compileTimer);
-        this.setStatus("正在编排…");
+        this.setStatus("Composing…");
         this.compileTimer = setTimeout(() => this.compileNow(), 300);
     }
     setStatus(text, error = false) {
@@ -164,7 +164,7 @@ export class ComposerPanel {
             body: JSON.stringify(body), signal: this.lifetime.signal,
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || `请求失败 ${response.status}`);
+        if (!response.ok) throw new Error(result.error || `Request failed ${response.status}`);
         return result;
     }
     async compileNow() {
@@ -191,10 +191,10 @@ export class ComposerPanel {
             details = el("details", "h3p-help");
             details.open = this.helpOpen?.get(key) ?? false;
             details.id = `h3p-help-${this.node.id}-${key}`;
-            const summary = el("summary", "", "使用说明");
+            const summary = el("summary", "", "Help");
             summary.hidden = true;
             details.append(summary);
-            const toggle = button("使用说明", "info-circle", () => {
+            const toggle = button("Help", "info-circle", () => {
                 details.open = !details.open;
                 this.helpOpen ??= new Map();
                 this.helpOpen.set(key, details.open);
@@ -209,7 +209,7 @@ export class ComposerPanel {
             update();
             for (const [index, text] of help.entries()) {
                 const row = el("div", index === 2 ? "h3p-guidance-caution" : "h3p-help-row");
-                row.append(el("strong", "", ["使用规则", "用法说明", "重点注意"][index]), el("p", "", text));
+                row.append(el("strong", "", ["Rules", "Example", "Important"][index]), el("p", "", text));
                 details.append(row);
             }
             heading.append(toggle);
@@ -224,7 +224,7 @@ export class ComposerPanel {
         const wrapper = el("div", "h3p-option-field");
         const description = el("div", "h3p-option-description");
         const details = el("details", "h3p-option-help");
-        details.append(el("summary", "", "详细说明"));
+        details.append(el("summary", "", "Details"));
         const full = el("p"); details.append(full);
         const update = current => {
             const item = options.find(o => o.value === current);
@@ -240,7 +240,7 @@ export class ComposerPanel {
     seconds(parent, name, milliseconds, change, path, disabled = false) {
         const control = input(milliseconds == null ? null : milliseconds / 1000,
             seconds => { change(seconds == null ? null : Math.round(seconds * 1000)); this.commit(path || name); }, name, "number");
-        control.disabled = disabled; control.placeholder = "待填写";
+        control.disabled = disabled; control.placeholder = "To fill in";
         return field(parent, name, control, path);
     }
     textEditor(parent, label, value, change, path) {
@@ -250,8 +250,8 @@ export class ComposerPanel {
         parent.append(wrapper); return wrapper;
     }
     speakers() {
-        return [["", "待选发声者"], ...this.doc.definitions.filter(d => d.kind === "Subject").map(d => [d.id, d.name || "未命名对象"]),
-            ["narrator", "独立旁白"]];
+        return [["", "Select speaker"], ...this.doc.definitions.filter(d => d.kind === "Subject").map(d => [d.id, d.name || "Unnamed object"]),
+            ["narrator", "Standalone narrator"]];
     }
     runElement(run, editor, save) {
         if (run.kind === "text") return document.createTextNode(run.text);
@@ -270,8 +270,8 @@ export class ComposerPanel {
             chip.classList.add("h3p-event");
             const time = input(run.start_ms == null ? null : run.start_ms / 1000, seconds => {
                 chip.h3Run.start_ms = seconds == null ? null : Math.round(seconds * 1000); save();
-            }, "镜头内时间点（秒）", "number");
-            time.title = "本段时间（秒），不吸附帧"; chip.append(time, document.createTextNode("秒 "));
+            }, "Time point within shot (s)", "number");
+            time.title = "Time within this clip (s); does not snap to frames"; chip.append(time, document.createTextNode("s "));
         } else if (run.kind === "dialogue") {
             chip.classList.add("h3p-dialogue");
             const row = el("span", "h3p-inline-controls");
@@ -280,28 +280,28 @@ export class ComposerPanel {
             row.append(select(this.speakers(), run.speaker, value => {
                 chip.h3Run.speaker = value; badge.dataset.speakerId = value;
                 narrator.hidden = value !== "narrator"; save();
-            }, "发声者"));
+            }, "Speaker"));
             row.append(select(LANGUAGES, run.language, value => {
                 chip.h3Run.language = value; this.lastLanguage = value; save();
-            }, "台词语言"));
-            const settings = el("details", "h3p-dialogue-settings"), toggle = el("summary", "", "发声设置");
+            }, "Line language"));
+            const settings = el("details", "h3p-dialogue-settings"), toggle = el("summary", "", "Voice settings");
             const settingsBody = el("span", "h3p-dialogue-options"); settings.append(toggle, settingsBody);
             const time = input(run.start_ms == null ? null : run.start_ms / 1000, seconds => {
                 chip.h3Run.start_ms = seconds == null ? null : Math.round(seconds * 1000); save();
-            }, "发声开始时间（秒）", "number");
-            field(settingsBody, "本段开始时间（秒）", time);
-            field(settingsBody, "发声形式", select(DELIVERY, run.delivery || "says", v => { chip.h3Run.delivery = v; save(); }, "发声形式"));
-            field(settingsBody, "语气", input(run.mood, v => { chip.h3Run.mood = v; save(); }, "语气"));
-            field(settingsBody, "重音", input(run.emphasis, v => { chip.h3Run.emphasis = v; save(); }, "重音"));
-            const narrator = field(settingsBody, "旁白声音描述", input(run.voice_description, v => {
+            }, "Speech start time (s)", "number");
+            field(settingsBody, "Start time in this clip (s)", time);
+            field(settingsBody, "Delivery", select(DELIVERY, run.delivery || "says", v => { chip.h3Run.delivery = v; save(); }, "Delivery"));
+            field(settingsBody, "Tone", input(run.mood, v => { chip.h3Run.mood = v; save(); }, "Tone"));
+            field(settingsBody, "Emphasis", input(run.emphasis, v => { chip.h3Run.emphasis = v; save(); }, "Emphasis"));
+            const narrator = field(settingsBody, "Narrator voice description", input(run.voice_description, v => {
                 chip.h3Run.voice_description = v; save();
-            }, "旁白声音描述"));
+            }, "Narrator voice description"));
             narrator.hidden = run.speaker !== "narrator"; row.append(settings); chip.append(row);
         }
         const content = el("span", "h3p-inline-text", run.text || "");
         content.contentEditable = "true"; content.dataset.runText = "true";
         content.setAttribute("role", "textbox");
-        content.setAttribute("aria-label", run.kind === "dialogue" ? "行内台词" : "时间点内容");
+        content.setAttribute("aria-label", run.kind === "dialogue" ? "Inline line" : "Time point content");
         content.addEventListener("keydown", event => {
             if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
                 event.preventDefault(); event.stopPropagation();
@@ -320,9 +320,9 @@ export class ComposerPanel {
         if (item?.thumbnail_url) {
             const image = el("img"); image.src = item.thumbnail_url; image.alt = ""; image.loading = "lazy"; chip.append(image);
         }
-        chip.append(document.createTextNode("@" + (item?.alias || item?.label || item?.name || "失效引用")));
+        chip.append(document.createTextNode("@" + (item?.alias || item?.label || item?.name || "Invalid reference")));
         chip.classList.toggle("h3p-invalid", !item || !!item.missing || !!item.skip);
-        chip.title = item?.source || (isDefinition ? "已定义对象" : "来源已失效");
+        chip.title = item?.source || (isDefinition ? "Defined object" : "Source no longer valid");
     }
     richEditor(parent, runs, change, path, dialogue = true, carry = false) {
         const editor = el("div", "h3p-editor"); editor.contentEditable = "true";
@@ -363,14 +363,14 @@ export class ComposerPanel {
         };
         const tools = el("div", "h3p-editor-tools");
         if (dialogue) {
-            const speech = button("插入台词", "comment", () => insert({
+            const speech = button("Insert line", "comment", () => insert({
                 kind: "dialogue", id: uid("line"), speaker: "", language: this.lastLanguage || "",
                 text: "", start_ms: null, delivery: "says", mood: "", emphasis: "",
             }));
-            speech.disabled = carry; speech.title = carry ? "承接裁切区不能安排台词" : "在上次光标位置插入台词";
-            tools.append(speech, button("插入时间点", "clock", () => insert({ kind: "event", start_ms: null, text: "" })));
+            speech.disabled = carry; speech.title = carry ? "No lines can be placed in the trimmed carry-over zone" : "Insert a line at the last cursor position";
+            tools.append(speech, button("Insert time point", "clock", () => insert({ kind: "event", start_ms: null, text: "" })));
         }
-        tools.append(button("引用素材或定义", "at", () => this.openReferenceMenu(editor, item => insert({
+        tools.append(button("Cite reference or definition", "at", () => this.openReferenceMenu(editor, item => insert({
             kind: "ref", target: item.target, id: item.id,
         }))));
         parent.append(editor, tools); return editor;
@@ -392,32 +392,32 @@ export class ComposerPanel {
     openReferenceMenu(editor, insert, query = "", assetsOnly = false) {
         this.closeReferenceMenu();
         const popup = el("div", "h3p-root h3p-reference-menu");
-        popup.setAttribute("role", "dialog"); popup.setAttribute("aria-label", "选择引用");
-        const search = input(query, value => list(value), "搜索素材或定义");
+        popup.setAttribute("role", "dialog"); popup.setAttribute("aria-label", "Choose reference");
+        const search = input(query, value => list(value), "Search references or definitions");
         const results = el("div", "h3p-reference-results");
-        popup.append(search, results, button("关闭", "times", () => this.closeReferenceMenu()));
+        popup.append(search, results, button("Close", "times", () => this.closeReferenceMenu()));
         const activeAssets = this.doc.assets.filter(asset => !asset.skip && !asset.missing);
         const activeIds = new Set(activeAssets.map(asset => asset.id));
         const items = [
             ...(assetsOnly ? [] : this.doc.definitions.filter(definition =>
                 definition.sources.every(source => activeIds.has(source.asset_id)))
-                .map(d => ({ ...d, target: "def", label: d.name, source: "已定义对象" }))),
+                .map(d => ({ ...d, target: "def", label: d.name, source: "Defined object" }))),
             ...activeAssets.map(a => ({ ...a, target: "ref", label: a.alias || a.label })),
         ];
         const list = filter => {
             results.replaceChildren();
             const visible = items.filter(item => `${item.label} ${item.source}`.toLowerCase().includes(filter.toLowerCase()));
             for (const item of visible) {
-                const control = button("", null, () => { this.closeReferenceMenu(); insert(item); }, "引用 " + item.label);
+                const control = button("", null, () => { this.closeReferenceMenu(); insert(item); }, "Cite " + item.label);
                 control.classList.add("h3p-reference-choice");
                 if (item.thumbnail_url) {
                     const image = el("img"); image.src = item.thumbnail_url; image.alt = item.label; image.loading = "lazy"; control.append(image);
                 }
-                const text = el("span"); text.append(el("strong", "", "@" + (item.label || "未命名")),
-                    el("small", "", (item.target === "def" ? "定义" : { image: "图片", audio: "音频", video: "视频" }[item.kind]) + " · " + item.source));
+                const text = el("span"); text.append(el("strong", "", "@" + (item.label || "Unnamed")),
+                    el("small", "", (item.target === "def" ? "Definition" : { image: "Image", audio: "Audio", video: "Video" }[item.kind]) + " · " + item.source));
                 control.append(text); control.disabled = !!item.missing || !!item.skip; results.append(control);
             }
-            if (!visible.length) results.append(el("p", "h3p-note", "没有匹配的引用。"));
+            if (!visible.length) results.append(el("p", "h3p-note", "No matching references."));
         };
         list(query);
         popup.addEventListener("pointerdown", event => { if (event.target.closest(".h3p-reference-choice")) event.preventDefault(); });
@@ -431,7 +431,7 @@ export class ComposerPanel {
         for (const chip of this.root.querySelectorAll("[data-ref-id]")) this.fillReference(chip);
     }
     async refreshAssets() {
-        this.refreshButton.disabled = true; this.setStatus("正在读取素材记录…");
+        this.refreshButton.disabled = true; this.setStatus("Reading reference records…");
         try {
             const { selectors, errors } = selectorsFromGraph(this.graph?._nodes || []);
             for (const selector of selectors) selector.previously_loaded = this.doc.assets.some(asset =>
@@ -443,10 +443,10 @@ export class ComposerPanel {
             const merged = mergeAssets(this.doc.assets, response.assets);
             this.doc.assets = merged.assets;
             if (!this.doc.text_fields) autoDefineAssets(this.doc);
-            this.assetNotice = `新增 ${merged.added}，更新 ${merged.updated}，失效或跳过 ${merged.missing}`;
-            const describe = row => `${selectors.find(item => item.node_id === row.node_id)?.node_title || `节点 ${row.node_id}`}：${row.message}`;
+            this.assetNotice = `Added ${merged.added}, updated ${merged.updated}, invalid or skipped ${merged.missing}`;
+            const describe = row => `${selectors.find(item => item.node_id === row.node_id)?.node_title || `Node ${row.node_id}`}: ${row.message}`;
             const notices = (response.notices || []).map(describe);
-            if (notices.length) this.assetNotice += "；" + notices.join("；");
+            if (notices.length) this.assetNotice += "; " + notices.join("; ");
             this.assetErrors = [...errors, ...response.errors.map(describe)];
             this.structural(() => {});
         } catch (error) { this.setStatus(error.message, true); }
@@ -463,8 +463,8 @@ export class ComposerPanel {
     previewAsset(asset) {
         this.closePreview();
         const dialog = el("dialog", "h3p-root h3p-media-dialog");
-        dialog.setAttribute("aria-label", "素材预览");
-        dialog.append(el("h3", "h3p-media-title", asset.alias || asset.label || "素材预览"));
+        dialog.setAttribute("aria-label", "Reference preview");
+        dialog.append(el("h3", "h3p-media-title", asset.alias || asset.label || "Reference preview"));
         const stage = el("div", "h3p-media-stage");
         const url = asset.preview_url || asset.thumbnail_url;
         if (url) {
@@ -485,18 +485,18 @@ export class ComposerPanel {
             stage.append(media);
         } else {
             dialog.dataset.media = "empty";
-            stage.append(el("p", "", "该归档没有可用播放文件或预览。"));
+            stage.append(el("p", "", "This archive has no playable file or preview."));
         }
         const close = () => this.closePreview();
         const footer = el("div", "h3p-media-footer");
-        footer.append(button("关闭", "times", close));
+        footer.append(button("Close", "times", close));
         dialog.append(stage, footer);
         dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
         dialog.addEventListener("close", () => { if (this.previewDialog === dialog) close(); });
         document.body.append(dialog); this.previewDialog = dialog; dialog.showModal();
     }
     renderAssets(parent) {
-        const { heading, body } = this.section("素材", "assets", parent);
+        const { heading, body } = this.section("References", "assets", parent);
         heading.classList.add("h3p-assets-heading");
         const disclosure = (name, target, collapsed, change, primary = false) => {
             const control = button("", null, () => {
@@ -512,22 +512,22 @@ export class ComposerPanel {
             const update = () => {
                 target.hidden = collapsed;
                 icon.className = "pi pi-" + (primary ? "chevron-right" : "angle-right");
-                if (label) label.textContent = collapsed ? "展开" : "收起";
-                const description = (collapsed ? "展开" : "收起") + name;
+                if (label) label.textContent = collapsed ? "Expand" : "Collapse";
+                const description = (collapsed ? "Expand " : "Collapse ") + name;
                 if (!primary) control.dataset.tooltip = description;
                 control.setAttribute("aria-label", description);
                 control.setAttribute("aria-expanded", String(!collapsed));
             };
             update(); return control;
         };
-        heading.append(disclosure("素材", body, !!this.doc.ui.assets_collapsed,
+        heading.append(disclosure("references", body, !!this.doc.ui.assets_collapsed,
             value => { this.doc.ui.assets_collapsed = value; }, true));
-        this.refreshButton = button("刷新素材", "refresh", () => this.refreshAssets()); heading.append(this.refreshButton);
+        this.refreshButton = button("Refresh references", "refresh", () => this.refreshAssets()); heading.append(this.refreshButton);
         if (this.assetNotice) body.append(el("p", "h3p-note", this.assetNotice));
         if (this.assetErrors?.length) body.append(el("p", "h3p-warning", this.assetErrors.join("\n")));
         const activeAssets = this.doc.assets.filter(asset => !asset.skip && !asset.missing);
-        if (!activeAssets.length) body.append(el("p", "h3p-note", "暂无已激活素材。"));
-        for (const [kind, label] of [["image", "图片"], ["audio", "音频"], ["video", "视频"]]) {
+        if (!activeAssets.length) body.append(el("p", "h3p-note", "No activated references yet."));
+        for (const [kind, label] of [["image", "Images"], ["audio", "Audio"], ["video", "Video"]]) {
             const assets = activeAssets.filter(asset => asset.kind === kind);
             if (!assets.length) continue;
             const group = el("section", "h3p-asset-group"); group.dataset.assetKind = kind;
@@ -545,25 +545,25 @@ export class ComposerPanel {
             const row = el("article", "h3p-asset-card");
             row.classList.toggle("h3p-invalid", !!asset.missing || !!asset.skip); row.dataset.assetId = asset.id;
             const preview = button("", asset.kind === "audio" ? "volume-up" : "play",
-                () => this.previewAsset(asset), "预览 " + asset.label);
+                () => this.previewAsset(asset), "Preview " + asset.label);
             preview.classList.add("h3p-asset-preview");
             if (asset.thumbnail_url) {
                 const image = el("img"); image.src = asset.thumbnail_url; image.alt = asset.label; image.loading = "lazy"; preview.prepend(image);
             }
             const name = el("div", "h3p-asset-name");
-            const labelTag = asset.slot ? "<" + ({ image: "Picture", audio: "Audio", video: "Video" }[asset.kind]) + " " + asset.slot + ">" : "未分配";
-            name.append(el("strong", "", asset.label), el("small", "", labelTag + " · " + asset.source + (asset.missing ? " · 已失效" : asset.skip ? " · 已跳过" : "")));
+            const labelTag = asset.slot ? "<" + ({ image: "Picture", audio: "Audio", video: "Video" }[asset.kind]) + " " + asset.slot + ">" : "Unassigned";
+            name.append(el("strong", "", asset.label), el("small", "", labelTag + " · " + asset.source + (asset.missing ? " · invalid" : asset.skip ? " · skipped" : "")));
             name.title = asset.label + "\n" + labelTag + "\n" + asset.source;
             row.append(preview, name);
             const fields = el("div", "h3p-asset-fields"); row.append(fields);
-            field(fields, "别名", input(asset.alias, v => { asset.alias = v; this.commit("asset." + asset.id); }, "显示别名"));
-            if (asset.mapping_changed) row.append(el("span", "h3p-warning", "接线编号已变化，请重新确认正式编号。"));
+            field(fields, "Alias", input(asset.alias, v => { asset.alias = v; this.commit("asset." + asset.id); }, "Display alias"));
+            if (asset.mapping_changed) row.append(el("span", "h3p-warning", "The wired number changed; please reconfirm the formal number."));
             const purposes = ASSET_PURPOSES[asset.kind] || [];
             const currentPurpose = this.doc.definitions.find(d =>
                 d.sources.some(s => s.asset_id === asset.id) && d.kind !== "Subject"
             )?.purpose || (asset.kind === "image" ? "first frame" : asset.kind === "video" ? "camera and pacing reference" : "voice");
             const purposeKey = purposes.find(p => p[1] && currentPurpose.includes(p[0].split(":")[1]))?.[0] || purposes[0]?.[0];
-            field(fields, "用途", select(
+            field(fields, "Purpose", select(
                 purposes.map(p => [p[0], p[1]]),
                 purposeKey,
                 value => this.structural(() => {
@@ -572,26 +572,26 @@ export class ComposerPanel {
                     );
                     applyAssetPurpose(this.doc, asset.id, value);
                 }),
-                "素材用途"
+                "Reference purpose"
             ));
             const slot = input(asset.slot, v => {
                 asset.slot = v; asset.mapping_changed = false; this.commit("slot." + asset.id);
-            }, "正式输入编号", "number");
-            slot.step = "1"; slot.min = "1"; slot.max = "99"; slot.placeholder = "待确认";
-            field(fields, { image: "Picture", audio: "Audio", video: "Video" }[asset.kind] + " 编号", slot);
+            }, "Formal input number", "number");
+            slot.step = "1"; slot.min = "1"; slot.max = "99"; slot.placeholder = "Unconfirmed";
+            field(fields, { image: "Picture", audio: "Audio", video: "Video" }[asset.kind] + " No.", slot);
             if (asset.kind === "video") {
-                row.append(checkbox("使用原音轨", asset.audio_enabled, v => {
+                row.append(checkbox("Use original audio", asset.audio_enabled, v => {
                     this.structural(() => { asset.audio_enabled = v; });
                 }));
                 if (asset.audio_enabled) {
-                    const audioSlot = input(asset.audio_slot, v => { asset.audio_slot = v; this.commit("audio-slot." + asset.id); }, "原音轨 Audio 编号", "number");
-                    audioSlot.min = "1"; audioSlot.step = "1"; field(row, "原音轨 Audio 编号", audioSlot);
+                    const audioSlot = input(asset.audio_slot, v => { asset.audio_slot = v; this.commit("audio-slot." + asset.id); }, "Original-track Audio No.", "number");
+                    audioSlot.min = "1"; audioSlot.step = "1"; field(row, "Original-track Audio No.", audioSlot);
                 }
             }
             parent.append(row);
     }
     renderDefinitions(parent) {
-        const { body } = this.section("主体定义", "definitions", parent);
+        const { body } = this.section("Subject definitions", "definitions", parent);
         let subjectNumber = 0;
         for (const definition of this.doc.definitions.filter(item => item.kind === "Subject")) {
             const number = ++subjectNumber, entry = el("div", "h3p-definition");
@@ -599,15 +599,15 @@ export class ComposerPanel {
             const title = el("div", "h3p-entry-heading");
             title.append(el("strong", "", `Subject ${number}`), button("", "trash", () => this.structural(() => {
                 this.doc.definitions = this.doc.definitions.filter(item => item.id !== definition.id);
-            }), "删除定义（可撤销）"));
+            }), "Delete definition (undoable)"));
             entry.append(title);
             const sources = definition.sources.length ? definition.sources : [{ asset_id: "", role: "" }];
             for (const [index, source] of sources.entries()) {
                 const row = el("div", "h3p-row");
                 const choices = this.doc.assets.filter(asset =>
                     !asset.skip && !asset.missing && ["image", "video"].includes(asset.kind));
-                field(row, index ? `选择素材 ${index + 1}` : "选择素材", select(
-                    [["", "选择素材"], ...choices.map(asset => [asset.id, `@${asset.alias || asset.label}${asset.skip || asset.missing ? "（失效）" : ""}`])],
+                field(row, index ? `Choose reference ${index + 1}` : "Choose reference", select(
+                    [["", "Choose reference"], ...choices.map(asset => [asset.id, `@${asset.alias || asset.label}${asset.skip || asset.missing ? " (invalid)" : ""}`])],
                     choices.some(asset => asset.id === source.asset_id) ? source.asset_id : "", value => this.structural(() => {
                         if (!definition.sources.length) definition.sources.push(source);
                         source.asset_id = value;
@@ -615,53 +615,53 @@ export class ComposerPanel {
                             const asset = this.doc.assets.find(item => item.id === value);
                             definition.name = asset?.alias || asset?.label || "";
                         }
-                    }), `Subject ${number} 素材 ${index + 1}`));
-                if (index) row.append(button("", "times", () => this.structural(() => definition.sources.splice(index, 1)), "移除此素材"));
+                    }), `Subject ${number} reference ${index + 1}`));
+                if (index) row.append(button("", "times", () => this.structural(() => definition.sources.splice(index, 1)), "Remove this reference"));
                 else row.append(button("", "plus", () => this.structural(() => {
                     if (!definition.sources.length) definition.sources.push(sources[0]);
                     definition.sources.push({ asset_id: "", role: "" });
-                }), "添加素材"));
+                }), "Add reference"));
                 entry.append(row);
                 if (source.asset_id && !choices.some(asset => asset.id === source.asset_id)) {
-                    entry.append(el("p", "h3p-warning", "原绑定素材未激活或已失效，请重新选择。"));
+                    entry.append(el("p", "h3p-warning", "The bound reference is not activated or no longer valid; please choose again."));
                 }
-                if (source.role) this.textEditor(entry, "素材分工", source.role, value => {
+                if (source.role) this.textEditor(entry, "Reference role", source.role, value => {
                     source.role = value;
                 }, `definitions.${definition.id}.sources.${index}`);
             }
             const grid = el("div", "h3p-grid");
-            const type = input("可复用对象", () => {}, "定义类型"); type.readOnly = true;
-            field(grid, "定义类型", type);
-            field(grid, "用途", select(PURPOSES.Subject, definition.purpose, value => {
+            const type = input("Reusable object", () => {}, "Definition type"); type.readOnly = true;
+            field(grid, "Definition type", type);
+            field(grid, "Purpose", select(PURPOSES.Subject, definition.purpose, value => {
                 definition.purpose = value; this.commit("definitions." + definition.id + ".purpose");
-            }, "定义用途"));
+            }, "Definition purpose"));
             entry.append(grid);
-            this.textEditor(entry, "描述", definition.description, value => {
+            this.textEditor(entry, "Description", definition.description, value => {
                 definition.description = value;
             }, "definitions." + definition.id);
             body.append(entry);
         }
-        body.append(button("添加 Subject", "plus", () => this.structural(() => this.doc.definitions.push({
+        body.append(button("Add Subject", "plus", () => this.structural(() => this.doc.definitions.push({
             id: uid("definition"), name: "", kind: "Subject", purpose: "character", description: "",
             sources: [], relation: "fully_preserved", keep: "", change: "", scope: [],
         }))));
         const independent = el("details", "h3p-independent-definitions");
         independent.open = this.independentOpen ?? this.doc.definitions.some(item => item.kind !== "Subject");
         independent.addEventListener("toggle", () => { if (independent.isConnected) this.independentOpen = independent.open; });
-        independent.append(el("summary", "", "独立参考 · Picture / Video / Audio"));
+        independent.append(el("summary", "", "Standalone references · Picture / Video / Audio"));
         const independentBody = el("div", "h3p-section-body"); independent.append(independentBody); body.append(independent);
         for (const definition of this.doc.definitions.filter(item => item.kind !== "Subject")) {
             const entry = el("div", "h3p-definition"), title = el("div", "h3p-entry-heading");
             entry.dataset.independentId = definition.id;
-            title.append(el("strong", "", definition.name || "未命名定义"),
+            title.append(el("strong", "", definition.name || "Unnamed definition"),
                 button("", "trash", () => this.structural(() => {
                     this.doc.definitions = this.doc.definitions.filter(d => d.id !== definition.id);
-                }), "删除定义（可撤销）"));
+                }), "Delete definition (undoable)"));
             entry.append(title);
             const source = definition.sources[0];
             const activeAssets = this.doc.assets.filter(asset => !asset.skip && !asset.missing);
             const asset = activeAssets.find(item => item.id === source?.asset_id);
-            field(entry, "选择素材", select([["", "选择素材"], ...activeAssets.map(item => [item.id, `@${item.alias || item.label}`])],
+            field(entry, "Choose reference", select([["", "Choose reference"], ...activeAssets.map(item => [item.id, `@${item.alias || item.label}`])],
                 asset?.id || "", value => this.structural(() => {
                     const selected = activeAssets.find(item => item.id === value);
                     definition.sources = value ? [{ asset_id: value, role: source?.role || "" }] : [];
@@ -674,34 +674,34 @@ export class ComposerPanel {
                         definition.relation = definition.kind === "Audio" ? "reference" : "fully_preserved";
                         definition.purpose = PURPOSES[definition.kind][0][0];
                     }
-                }), "独立参考素材"));
-            if (source?.asset_id && !asset) entry.append(el("p", "h3p-warning", "原绑定素材未激活或已失效，请重新选择。"));
-            if (definition.sources.length > 1) entry.append(el("p", "h3p-warning", "独立参考需绑定一个素材，请重新选择。"));
+                }), "Standalone reference"));
+            if (source?.asset_id && !asset) entry.append(el("p", "h3p-warning", "The bound reference is not activated or no longer valid; please choose again."));
+            if (definition.sources.length > 1) entry.append(el("p", "h3p-warning", "A standalone reference must be bound to exactly one reference; please choose again."));
             const kinds = !asset ? [] : asset.kind === "image" ? ["Picture"] : asset.kind === "audio" ? ["Audio"]
                 : ["Video", ...(asset.audio_enabled ? ["Audio"] : [])];
             const ways = kinds.flatMap(kind => PURPOSES[kind].map(([purpose, label]) => [`${kind}:${purpose}`, label]));
-            const way = select(ways.length ? ways : [["", "先选择素材"]], asset ? `${definition.kind}:${definition.purpose}` : "",
+            const way = select(ways.length ? ways : [["", "Choose a reference first"]], asset ? `${definition.kind}:${definition.purpose}` : "",
                 value => this.structural(() => {
                     const [kind, purpose] = value.split(":");
                     if (definition.kind !== kind) definition.relation = kind === "Audio" ? "reference" : "fully_preserved";
                     definition.kind = kind; definition.purpose = purpose;
-                }), "参考方式");
-            way.disabled = !asset; field(entry, "参考方式", way);
-            this.textEditor(entry, "定义", definition.description, value => {
+                }), "Reference mode");
+            way.disabled = !asset; field(entry, "Reference mode", way);
+            this.textEditor(entry, "Definition", definition.description, value => {
                 definition.description = value;
             }, "definitions." + definition.id);
             if (source?.role) {
-                this.textEditor(entry, "素材分工", source.role, value => { source.role = value; }, `definitions.${definition.id}.sources.0`);
+                this.textEditor(entry, "Reference role", source.role, value => { source.role = value; }, `definitions.${definition.id}.sources.0`);
             }
             if (definition.kind === "Audio" && definition.purpose === "voice") {
-                field(entry, "绑定发声者", select(this.speakers(), definition.speaker, value => {
+                field(entry, "Bind speaker", select(this.speakers(), definition.speaker, value => {
                     definition.speaker = value; this.commit();
-                }, "音色绑定发声者"));
+                }, "Speaker bound to voice"));
             }
-            if (definition.kind === "Picture") this.seconds(entry, "锚点时间（秒，可选）", definition.anchor_ms, v => { definition.anchor_ms = v; }, "definitions." + definition.id + ".anchor_ms");
+            if (definition.kind === "Picture") this.seconds(entry, "Anchor time (s, optional)", definition.anchor_ms, v => { definition.anchor_ms = v; }, "definitions." + definition.id + ".anchor_ms");
             independentBody.append(entry);
         }
-        independentBody.append(button("添加独立参考", "plus", () => this.structural(() => {
+        independentBody.append(button("Add standalone reference", "plus", () => this.structural(() => {
             this.independentOpen = true;
             this.doc.definitions.push({
                 id: uid("definition"), name: "", kind: "Picture", purpose: "first frame", description: "",
@@ -710,19 +710,19 @@ export class ComposerPanel {
         })));
     }
     renderRetention(parent) {
-        const { body } = this.section("保留分析", "retention", parent);
-        if (!this.doc.definitions.length) body.append(el("p", "h3p-note", "暂无定义。"));
+        const { body } = this.section("Retention analysis", "retention", parent);
+        if (!this.doc.definitions.length) body.append(el("p", "h3p-note", "No definitions yet."));
         for (const definition of this.doc.definitions) {
             const entry = el("div", "h3p-definition");
-            entry.append(el("h4", "", definition.name || "未命名定义"));
-            this.optionField(entry, "参考关系", definition.kind === "Audio" ? AUDIO : VISUAL, definition.relation,
+            entry.append(el("h4", "", definition.name || "Unnamed definition"));
+            this.optionField(entry, "Reference relation", definition.kind === "Audio" ? AUDIO : VISUAL, definition.relation,
                 value => this.structural(() => { definition.relation = value; }));
-            this.textEditor(entry, "保留内容", definition.keep, v => { definition.keep = v; }, "definitions." + definition.id + ".keep");
-            this.textEditor(entry, "修改内容", definition.change, v => { definition.change = v; }, "definitions." + definition.id + ".change");
-            if (definition.relation === "attribute_transfer") this.textEditor(entry, "转移到哪个目标", definition.transfer_target,
+            this.textEditor(entry, "Keep", definition.keep, v => { definition.keep = v; }, "definitions." + definition.id + ".keep");
+            this.textEditor(entry, "Change", definition.change, v => { definition.change = v; }, "definitions." + definition.id + ".change");
+            if (definition.relation === "attribute_transfer") this.textEditor(entry, "Transfer target", definition.transfer_target,
                 v => { definition.transfer_target = v; }, "definitions." + definition.id + ".transfer_target");
             const scope = el("div", "h3p-scope");
-            scope.append(checkbox("全段生效", !definition.scope?.length, v => this.structural(() => {
+            scope.append(checkbox("Applies to whole clip", !definition.scope?.length, v => this.structural(() => {
                 definition.scope = v ? [] : [this.doc.shots[0].id];
             })));
             if (definition.scope?.length) {
@@ -731,74 +731,74 @@ export class ComposerPanel {
                         definition.scope = checked ? [...definition.scope, shot.id] : definition.scope.filter(id => id !== shot.id);
                     });
                 }));
-                if (definition.scope.some(id => !shotLabels(this.doc).some(shot => shot.id === id))) scope.append(el("span", "h3p-error", "包含已删除镜头，请重新指定。"));
+                if (definition.scope.some(id => !shotLabels(this.doc).some(shot => shot.id === id))) scope.append(el("span", "h3p-error", "Includes a deleted shot; please set again."));
             }
             entry.append(scope); body.append(entry);
         }
     }
     renderMC(parent) {
-        const { body, section } = this.section("Motion Context 接续", "mc", parent);
+        const { body, section } = this.section("Motion Context continuation", "mc", parent);
         section.classList.add("h3p-subsection");
-        body.append(checkbox("本段使用 Motion Context", this.doc.mc.enabled, value => this.structural(() => { this.doc.mc.enabled = value; })));
+        body.append(checkbox("Use Motion Context for this clip", this.doc.mc.enabled, value => this.structural(() => { this.doc.mc.enabled = value; })));
         if (!this.doc.mc.enabled) return;
         const mc = this.doc.mc, grid = el("div", "h3p-grid");
         const candidates = mcCandidates(this.graph?._nodes || []);
         if (candidates.length) {
-            field(body, "工作流接续节点", select([["", "选择节点核对"], ...candidates.map(c => [c.id, `${c.label} · 节点 ${c.id}`])],
-                mc.node_id, id => this.structural(() => { mc.node_id = id; mc.source = "manual"; }), "工作流接续节点"));
+            field(body, "Workflow continuation node", select([["", "Choose node to check"], ...candidates.map(c => [c.id, `${c.label} · node ${c.id}`])],
+                mc.node_id, id => this.structural(() => { mc.node_id = id; mc.source = "manual"; }), "Workflow continuation node"));
             const selected = candidates.find(c => c.id === mc.node_id);
             if (selected) body.append(el("p", "h3p-note",
-                `该节点请求上下文 ${selected.requested ?? "未知"} 帧，${selected.hasContext ? "已接入上下文来源" : "未接入上下文来源"}。请求值不等于实际执行值；以下边界仍需接线或手动确认。`));
+                `This node requests ${selected.requested ?? "unknown"} context frames; ${selected.hasContext ? "a context source is connected" : "no context source is connected"}. The requested value is not the actual executed value; the boundaries below still need wiring or manual confirmation.`));
         }
         body.append(grid);
-        for (const [key, name] of [["overlap_frames", "实际重叠帧数"], ["trim_frames", "实际裁切帧数"], ["fps", "实际帧率"]]) {
+        for (const [key, name] of [["overlap_frames", "Actual overlap frames"], ["trim_frames", "Actual trim frames"], ["fps", "Actual frame rate"]]) {
             const control = input(mc[key], value => { mc[key] = value; mc.source = "manual"; this.commit("mc." + key); this.updateMCStatus(); }, name, "number");
-            control.step = "1"; control.placeholder = "待确认"; field(grid, name, control, "mc." + key);
+            control.step = "1"; control.placeholder = "Unconfirmed"; field(grid, name, control, "mc." + key);
         }
         this.mcStatus = el("p", "h3p-note"); body.append(this.mcStatus); this.updateMCStatus();
-        field(body, "重叠结束后", select([["continue", "继续 Shot 1"], ["cut", "切入 Shot 2"]], mc.mode,
-            value => this.structural(() => { mc.mode = value; }), "重叠结束后"));
+        field(body, "After overlap ends", select([["continue", "Continue Shot 1"], ["cut", "Cut to Shot 2"]], mc.mode,
+            value => this.structural(() => { mc.mode = value; }), "After overlap ends"));
         const carry = el("div", "h3p-field"); carry.dataset.path = "mc.carry";
-        carry.append(el("span", "h3p-label", "Shot 1 · 承接区（裁切区无台词）"));
+        carry.append(el("span", "h3p-label", "Shot 1 · Carry-over zone (no lines in trimmed zone)"));
         this.richEditor(carry, mc.carry, runs => { mc.carry = runs; }, "mc.carry", true, true); body.append(carry);
-        body.append(button("插入承接描述", "plus", () => this.structural(() => {
+        body.append(button("Insert carry-over description", "plus", () => this.structural(() => {
             mc.carry.push({ kind: "text", text: "Continue the preceding clip's ending motion, gaze and camera trajectory naturally through the overlap, without freezing or introducing new dialogue." });
         })));
     }
     updateMCStatus() {
         if (!this.mcStatus) return;
-        const mc = this.doc.mc, seconds = frames => frames == null || !mc.fps ? "待确认" : `${(frames / mc.fps).toFixed(3)} 秒`;
-        this.mcStatus.textContent = `重叠：${seconds(mc.overlap_frames)}；实际裁切：${seconds(mc.trim_frames)}。边界按帧数 ÷ 帧率计算，不用显示舍入值做检查。`;
+        const mc = this.doc.mc, seconds = frames => frames == null || !mc.fps ? "unconfirmed" : `${(frames / mc.fps).toFixed(3)} s`;
+        this.mcStatus.textContent = `Overlap: ${seconds(mc.overlap_frames)}; actual trim: ${seconds(mc.trim_frames)}. Boundaries are computed as frames ÷ frame rate; the rounded display value is not used for checks.`;
     }
     renderShots(parent) {
-        const { body, section } = this.section("镜头", "shots", parent);
+        const { body, section } = this.section("Shots", "shots", parent);
         section.classList.add("h3p-subsection");
         const cut = this.doc.mc.enabled && this.doc.mc.mode === "cut";
         for (const [index, shot] of this.doc.shots.entries()) {
             const wrapper = el("section", "h3p-shot"); wrapper.dataset.path = "shots." + shot.id;
             const title = el("div", "h3p-entry-heading"), label = `Shot ${index + (cut ? 2 : 1)}`;
-            title.append(el("h4", "", label + (index === 0 && this.doc.mc.enabled ? " · 保留区" : "")));
+            title.append(el("h4", "", label + (index === 0 && this.doc.mc.enabled ? " · kept zone" : "")));
             const tools = el("div", "h3p-row");
             const collapse = button("", shot.collapsed ? "chevron-down" : "chevron-up", () => {
                 this.structural(() => { shot.collapsed = !shot.collapsed; });
-            }, shot.collapsed ? "展开镜头" : "收起镜头");
+            }, shot.collapsed ? "Expand shot" : "Collapse shot");
             tools.append(collapse);
             if (index > 0) {
-                const up = button("", "arrow-up", () => this.structural(() => moveShot(this.doc, shot.id, -1)), "上移镜头");
+                const up = button("", "arrow-up", () => this.structural(() => moveShot(this.doc, shot.id, -1)), "Move shot up");
                 up.disabled = index === 1;
-                const down = button("", "arrow-down", () => this.structural(() => moveShot(this.doc, shot.id, 1)), "下移镜头");
+                const down = button("", "arrow-down", () => this.structural(() => moveShot(this.doc, shot.id, 1)), "Move shot down");
                 down.disabled = index === this.doc.shots.length - 1;
-                tools.append(up, down, button("", "trash", () => this.structural(() => removeShot(this.doc, shot.id)), "删除镜头（可撤销）"));
+                tools.append(up, down, button("", "trash", () => this.structural(() => removeShot(this.doc, shot.id)), "Delete shot (undoable)"));
             }
             title.append(tools); wrapper.append(title);
             if (index === 0) wrapper.append(el("p", "h3p-note", cut
-                ? "在实际裁切边界切入；时间由帧数与帧率推导，保留区正文不会因切换 MC 模式丢失。"
-                : "从 0 秒开始；正文内可插入独立动作或发声时间点。"));
-            else this.seconds(wrapper, "切镜开始时间（秒）", shot.start_ms, v => { shot.start_ms = v; }, "shots." + shot.id + ".start_ms");
+                ? "Cuts in at the actual trim boundary; the time is derived from frame count and frame rate, and the kept-zone text is not lost when switching MC mode."
+                : "Starts at 0 s; you can insert separate action or speech time points in the body."));
+            else this.seconds(wrapper, "Cut start time (s)", shot.start_ms, v => { shot.start_ms = v; }, "shots." + shot.id + ".start_ms");
             if (!shot.collapsed) this.richEditor(wrapper, shot.runs, runs => { shot.runs = runs; }, "shots." + shot.id);
             body.append(wrapper);
         }
-        body.append(button("添加 Shot", "plus", () => this.structural(() => addShot(this.doc))));
+        body.append(button("Add Shot", "plus", () => this.structural(() => addShot(this.doc))));
     }
     render() {
         const scrollTop = this.body?.scrollTop ?? 0;
@@ -812,14 +812,14 @@ export class ComposerPanel {
             this.root.replaceChildren();
             this.topbar = el("div", "h3p-topbar"); this.modes = el("div", "h3p-modes");
             this.modeButtons = new Map();
-            for (const [mode, label] of [["compose", "编排模式"], ["native", "原生输入模式"]]) {
+            for (const [mode, label] of [["compose", "Compose mode"], ["native", "Native input mode"]]) {
                 const control = button(label, mode === "compose" ? "sliders-h" : "align-left", () => {
                     if (this.doc.mode !== mode) this.structural(() => { this.doc.mode = mode; });
                 });
                 this.modeButtons.set(mode, control); this.modes.append(control);
             }
             const history = el("div", "h3p-row");
-            history.append(button("", "undo", () => this.undo(), "撤销"), button("", "refresh", () => this.redo(), "重做"));
+            history.append(button("", "undo", () => this.undo(), "Undo"), button("", "refresh", () => this.redo(), "Redo"));
             this.topbar.append(this.modes, history); this.root.append(this.topbar);
             this.status = el("div", "h3p-status"); this.status.setAttribute("role", "status"); this.root.append(this.status);
             this.body = el("div", "h3p-body"); this.root.append(this.body);
@@ -831,13 +831,13 @@ export class ComposerPanel {
         const body = this.body; body.replaceChildren();
         this.renderAssets(body);
         if (this.doc.mode === "native") {
-            const native = el("textarea", "h3p-native"); native.setAttribute("aria-label", "原生提示词");
+            const native = el("textarea", "h3p-native"); native.setAttribute("aria-label", "Native prompt");
             native.value = this.doc.native_text; native.spellcheck = false;
             native.addEventListener("input", () => { this.doc.native_text = native.value; this.commit("native_text"); });
-            field(body, "原生提示词", native, "native_text");
+            field(body, "Native prompt", native, "native_text");
         } else {
             this.renderDefinitions(body);
-            const { body: settings } = this.section("概要", "summary", body);
+            const { body: settings } = this.section("Summary", "summary", body);
             const taskArea = el("div", "h3p-tasks"); settings.append(taskArea);
             for (const task of TASKS) {
                 const row = el("div", "h3p-task");
@@ -845,28 +845,28 @@ export class ComposerPanel {
                     this.doc.tasks = checked ? [...this.doc.tasks, task.value] : this.doc.tasks.filter(t => t !== task.value); this.commit();
                 }));
                 const details = el("details", "h3p-option-help");
-                details.append(el("summary", "", "说明"), el("p", "", task.detail)); row.append(el("small", "", task.short), details); taskArea.append(row);
+                details.append(el("summary", "", "Info"), el("p", "", task.detail)); row.append(el("small", "", task.short), details); taskArea.append(row);
             }
-            this.seconds(settings, "本段总时长（秒）", this.doc.duration_ms, v => { this.doc.duration_ms = v; }, "duration_ms");
-            this.textEditor(settings, "概要", this.doc.summary, v => { this.doc.summary = v; }, "summary");
+            this.seconds(settings, "Total clip duration (s)", this.doc.duration_ms, v => { this.doc.duration_ms = v; }, "duration_ms");
+            this.textEditor(settings, "Summary", this.doc.summary, v => { this.doc.summary = v; }, "summary");
             this.renderRetention(body);
-            const { body: detailed } = this.section("详细描述", "detailed", body);
-            this.textEditor(detailed, "总体画风与光照", this.doc.style, v => { this.doc.style = v; }, "style");
+            const { body: detailed } = this.section("Detailed description", "detailed", body);
+            this.textEditor(detailed, "Overall style & lighting", this.doc.style, v => { this.doc.style = v; }, "style");
             this.renderMC(detailed); this.renderShots(detailed);
-            const { body: sound } = this.section("环境声音", "sound", body);
-            this.textEditor(sound, "环境与物理声音", this.doc.soundscape, v => { this.doc.soundscape = v; }, "soundscape");
-            const { body: music } = this.section("观众配乐", "music", body);
-            music.append(checkbox("有观众配乐", this.doc.music.enabled, value => this.structural(() => { this.doc.music.enabled = value; })));
-            if (this.doc.music.enabled) this.textEditor(music, "配乐需求", this.doc.music.text, v => { this.doc.music.text = v; }, "music.text");
+            const { body: sound } = this.section("Ambient sound", "sound", body);
+            this.textEditor(sound, "Ambient & physical sound", this.doc.soundscape, v => { this.doc.soundscape = v; }, "soundscape");
+            const { body: music } = this.section("Audience score", "music", body);
+            music.append(checkbox("Has audience score", this.doc.music.enabled, value => this.structural(() => { this.doc.music.enabled = value; })));
+            if (this.doc.music.enabled) this.textEditor(music, "Score requirements", this.doc.music.text, v => { this.doc.music.text = v; }, "music.text");
         }
-        const { body: output, heading } = this.section("输出与检查", "output", body);
-        heading.append(button("复制输出", "copy", async () => {
+        const { body: output, heading } = this.section("Output & checks", "output", body);
+        heading.append(button("Copy output", "copy", async () => {
             const result = await this.compileNow(); if (result) await this.copy(result.prompt);
         }));
-        if (this.doc.mode === "compose") output.append(button("从编排结果填入原生模式", "arrow-right", () => this.prepareNative(output)));
+        if (this.doc.mode === "compose") output.append(button("Fill native mode from composed result", "arrow-right", () => this.prepareNative(output)));
         this.issuesArea = el("div", "h3p-issues"); output.append(this.issuesArea);
         this.previewArea = el("div", "h3p-preview-area"); output.append(this.previewArea);
-        output.insertBefore(el("p", "", "点击下方按钮切换六段式输出："), this.issuesArea.nextSibling);
+        output.insertBefore(el("p", "", "Click the buttons below to switch between the six output sections:"), this.issuesArea.nextSibling);
         this.renderResults();
         body.scrollTop = scrollTop;
         if (this.renderedMode && this.renderedMode !== this.doc.mode) this.reveal(body);
@@ -877,10 +877,10 @@ export class ComposerPanel {
         parent.querySelector(".h3p-native-replace")?.remove();
         const replacement = el("div", "h3p-native-replace");
         const preview = el("pre", "h3p-output-text", result.prompt);
-        replacement.append(el("p", "", this.doc.native_text ? "已有原生草稿。确认后替换为以下内容：" : "确认填入以下编排结果："),
-            preview, button("确认填入并切换", "check", () => this.structural(() => {
+        replacement.append(el("p", "", this.doc.native_text ? "A native draft already exists. Confirm to replace it with the following:" : "Confirm filling in the composed result below:"),
+            preview, button("Confirm & switch", "check", () => this.structural(() => {
                 this.doc.native_text = result.prompt; this.doc.mode = "native";
-            })), button("取消", "times", () => replacement.remove()));
+            })), button("Cancel", "times", () => replacement.remove()));
         parent.prepend(replacement);
     }
     rememberOutputState() {
@@ -896,11 +896,11 @@ export class ComposerPanel {
         const editingOverride = this.previewArea.contains(document.activeElement)
             && document.activeElement.classList.contains("h3p-override");
         this.issuesArea.replaceChildren();
-        if (!this.lastCompiled) { this.setStatus("正在编排…"); return; }
+        if (!this.lastCompiled) { this.setStatus("Composing…"); return; }
         const result = this.lastCompiled;
         const errors = result.issues.filter(row => row.level === "error").length;
         const warnings = result.issues.length - errors;
-        this.setStatus(`${errors} 个错误，${warnings} 条提醒 · ${result.translation}`, errors > 0);
+        this.setStatus(`${errors} errors, ${warnings} notices · ${result.translation}`, errors > 0);
         for (const row of result.issues) {
             const control = button(row.message, row.level === "error" ? "exclamation-circle" : "info-circle", () => {
                 const candidates = [...this.root.querySelectorAll("[data-path]")];
@@ -908,7 +908,7 @@ export class ComposerPanel {
                     .sort((a, b) => b.dataset.path.length - a.dataset.path.length)[0];
                 target?.scrollIntoView({ block: "center", behavior: "smooth" });
                 target?.querySelector("input,[contenteditable=true],textarea")?.focus();
-            }, row.path + "：" + row.message);
+            }, row.path + ": " + row.message);
             control.classList.add(row.level === "error" ? "h3p-error" : "h3p-warning"); this.issuesArea.append(control);
         }
         for (const badge of this.root.querySelectorAll("[data-speaker-id]")) badge.textContent = result.speaker_map[badge.dataset.speakerId] || "S?";
@@ -919,7 +919,7 @@ export class ComposerPanel {
             if (this.body) this.body.scrollTop = scrollTop;
             return;
         }
-        const names = ["定义", "概要", "保留关系", "详细镜头", "环境声音", "观众配乐"];
+        const names = ["Definitions", "Summary", "Retention", "Shots", "Ambient sound", "Audience score"];
         const outputTabs = el("div", "h3p-output-tabs");
         const outputBodies = el("div", "h3p-output-bodies");
         const outputViews = [];
@@ -931,13 +931,13 @@ export class ComposerPanel {
             body.dataset.outputField = key;
             const override = this.doc.overrides[key];
             const controls = el("div", "h3p-row");
-            controls.append(checkbox("手动修改并锁定此段", override?.locked, locked => this.structural(() => {
+            controls.append(checkbox("Edit manually and lock this section", override?.locked, locked => this.structural(() => {
                 this.doc.overrides[key] = { text: override?.text ?? result.fields[key], locked };
             })));
             body.append(el("small", "h3p-official-field", key), controls);
             if (override?.locked) {
                 const textarea = el("textarea", "h3p-override"); textarea.value = override.text;
-                textarea.setAttribute("aria-label", names[index] + "锁定文本");
+                textarea.setAttribute("aria-label", names[index] + " locked text");
                 textarea.addEventListener("input", () => { override.text = textarea.value; this.commit("override." + key); });
                 body.append(textarea);
             } else body.append(el("pre", "h3p-output-text", result.fields[key]));
@@ -960,8 +960,8 @@ export class ComposerPanel {
         if (this.body) this.body.scrollTop = scrollTop;
     }
     async copy(text) {
-        try { await navigator.clipboard.writeText(text); this.setStatus("已复制"); }
-        catch { this.setStatus("复制失败，请在输出区选中文本复制。", true); }
+        try { await navigator.clipboard.writeText(text); this.setStatus("Copied"); }
+        catch { this.setStatus("Copy failed; select the text in the output area and copy it manually.", true); }
     }
     dispose() {
         this.disposed = true; clearTimeout(this.compileTimer); this.lifetime.abort();

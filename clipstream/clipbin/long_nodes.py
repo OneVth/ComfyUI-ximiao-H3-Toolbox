@@ -46,37 +46,37 @@ class MiniMaxClipBinLongBuilderNode(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id='MiniMaxClipBinLongBuilder',
-            display_name='MiniMax H3 Clip Long Builder (长视频拼接)',
+            display_name='MiniMax H3 Clip Long Builder (long video join)',
             category='MiniMaxH3/ClipStream',
-            description='按镜头序号读取 Clip Bin 卡片里已归档的 MP4，检查参数一致性后用 ffmpeg 拼接成一个长视频，节点上直接预览。',
+            description='Reads the archived MP4s of Clip Bin cards in shot order, checks parameter consistency, joins them into one long video with ffmpeg and previews it on the node.',
             is_output_node=True,
             inputs=[
                 io.String.Input('project_name', advanced=True, default='Default_Project',
-                                tooltip='【项目库名称】面板上的项目下拉框会写入这里。手动填写也可以，填完点面板的「刷新」再选卡片。'),
+                                tooltip='[Project library name] The project dropdown on the panel writes here. You can also type it; then click Refresh on the panel and pick cards.'),
                 io.String.Input('exclude_clips', optional=True, advanced=True, default='',
-                                tooltip='【排除的镜头】面板上点掉的卡片会写在这里（clip_id 用逗号分隔）。这些卡片不参与拼接；手动填镜头标签的一部分也可以。'),
+                                tooltip='[Excluded shots] Cards deselected on the panel are written here (clip_ids separated by commas). They are left out of the join; typing part of a shot tag also works.'),
                 io.String.Input('clip_order', optional=True, advanced=True, default='',
-                                tooltip='【手动顺序】在面板上拖动卡片排序后自动写入这里（clip_id 用逗号分隔），成片就按这个顺序播放。留空则按镜头序号；没列在这里的卡片仍会按序号补在后面，面板上的「按镜头序号」可以清掉它。'),
+                                tooltip='[Manual order] Written automatically after dragging cards on the panel (clip_ids separated by commas); the final video plays in this order. Empty = shot number order; cards not listed here are still appended by number, and "By shot number" on the panel clears it.'),
                 io.Combo.Input('variant_policy', options=list(VARIANT_POLICIES), advanced=True, default=VARIANT_PREFER_UP,
-                               tooltip='【取哪个变体的视频】\n• 优先二采：卡片里有二采视频就用二采，没有则退回一采（推荐）。\n• 仅一采 / 仅二采：只用指定变体；该段没有这个变体时会被跳过并在日志里说明。'),
+                               tooltip='[Which variant video]\n• 优先二采 (prefer 2nd pass): use the second-pass video when the card has one, otherwise fall back to the first pass (recommended).\n• 仅一采 / 仅二采 (1st pass only / 2nd pass only): use only that variant; a segment without it is skipped and noted in the log.'),
                 io.Combo.Input('join_mode', options=list(JOIN_MODES), advanced=True, default=JOIN_AUTO,
-                               tooltip='【拼接方式】\n• auto：分辨率/帧率/音频参数一致时无损直拷（最快、不损画质），不一致时自动重编码统一。\n• copy：只允许无损直拷，参数不一致直接报错，适合确认过参数一致的项目。\n• reencode：一律重编码，用来把不同分辨率的历史片段强行接在一起。'),
+                               tooltip='[Join method]\n• auto: lossless stream copy when resolution, frame rate and audio parameters match (fastest, no quality loss), otherwise re-encode to unify.\n• copy: lossless copy only; mismatched parameters raise an error. For projects whose parameters are known to match.\n• reencode: always re-encode, to force clips of different resolutions together.'),
                 io.Float.Input('fps', optional=True, advanced=True, default=24.0, min=1.0, max=240.0, step=0.001,
-                               tooltip='【基准帧率】填写切片生成时的帧率（默认 24）。普通重编码按此值输出；恢复原速时自动除以慢放倍率，例如 24fps + 0.5x → 48fps、24fps + 0.75x → 32fps，避免恢复时丢帧。'),
+                               tooltip='[Base frame rate] The frame rate the clips were generated at (default 24). Normal re-encoding outputs at this value; when restoring original speed it is divided by the slow-motion factor, e.g. 24fps + 0.5x → 48fps, 24fps + 0.75x → 32fps, so no frames are dropped.'),
                 io.String.Input('output_name', optional=True, advanced=True, default='',
-                                tooltip='【输出文件名】可选，留空则用 项目名_段数_时间戳.mp4。输出在 output/h3_long/<项目>/ 下，不会进入卡片库。'),
+                                tooltip='[Output file name] Optional; empty = project_segments_timestamp.mp4. Output goes to output/h3_long/<project>/ and does not enter the card library.'),
                 io.Combo.Input('playback_speed', options=list(PLAYBACK_SPEED_OPTIONS), optional=True,
                                advanced=True, default='1.0x',
-                               tooltip='【切片慢放倍率】如果切片在 Manager / Smart Split 中经过慢放，在这里选择相同倍率即可恢复原速：0.5x → 2x，0.75x → 约 1.3333x。1.0x 不恢复，保持原有拼接行为。'),
+                               tooltip='[Clip slow-motion factor] If the clips were slowed down in Manager / Smart Split, pick the same factor here to restore original speed: 0.5x → 2x, 0.75x → about 1.3333x. 1.0x restores nothing and keeps the normal join.'),
                 io.Float.Input('playback_speed_custom', optional=True, advanced=True, default=1.0,
                                min=0.1, max=1.0, step=0.1,
-                               tooltip='【自定义切片慢放倍率】只在上一项选择 custom 时生效，范围 0.1–1.0。Builder 自动按倒数恢复成片速度，音频同步 atempo 保音调。'),
+                               tooltip='[Custom clip slow-motion factor] Only used when the previous option is custom; range 0.1–1.0. Builder restores the final speed by the reciprocal, with audio atempo keeping pitch.'),
                 io.Combo.Input('asset_kind', options=['dual', 'single'], optional=True,
                                advanced=True, default='dual',
-                               tooltip='【卡片类型】dual：仅 Dual Saver；single：仅普通 Saver。不同类型严格隔离，不会混合拼接。'),
+                               tooltip='[Card type] dual: Dual Saver only; single: standard Saver only. Types are strictly separated and never mixed in one join.'),
             ],
             outputs=[
-                io.Video.Output('video', tooltip='拼好的长视频：可直接接 SaveVideo / VHS_VideoCombine，节点自身也会内联预览。'),
+                io.Video.Output('video', tooltip='The joined long video: connect to SaveVideo / VHS_VideoCombine; the node also previews it inline.'),
             ],
         )
 
@@ -165,7 +165,7 @@ class H3LongBuilderV3(MiniMaxClipBinLongBuilderNode):
     def define_schema(cls):
         schema = super().define_schema()
         schema.node_id = "H3LongBuilderV3"
-        schema.display_name = "H3 长视频拼接 V3"
+        schema.display_name = "H3 Long Video Join V3"
         schema.outputs = []
         return schema
 

@@ -70,18 +70,18 @@ def parse_playback_speed(playback_speed, playback_speed_custom=1.0) -> float:
         try:
             value = float(playback_speed_custom)
         except (TypeError, ValueError):
-            raise ValueError("自定义切片慢放倍率必须是数字，收到 %r。" % (playback_speed_custom,))
+            raise ValueError("Custom clip slow-motion factor must be a number, got %r." % (playback_speed_custom,))
         value = round(value, 1)
         if value <= 0 or value > 1.0:
-            raise ValueError("自定义切片慢放倍率必须在 (0, 1.0] 之间（收到 %s）。" % value)
+            raise ValueError("Custom clip slow-motion factor must be within (0, 1.0] (got %s)." % value)
         return value
     text = choice[:-1] if choice.lower().endswith("x") else choice
     try:
         value = float(text)
     except ValueError:
-        raise ValueError("未知的切片慢放倍率选项：%r。" % (playback_speed,))
+        raise ValueError("Unknown clip slow-motion factor option: %r." % (playback_speed,))
     if value <= 0 or value > 1.0:
-        raise ValueError("切片慢放倍率必须在 (0, 1.0] 之间（收到 %s）。" % value)
+        raise ValueError("Clip slow-motion factor must be within (0, 1.0] (got %s)." % value)
     return value
 
 
@@ -90,9 +90,9 @@ def output_frame_rate(base_fps, source_speed=1.0) -> float:
     base = float(base_fps)
     source = float(source_speed)
     if not math.isfinite(base) or base <= 0:
-        raise ValueError("基准帧率必须是大于 0 的数字。")
+        raise ValueError("Base frame rate must be a number greater than 0.")
     if not math.isfinite(source) or source <= 0:
-        raise ValueError("切片慢放倍率必须是大于 0 的数字。")
+        raise ValueError("Clip slow-motion factor must be a number greater than 0.")
     return base / source
 
 
@@ -100,7 +100,7 @@ def atempo_filter(speed: float) -> str:
     """Builds a pitch-preserving tempo chain compatible with older ffmpeg builds."""
     remaining = float(speed)
     if remaining <= 0:
-        raise ValueError("音频变速倍率必须大于 0。")
+        raise ValueError("Audio speed factor must be greater than 0.")
     stages: List[float] = []
     while remaining > 2.0:
         stages.append(2.0)
@@ -201,7 +201,7 @@ def resolve_shot_order(clips: List[Dict[str, Any]],
     """
     warnings: List[str] = []
     if not clips:
-        return [], ["项目库是空的，没有可拼接的镜头"]
+        return [], ["The project library is empty; there are no shots to join"]
 
     excluded = set()
     for ref in parse_sequence(exclude_text):
@@ -223,7 +223,7 @@ def resolve_shot_order(clips: List[Dict[str, Any]],
     ordered.extend(clip["clip_id"] for clip in sorted(clips, key=shot_sort_key)
                    if clip["clip_id"] not in excluded and clip["clip_id"] not in manual)
     if not ordered:
-        return [], warnings + ["库里的镜头全被排除了，没有可拼接的片段"]
+        return [], warnings + ["Every shot in the library is excluded; there are no clips to join"]
     return ordered, warnings
 
 
@@ -242,8 +242,8 @@ def numbering_gaps(clips: List[Dict[str, Any]]) -> List[str]:
                if number not in present]
     if not missing:
         return []
-    return ["库里没有 Shot %s 这段卡片，成片会直接从相邻镜头接过去" %
-            "、Shot ".join(str(number) for number in missing)]
+    return ["The library has no card for Shot %s; the final video will cut straight between the neighboring shots" %
+            ", Shot ".join(str(number) for number in missing)]
 
 def pick_variant(meta: Dict[str, Any], policy: str) -> Tuple[str, str, Dict[str, Any]]:
     """Chooses which archived video to use for one card.
@@ -384,19 +384,19 @@ def classify_join(samples: List[Dict[str, Any]]) -> Tuple[bool, List[str]]:
         return True, reasons
     base = samples[0]
     for index, sample in enumerate(samples[1:], start=2):
-        label = sample.get("label") or ("第 %d 段" % index)
+        label = sample.get("label") or ("Segment %d" % index)
         if (sample.get("width"), sample.get("height")) != (base.get("width"), base.get("height")):
-            reasons.append("%s 分辨率 %sx%s 与首段 %sx%s 不同" % (
+            reasons.append("%s: resolution %sx%s differs from the first segment's %sx%s" % (
                 label, sample.get("width"), sample.get("height"),
                 base.get("width"), base.get("height")))
         if abs(float(sample.get("fps") or 0) - float(base.get("fps") or 0)) > 0.01:
-            reasons.append("%s 帧率 %.3f 与首段 %.3f 不同" % (
+            reasons.append("%s: frame rate %.3f differs from the first segment's %.3f" % (
                 label, float(sample.get("fps") or 0), float(base.get("fps") or 0)))
         if bool(sample.get("has_audio")) != bool(base.get("has_audio")):
-            reasons.append("%s 的音轨有无与首段不一致" % label)
+            reasons.append("%s: audio track presence differs from the first segment" % label)
         elif sample.get("has_audio") and sample.get("sample_rate") and base.get("sample_rate") \
                 and sample["sample_rate"] != base["sample_rate"]:
-            reasons.append("%s 音频采样率 %s 与首段 %s 不同" % (
+            reasons.append("%s: audio sample rate %s differs from the first segment's %s" % (
                 label, sample["sample_rate"], base["sample_rate"]))
     return not reasons, reasons
 
@@ -442,8 +442,8 @@ def seam_warnings(segments: List[Dict[str, Any]]) -> List[str]:
             continue
         if video >= latent:
             warnings.append(
-                "第 %d 段「%s」的视频有 %d 帧，没有少于 latent 的 %d 帧：接缝处的重复帧没有被裁掉，"
-                "长片在这里会重复一小段画面。把 Trim 之后的 images/audio 接回 Saver 重新归档这一段，再拼一次。"
+                "Segment %d '%s': the video has %d frames, not fewer than the latent's %d frames: the duplicated frames at the seam were not trimmed, "
+                "so the long video will repeat a short stretch here. Connect the images/audio after Trim back to the Saver, re-archive this segment, then join again."
                 % (index, segment.get("label") or "?", video, latent))
     return warnings
 
@@ -478,7 +478,7 @@ def _normalize_mixed_audio(ffmpeg_bin, paths, folder):
         cmd += ["-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", target]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
         if proc.returncode or not os.path.isfile(target) or os.path.getsize(target) == 0:
-            raise ValueError(f"第 {index + 1} 段的音轨无法对齐到画面：{(proc.stderr or '').strip()}")
+            raise ValueError(f"Segment {index + 1}: the audio track cannot be aligned to the video: {(proc.stderr or '').strip()}")
         normalized.append(target)
     return normalized
 
@@ -489,7 +489,7 @@ def concat_videos(paths: List[str], output_path: str, mode: str,
     """Runs ffmpeg over the concat list. Returns ("copy"|"reencode", stderr tail)."""
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
-        raise ValueError("h3_clipstream: 找不到 ffmpeg，无法拼接。请确认 ffmpeg 在 PATH 中（归档卡片视频时也用得到它）。")
+        raise ValueError("h3_clipstream: ffmpeg not found, cannot join. Make sure ffmpeg is on PATH (it is also needed when archiving card videos).")
 
     with tempfile.TemporaryDirectory(prefix="_h3_concat_", dir=os.path.dirname(os.path.abspath(output_path))) as folder:
         if mode != JOIN_COPY and has_audio and len(paths) > 1:
@@ -516,8 +516,8 @@ def concat_videos(paths: List[str], output_path: str, mode: str,
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
         if proc.returncode != 0 or not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:
             tail = (proc.stderr or "").strip().splitlines()[-12:]
-            raise ValueError("h3_clipstream: ffmpeg 拼接失败（退出码 %s）：%s"
-                             % (proc.returncode, " | ".join(tail) or "ffmpeg 没有输出错误信息"))
+            raise ValueError("h3_clipstream: ffmpeg join failed (exit code %s): %s"
+                             % (proc.returncode, " | ".join(tail) or "ffmpeg printed no error message"))
         return ("copy" if mode == JOIN_COPY else "reencode"), (proc.stderr or "")
 
 
@@ -639,11 +639,11 @@ def build_long_video(project_name: str,
     output_speed = 1.0 / source_speed
     output_fps = output_frame_rate(fps, source_speed)
     if asset_kind not in ("single", "dual"):
-        raise ValueError("卡片类型必须为 single（普通）或 dual（Dual）。")
+        raise ValueError("Card type must be single (standard) or dual (Dual).")
     clips = filter_clips_by_kind(p_name, list_bin_clips(p_name), asset_kind)
     chain, warnings = resolve_shot_order(clips, exclude_clips, clip_order)
     if not chain:
-        raise ValueError("h3_clipstream: 项目「%s」里没有可拼接的镜头。%s" % (p_name, " ".join(warnings)))
+        raise ValueError("h3_clipstream: project '%s' has no shots to join. %s" % (p_name, " ".join(warnings)))
     warnings.extend(numbering_gaps(clips))
 
     project_dir = get_project_dir(p_name)
@@ -652,7 +652,7 @@ def build_long_video(project_name: str,
     missing: List[str] = []
     for clip_id in chain:
         meta = clips_by_id.get(clip_id, {})
-        label = "%s（%s）" % (meta.get("shot_tag") or clip_id, clip_id)
+        label = "%s (%s)" % (meta.get("shot_tag") or clip_id, clip_id)
         variant, video_file, variant_meta = pick_variant(meta, variant_policy)
         video_path = os.path.join(project_dir, clip_id, video_file) if video_file else ""
         if not video_path or not os.path.isfile(video_path):
@@ -660,8 +660,8 @@ def build_long_video(project_name: str,
             continue
         probe = cached_video_probe(video_path, video_file, meta) or probe_video_streams(video_path)
         if probe is None:
-            raise ValueError("h3_clipstream: 读不到「%s」的视频参数（%s）。请确认 ffprobe 可用，"
-                             "且该文件没有被其他程序占用。" % (label, video_path))
+            raise ValueError("h3_clipstream: cannot read the video parameters of '%s' (%s). Make sure ffprobe is available "
+                             "and the file is not in use by another program." % (label, video_path))
         segments.append({
             "clip_id": clip_id,
             "label": label,
@@ -673,23 +673,23 @@ def build_long_video(project_name: str,
         })
 
     if missing:
-        warnings.append("以下镜头没有归档视频，已跳过（在 Saver 里打开 save_video 才能归档）："
-                        + "、".join(missing))
+        warnings.append("These shots have no archived video and were skipped (turn on save_video in the Saver to archive): "
+                        + ", ".join(missing))
 
     if not segments:
-        raise ValueError("h3_clipstream: 项目「%s」里没有任何一段带归档视频，拼不出成片。" % p_name)
+        raise ValueError("h3_clipstream: no segment in project '%s' has an archived video, so nothing can be joined." % p_name)
 
     warnings.extend(seam_warnings(segments))
 
     can_copy, mismatch = classify_join(segments)
     if join_mode == JOIN_COPY and not can_copy:
-        raise ValueError("h3_clipstream: 各段参数不一致，无损直拷会出坏片：" + "；".join(mismatch) +
-                         "。请改用 auto 或 reencode。")
+        raise ValueError("h3_clipstream: segment parameters differ; a lossless copy would produce a broken file: " + "; ".join(mismatch) +
+                         ". Use auto or reencode instead.")
     if join_mode == JOIN_COPY and source_speed < 1.0:
-        raise ValueError("h3_clipstream: 恢复原速必须重编码，copy 无损直拷无法改变播放速度。"
-                         "请改用 auto 或 reencode，或把切片慢放倍率设为 1.0x。")
+        raise ValueError("h3_clipstream: restoring original speed requires re-encoding; a lossless copy cannot change playback speed. "
+                         "Use auto or reencode, or set the clip slow-motion factor to 1.0x.")
     if not can_copy:
-        warnings.append("各段参数不一致，已改用重编码统一：" + "；".join(mismatch))
+        warnings.append("Segment parameters differ; switched to re-encoding to unify: " + "; ".join(mismatch))
 
     mode = JOIN_COPY if can_copy else JOIN_REENCODE
     if join_mode == JOIN_REENCODE or source_speed < 1.0:
@@ -748,26 +748,26 @@ def format_report(project_name: str, segments: List[Dict[str, Any]], output_path
                   output_speed: float = 1.0, base_fps: float = 24.0,
                   output_fps: Optional[float] = None) -> str:
     """Renders the per-segment audit that the node returns as its report output."""
-    lines = ["长视频拼接报告 · 项目「%s」" % project_name,
-             "镜头顺序（%d 段）：" % len(segments)]
+    lines = ["Long video join report · project '%s'" % project_name,
+             "Shot order (%d segments):" % len(segments)]
     for index, segment in enumerate(segments, start=1):
         variant = " [%s]" % segment["variant"] if segment.get("variant") else ""
-        audio = "有声" if segment.get("has_audio") else "无声"
-        lines.append("  %d. %s%s  %sx%s %.3ffps %d帧 %.2fs %s" % (
+        audio = "audio" if segment.get("has_audio") else "silent"
+        lines.append("  %d. %s%s  %sx%s %.3ffps %d frames %.2fs %s" % (
             index, segment.get("label") or "?", variant,
             segment.get("width"), segment.get("height"), float(segment.get("fps") or 0),
             int(segment.get("frames") or 0), float(segment.get("duration") or 0), audio))
-    lines.append("拼接方式：%s" % ("无损直拷（未重编码）" if join_method == "copy" else "重编码统一"))
+    lines.append("Join method: %s" % ("lossless copy (no re-encode)" if join_method == "copy" else "re-encoded to unify"))
     if source_speed < 1.0:
-        lines.append("原速恢复：切片 %.2fx → 成片 %.4fx（音频 atempo 保音调）"
+        lines.append("Original speed restored: clips %.2fx → final %.4fx (audio atempo keeps pitch)"
                      % (source_speed, output_speed))
         if output_fps is None:
             output_fps = output_frame_rate(base_fps, source_speed)
-        lines.append("输出帧率：基准 %.3ffps ÷ 切片 %.2fx = %.3ffps（保留渲染帧）"
+        lines.append("Output frame rate: base %.3ffps ÷ clips %.2fx = %.3ffps (rendered frames kept)"
                      % (float(base_fps), source_speed, output_fps))
-    lines.append("输出：%s  共 %d 帧 / %.2fs" % (output_path, total_frames, duration))
+    lines.append("Output: %s  %d frames total / %.2fs" % (output_path, total_frames, duration))
     if warnings:
-        lines.append("注意：")
+        lines.append("Note:")
         for warning in warnings:
             lines.append("  - " + warning)
     return "\n".join(lines)

@@ -1,11 +1,11 @@
-// H3 两采 Sigma: Scheme B · Soft Luminous stacked steppers + live SVG sigma split curve + collapsible advanced drawer.
+// H3 Two-Pass Sigma: Scheme B · Soft Luminous stacked steppers + live SVG sigma split curve + collapsible advanced drawer.
 // Zero backend/widget changes: reads/writes the existing hidden widgets of AmiaomiaoH3_TwoPassSigmas.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SPACING_LABELS = {
-    cosine: "cosine（低噪更密）",
-    linear: "linear（均匀）",
-    exponential: "exponential（指数）",
+    cosine: "cosine (denser at low noise)",
+    linear: "linear (uniform)",
+    exponential: "exponential",
 };
 
 function el(tag, className, text) {
@@ -100,8 +100,8 @@ export class TwoPassSigmasPanel {
             name: "first_steps",
             tag: "P1",
             tagClass: "is-p1",
-            title: "一采步数",
-            hint: "建议 4–8",
+            title: "1st-pass steps",
+            hint: "4–8 recommended",
             min: 1,
             max: 200,
             fallback: 6,
@@ -110,8 +110,8 @@ export class TwoPassSigmasPanel {
             name: "second_steps",
             tag: "P2",
             tagClass: "is-p2",
-            title: "二采步数",
-            hint: "建议 3–5",
+            title: "2nd-pass steps",
+            hint: "3–5 recommended",
             min: 1,
             max: 200,
             fallback: 4,
@@ -128,8 +128,8 @@ export class TwoPassSigmasPanel {
             item.append(el("i", `ahsg-ldot ${cls}`), el("span", "", text));
             return item;
         };
-        this.legendExtra = mkLegend("is-ex", "加步");
-        legend.append(mkLegend("is-p1", "一采"), mkLegend("is-p2", "二采"), this.legendExtra);
+        this.legendExtra = mkLegend("is-ex", "Extra");
+        legend.append(mkLegend("is-p1", "1st pass"), mkLegend("is-p2", "2nd pass"), this.legendExtra);
         curveHead.append(this.curveTitle, legend);
 
         this.curveHost = el("div", "ahsg-curve-host");
@@ -141,7 +141,7 @@ export class TwoPassSigmasPanel {
         this.advTrigger.type = "button";
         this.advTrigger.setAttribute("aria-expanded", "false");
         const advLeft = el("span", "ahsg-adv-title");
-        advLeft.append(icon("sliders-h"), el("span", "", "高级参数设置"));
+        advLeft.append(icon("sliders-h"), el("span", "", "Advanced settings"));
         this.advChev = icon("chevron-down");
         this.advChev.classList.add("ahsg-adv-chev");
         this.advTrigger.append(advLeft, this.advChev);
@@ -154,11 +154,11 @@ export class TwoPassSigmasPanel {
         this.advBody = el("div", "ahsg-adv-body");
         this.advBody.hidden = true;
 
-        this.schedulerCtrl = this.buildSelectRow("scheduler", "Scheduler", null, "采样噪声调度器");
-        this.extraCtrl = this.buildIntStepperRow("extra_steps", "低噪加步", 0, 15, 1, "低噪阶段额外增加的细化步数，0 = 不加");
-        this.startSigmaCtrl = this.buildFloatRow("start_at_sigma", "加步起点 sigma", 0, 20, 0.01, 0.7);
-        this.endSigmaCtrl = this.buildFloatRow("end_at_sigma", "加步终点 sigma", 0, 5, 0.01, 0.0);
-        this.spacingCtrl = this.buildSelectRow("spacing", "加步分布", SPACING_LABELS, "低噪加步分布方式（cosine 越接近 0 越密）");
+        this.schedulerCtrl = this.buildSelectRow("scheduler", "Scheduler", null, "Noise scheduler used for sampling");
+        this.extraCtrl = this.buildIntStepperRow("extra_steps", "Low-noise extra steps", 0, 15, 1, "Extra refinement steps added in the low-noise stage; 0 = none");
+        this.startSigmaCtrl = this.buildFloatRow("start_at_sigma", "Extra-step start sigma", 0, 20, 0.01, 0.7);
+        this.endSigmaCtrl = this.buildFloatRow("end_at_sigma", "Extra-step end sigma", 0, 5, 0.01, 0.0);
+        this.spacingCtrl = this.buildSelectRow("spacing", "Extra-step spacing", SPACING_LABELS, "How the low-noise extra steps are spaced (cosine gets denser toward 0)");
 
         this.advBody.append(
             this.schedulerCtrl.row,
@@ -183,7 +183,7 @@ export class TwoPassSigmasPanel {
         const minus = el("button", "ahsg-step-btn", "−");
         minus.type = "button";
         minus.title = `${title} -1`;
-        minus.setAttribute("aria-label", `${title} 减 1`);
+        minus.setAttribute("aria-label", `${title}: minus 1`);
 
         const input = el("input", "ahsg-step-input");
         input.type = "number";
@@ -195,7 +195,7 @@ export class TwoPassSigmasPanel {
         const plus = el("button", "ahsg-step-btn", "+");
         plus.type = "button";
         plus.title = `${title} +1`;
-        plus.setAttribute("aria-label", `${title} 加 1`);
+        plus.setAttribute("aria-label", `${title}: plus 1`);
 
         const commit = raw => {
             const next = clampInt(raw, min, max, fallback);
@@ -267,7 +267,7 @@ export class TwoPassSigmasPanel {
         const stepper = el("div", "ahsg-stepper is-compact");
         const minus = el("button", "ahsg-step-btn", "−");
         minus.type = "button";
-        minus.setAttribute("aria-label", `${labelText} 减 1`);
+        minus.setAttribute("aria-label", `${labelText}: minus 1`);
         const input = el("input", "ahsg-step-input");
         input.type = "number";
         input.min = String(min);
@@ -276,7 +276,7 @@ export class TwoPassSigmasPanel {
         input.setAttribute("aria-label", labelText);
         const plus = el("button", "ahsg-step-btn", "+");
         plus.type = "button";
-        plus.setAttribute("aria-label", `${labelText} 加 1`);
+        plus.setAttribute("aria-label", `${labelText}: plus 1`);
 
         const commit = raw => {
             const next = clampInt(raw, min, max, fallback);
@@ -355,17 +355,17 @@ export class TwoPassSigmasPanel {
         const addedSteps = Math.max(0, totalSteps - baseSteps);
         if (addedSteps > 0) {
             this.curveTitle.replaceChildren(
-                document.createTextNode("噪声序列切分 · 共 "),
+                document.createTextNode("Sigma schedule split · "),
                 el("strong", "ahsg-curve-total", String(baseSteps)),
                 document.createTextNode("+("),
                 el("strong", "ahsg-curve-extra", String(addedSteps)),
-                document.createTextNode(") 步"),
+                document.createTextNode(") steps"),
             );
         } else {
             this.curveTitle.replaceChildren(
-                document.createTextNode("噪声序列切分 · 共 "),
+                document.createTextNode("Sigma schedule split · "),
                 el("strong", "ahsg-curve-total", String(baseSteps)),
-                document.createTextNode(" 步"),
+                document.createTextNode(" steps"),
             );
         }
         this.legendExtra.hidden = addedSteps <= 0;

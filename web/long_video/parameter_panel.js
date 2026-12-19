@@ -138,7 +138,7 @@ export function createParameterPanel(node, {
                 for (const value of field.presets ?? []) {
                     const option = document.createElement("option");
                     option.value = String(value);
-                    option.textContent = Number(value) === 100 ? "100%（原始）" : `${value}%`;
+                    option.textContent = Number(value) === 100 ? "100% (original)" : `${value}%`;
                     select.appendChild(option);
                 }
                 const customOption = document.createElement("option");
@@ -152,7 +152,7 @@ export function createParameterPanel(node, {
                 number.min = String(field.min);
                 number.max = String(field.max);
                 number.step = String(field.step);
-                number.title = "custom：自定义缩放百分比";
+                number.title = "custom: custom scale percentage";
                 control.append(select, number);
                 presetControls = { select, number, customSelected: false };
 
@@ -242,7 +242,7 @@ export function createParameterPanel(node, {
             } else {
                 control.disabled = !enabled;
             }
-            note.textContent = connected ? "上游控制" : enabled ? "" : field.disabledNote ?? "";
+            note.textContent = connected ? "Upstream" : enabled ? "" : field.disabledNote ?? "";
 
             if (presetControls) {
                 const choice = presetControls.customSelected
@@ -261,7 +261,7 @@ export function createParameterPanel(node, {
                 const checked = Boolean(widget.value);
                 control.setAttribute("aria-checked", String(checked));
                 control.classList.toggle("is-on", checked);
-                control.querySelector(".amiao-h3lvm-parameter-switch-text").textContent = checked ? "开启" : "关闭";
+                control.querySelector(".amiao-h3lvm-parameter-switch-text").textContent = checked ? "On" : "Off";
             } else if (document.activeElement !== control) {
                 if (field.type === "combo") {
                     control.value = String(widget.value ?? "");

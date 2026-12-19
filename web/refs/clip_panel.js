@@ -1,4 +1,4 @@
-// Panels for「H3 片段选择 v2」and「H3 片段保存 v2」.
+// Panels for "H3 Clip Picker v2" and "H3 Clip Saver v2".
 // The picker edits the node's own hidden widgets (project_name, mode,
 // clip_selection, passes and continuation settings), so saved workflows keep their values in place.
 import { openLibraryBrowser, relativeTime, fullTime } from "./library_browser.js";
@@ -107,7 +107,7 @@ function seedInfoOf(clip) {
     const s1 = formatSeedVal(seeds?.[PASS_ONE]);
     const s2 = formatSeedVal(seeds?.[PASS_TWO]);
     if (s1 && s2 && s1 !== s2) {
-        return { display: `一采 ${s1} · 二采 ${s2}`, copyText: s1, byPass: { [PASS_ONE]: s1, [PASS_TWO]: s2 } };
+        return { display: `1st pass ${s1} · 2nd pass ${s2}`, copyText: s1, byPass: { [PASS_ONE]: s1, [PASS_TWO]: s2 } };
     }
     const primary = formatSeedVal(clip?.seed) || s1 || s2;
     if (primary) {
@@ -174,16 +174,16 @@ function normalizeGenMeta(clip) {
         const has2 = v2 !== undefined && v2 !== null && v2 !== "";
         if (!has1 && !has2) return null;
         if (has1 && has2 && String(v1) !== String(v2)) {
-            return { label, value: `${v1} / ${v2}`, title: `一采 ${v1}${unit} · 二采 ${v2}${unit}` };
+            return { label, value: `${v1} / ${v2}`, title: `1st pass ${v1}${unit} · 2nd pass ${v2}${unit}` };
         }
         const v = String(has2 ? v2 : v1);
         return { label, value: v, title: `${label}：${v}${unit}` };
     };
     const params = [
-        mergeParam("步数", "steps", " 步"),
+        mergeParam("Steps", "steps", " steps"),
         mergeParam("CFG", "cfg"),
-        mergeParam("采样器", "sampler"),
-        mergeParam("调度器", "scheduler"),
+        mergeParam("Sampler", "sampler"),
+        mergeParam("Scheduler", "scheduler"),
     ].filter(Boolean);
 
     return { passes, keys, hasBoth, same, models, loras, params };
@@ -213,7 +213,7 @@ function makeCopyButton(label, getText, timers) {
         clearTimeout(resetTimer);
         btn.classList.add("is-copied");
         ico.className = "pi pi-check";
-        txt.textContent = "已复制";
+        txt.textContent = "Copied";
         resetTimer = setTimeout(() => {
             btn.classList.remove("is-copied");
             ico.className = "pi pi-copy";
@@ -331,14 +331,14 @@ export class ClipPickerPanel {
         this.reload({ projects: true });
     }
 
-    // What the next run continues from, or null. Only meaningful in 接续前段.
+    // What the next run continues from, or null. Only meaningful in continue-previous mode.
     target() {
         if (this.mode !== MODE_CONTINUE) return null;
         return resolveTarget(this.sources, this.selection) || null;
     }
 
     // Picking a clip always means "continue from this one":
-    //  - in 全新段落 it switches back to 接续前段;
+    //  - in new-segment mode it switches back to continue-previous mode;
     //  - picking the newest while following keeps following;
     //  - anything else pins that clip.
     pick(clip) {
@@ -347,12 +347,12 @@ export class ClipPickerPanel {
         if (wasNew) this.fields.set("mode", MODE_CONTINUE);
         if (following && clip === this.sources[0]) {
             this.render();
-            this.toast(wasNew ? `已切到接续前段，跟随最新：${shotLabel(clip)}`
-                : `正在跟随最新（${shotLabel(clip)}）。要固定它，关掉“跟随最新”`);
+            this.toast(wasNew ? `Switched to Continue previous, following latest: ${shotLabel(clip)}`
+                : `Following the latest (${shotLabel(clip)}). To pin it, turn off “Follow latest”`);
             return;
         }
         this.set("clip_selection", clip.clip_id);
-        if (wasNew) this.toast(`已切到接续前段，固定：${shotLabel(clip)}`);
+        if (wasNew) this.toast(`Switched to Continue previous, pinned: ${shotLabel(clip)}`);
     }
 
     setFollow(on) {
@@ -444,14 +444,14 @@ export class ClipPickerPanel {
         }
         const full = fullTime(updatedAt);
         card.title = full
-            ? `点击打开片段项目库（最近更新：${full}）`
-            : "点击打开片段项目库（切换、搜索、新建、重命名或删除）";
+            ? `Click to open the clip project library (last updated: ${full})`
+            : "Click to open the clip project library (switch, search, create, rename or delete)";
         if (this.loading && !this.clips.length && !this.drafts.length) {
             const count = Number(this.projectRows.get(this.project)?.clips);
             if (Number.isFinite(count) && count > 0) {
                 metaBox.classList.remove("is-empty");
                 const when = relativeTime(updatedAt);
-                metaBox.replaceChildren(el("span", "ahc-lib-count", `${count} 片段`));
+                metaBox.replaceChildren(el("span", "ahc-lib-count", `${count} clips`));
                 if (when) metaBox.append(el("span", "ahc-lib-dot", "·"), el("span", "ahc-lib-time", when));
             }
         }
@@ -516,11 +516,11 @@ export class ClipPickerPanel {
         const block = el("div", "ahc-block");
         const flowSeg = el("div", "ahc-seg");
         flowSeg.setAttribute("role", "radiogroup");
-        flowSeg.setAttribute("aria-label", "工作流");
+        flowSeg.setAttribute("aria-label", "Workflow");
         for (const [value, tip] of [
-            [FLOW_DUAL, "双采样工作流（一采 + 二采放大）：两个接续口都输出，保存一采和二采"],
-            [FLOW_SINGLE, "单采样工作流（只采样一次）：只用一采接续，只保存一采"]]) {
-            const btn = el("button", "", value);
+            [FLOW_DUAL, "Two-pass workflow (1st pass + 2nd-pass upscale): both continuation outputs are used, and both passes are saved"],
+            [FLOW_SINGLE, "Single-pass workflow (samples once): only the 1st-pass continuation is used, and only the 1st pass is saved"]]) {
+            const btn = el("button", "", value === FLOW_DUAL ? "Dual-pass" : "Single-pass");
             btn.type = "button";
             btn.title = tip;
             btn.setAttribute("role", "radio");
@@ -533,13 +533,13 @@ export class ClipPickerPanel {
             });
             flowSeg.append(btn);
         }
-        const label = this.stageWorkflow ? (this.dualStage ? "双采项目库" : "单采项目库") : "项目库";
+        const label = this.stageWorkflow ? (this.dualStage ? "Two-pass library" : "Single-pass library") : "Project library";
         block.append(eyebrow(label, { right: flowSeg }));
 
         // Visual Project Library Card Button (thumbnail + name + count/time -> opens library modal)
         const card = el("button", "ahc-lib-card");
         card.type = "button";
-        card.setAttribute("aria-label", `切换项目库：${this.project}`);
+        card.setAttribute("aria-label", `Switch project library: ${this.project}`);
         card.addEventListener("click", () => this.openLibrary());
 
         const { coverUrl, updatedAt } = this.currentProjectVisual();
@@ -565,22 +565,22 @@ export class ClipPickerPanel {
         const clipCount = this.clips.length;
         const draftCount = this.drafts.length;
         if (this.loading && !clipCount && !draftCount) {
-            metaBox.append(el("span", "ahc-lib-time", "读取中…"));
+            metaBox.append(el("span", "ahc-lib-time", "Loading…"));
         } else if (clipCount || draftCount) {
             if (this.dualStage && draftCount) {
                 metaBox.append(
-                    el("span", "ahc-lib-count", `${clipCount} 成片`),
+                    el("span", "ahc-lib-count", `${clipCount} final`),
                     el("span", "ahc-lib-dot", "·"),
-                    el("span", "ahc-lib-time", `${draftCount} 草稿`)
+                    el("span", "ahc-lib-time", `${draftCount} drafts`)
                 );
             } else {
                 const when = relativeTime(updatedAt);
-                metaBox.append(el("span", "ahc-lib-count", `${clipCount} 片段`));
+                metaBox.append(el("span", "ahc-lib-count", `${clipCount} clips`));
                 if (when) metaBox.append(el("span", "ahc-lib-dot", "·"), el("span", "ahc-lib-time", when));
             }
         } else {
             metaBox.classList.add("is-empty");
-            metaBox.append(el("span", "ahc-lib-count", "空库"), el("span", "ahc-lib-dot", "·"), el("span", "ahc-lib-time", "暂无片段"));
+            metaBox.append(el("span", "ahc-lib-count", "Empty"), el("span", "ahc-lib-dot", "·"), el("span", "ahc-lib-time", "No clips yet"));
         }
         info.append(metaBox);
 
@@ -590,8 +590,8 @@ export class ClipPickerPanel {
         card.append(thumb, info, chev);
         const full = fullTime(updatedAt);
         card.title = full
-            ? `点击打开片段项目库（最近更新：${full}）`
-            : "点击打开片段项目库（切换、搜索、新建、重命名或删除）";
+            ? `Click to open the clip project library (last updated: ${full})`
+            : "Click to open the clip project library (switch, search, create, rename or delete)";
         this.libCardRefs = { card, thumb, metaBox };
         this.ensureProjects();
         block.append(card);
@@ -599,17 +599,17 @@ export class ClipPickerPanel {
         // Action row directly underneath project card
         const actionsWrap = el("div", "ahc-lib-actions-wrap");
         const actions = el("div", "ahc-lib-actions");
-        const browse = textButton("浏览库", "folder-open", () => this.openLibrary());
-        browse.title = "打开片段项目库（封面、内容预览、重命名、删除）";
-        const create = textButton("新建", "plus", () => this.showCreateProject(actionsWrap));
-        create.title = "新建片段项目";
-        const refresh = iconButton("refresh", "刷新片段", () => this.reload({ projects: true }));
+        const browse = textButton("Browse", "folder-open", () => this.openLibrary());
+        browse.title = "Open the clip project library (covers, content preview, rename, delete)";
+        const create = textButton("New", "plus", () => this.showCreateProject(actionsWrap));
+        create.title = "New clip project";
+        const refresh = iconButton("refresh", "Refresh clips", () => this.reload({ projects: true }));
         actions.append(browse, create, refresh);
         actionsWrap.append(actions);
         block.append(actionsWrap);
 
-        const openDir = textButton("打开项目本地目录", "folder-open", () => this.openProjectFolder(openDir), "is-full ahc-open-dir-btn");
-        openDir.title = `在系统资源管理器中打开「${this.project}」的本地目录`;
+        const openDir = textButton("Open project folder", "folder-open", () => this.openProjectFolder(openDir), "is-full ahc-open-dir-btn");
+        openDir.title = `Open the local folder of “${this.project}” in the file manager`;
         block.append(openDir);
 
         return block;
@@ -625,9 +625,9 @@ export class ClipPickerPanel {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ project }),
             });
-            this.toast(`已打开「${project}」本地目录`);
+            this.toast(`Opened the local folder of “${project}”`);
         } catch (error) {
-            this.toast(`打开目录失败：${error.message}`, true);
+            this.toast(`Failed to open folder: ${error.message}`, true);
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -639,10 +639,10 @@ export class ClipPickerPanel {
         const saved = [...container.children];
         const form = el("form", "ahc-create-form");
         const input = el("input", "ahc-create-input");
-        input.placeholder = "新项目名称…";
+        input.placeholder = "New project name…";
         input.maxLength = 80;
-        input.setAttribute("aria-label", "新片段项目名称");
-        const confirm = textButton("建立", "", () => {}, "is-solid");
+        input.setAttribute("aria-label", "New clip project name");
+        const confirm = textButton("Create", "", () => {}, "is-solid");
         confirm.type = "submit";
         confirm.disabled = true;
         const error = el("div", "ahc-create-error");
@@ -651,7 +651,7 @@ export class ClipPickerPanel {
             container.classList.remove("is-creating");
             container.replaceChildren(...saved);
         };
-        const cancel = iconButton("times", "取消新建", () => restore());
+        const cancel = iconButton("times", "Cancel", () => restore());
         input.addEventListener("input", () => {
             confirm.disabled = !input.value.trim();
             error.textContent = "";
@@ -671,7 +671,7 @@ export class ClipPickerPanel {
                     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: typed }) });
                 input.blur();
                 this.switchProject(data.name || typed);
-                this.toast(`已新建片段项目「${data.name || typed}」`);
+                this.toast(`Created clip project “${data.name || typed}”`);
             } catch (err) {
                 error.textContent = err.message;
                 error.hidden = false;
@@ -688,18 +688,18 @@ export class ClipPickerPanel {
     // ---------- Left Rail Block 2: Generation Mode Cards ----------
     modeBlock() {
         const block = el("div", "ahc-block");
-        block.append(eyebrow("生成模式"));
+        block.append(eyebrow("Generation mode"));
         const group = el("div", "ahc-mode-grid");
         group.setAttribute("role", "radiogroup");
-        group.setAttribute("aria-label", "模式");
+        group.setAttribute("aria-label", "Mode");
         const target = this.target();
-        const contSub = this.loading ? "读取片段中…"
-            : isLatest(this.selection) ? this.sources.length ? `跟随最新 · ${shotLabel(this.sources[0])}` : "没有可接续片段时自动从头生成"
-            : target ? `已固定 · ${shotLabel(target)}`
-            : "固定片段无法用于当前阶段";
+        const contSub = this.loading ? "Loading clips…"
+            : isLatest(this.selection) ? this.sources.length ? `Follow latest · ${shotLabel(this.sources[0])}` : "Starts from scratch when there is no clip to continue"
+            : target ? `Pinned · ${shotLabel(target)}`
+            : "The pinned clip cannot be used for this stage";
         for (const [value, title, sub, tip] of [
-            [MODE_CONTINUE, "接续前段", contSub, "接着选中的片段（默认最新）往下生成；库是空的时自动按全新段落"],
-            [MODE_NEW, "全新段落", "断开上下文，从头起新镜", "不接任何片段，从头生成"],
+            [MODE_CONTINUE, "Continue previous", contSub, "Continues from the selected clip (the latest by default); with an empty library it runs as a new segment"],
+            [MODE_NEW, "New segment", "No context, start a new shot", "Continues from no clip; generates from scratch"],
         ]) {
             const card = el("button", "ahc-mode-card");
             card.type = "button";
@@ -719,7 +719,7 @@ export class ClipPickerPanel {
     // ---------- Left Rail Refine Mode Card (replaces Mode + Params while refining) ----------
     refineBlock() {
         const block = el("div", "ahc-block");
-        block.append(eyebrow("仅跑二采模式", { video: true }));
+        block.append(eyebrow("2nd-pass-only mode", { video: true }));
         const selected = this.cards.find(c => c.clip_id === this.refineId && c.stage_revision === this.fields.get("refine_revision"));
         const card = el("div", "ahc-refine-card");
         const top = el("div", "ahc-refine-top");
@@ -735,18 +735,18 @@ export class ClipPickerPanel {
             top.append(thumb);
         }
         const meta = el("div", "ahc-refine-meta");
-        meta.append(el("strong", "", selected ? shotLabel(selected) : "选中的卡片已变更"));
-        let note = "请重新选卡或退出仅二采";
+        meta.append(el("strong", "", selected ? shotLabel(selected) : "The selected card has changed"));
+        let note = "Pick a card again or exit 2nd-pass-only";
         if (selected) {
             const parent = this.clips.find(c => c.clip_id === selected.parent_clip_id);
             const size = parent && resolutionOf(parent);
-            if (parent) note = `接自 ${shotLabel(parent)}${size ? ` · 二采需 ${size}` : ""}`;
-            else if (selected.parent_clip_id && selected.parent_clip_id !== "[INITIAL]") note = "找不到原接续片段";
-            else note = "首段草稿补二采";
+            if (parent) note = `From ${shotLabel(parent)}${size ? ` · 2nd pass needs ${size}` : ""}`;
+            else if (selected.parent_clip_id && selected.parent_clip_id !== "[INITIAL]") note = "The original source clip was not found";
+            else note = "2nd pass for a first-segment draft";
         }
         meta.append(el("small", "", note));
         top.append(meta);
-        const cancel = textButton("退出仅二采，恢复常规生成", "times", () => { this.clearRefine(); this.render(); }, "is-full");
+        const cancel = textButton("Exit 2nd-pass-only, back to normal", "times", () => { this.clearRefine(); this.render(); }, "is-full");
         card.append(top, cancel);
         block.append(card);
         return block;
@@ -757,19 +757,19 @@ export class ClipPickerPanel {
         const hasContext = this.fields.get("context_length") != null;
         if (!this.dualStage && !hasContext) return null;
         const block = el("div", "ahc-block");
-        block.append(eyebrow(this.dualStage ? "采样与接续参数" : "接续参数"));
+        block.append(eyebrow(this.dualStage ? "Sampling & continuation" : "Continuation"));
         const box = el("div", "ahc-params-box");
 
         if (this.dualStage) {
             const row = el("div", "ahc-param-row");
-            row.append(el("span", "ahc-param-lbl", "采样阶段"));
+            row.append(el("span", "ahc-param-lbl", "Passes"));
             const seg = el("div", "ahc-seg");
             seg.setAttribute("role", "group");
-            seg.setAttribute("aria-label", "采样阶段");
-            for (const [label, draft] of [["一+二采", false], ["只一采", true]]) {
+            seg.setAttribute("aria-label", "Sampling passes");
+            for (const [label, draft] of [["1st + 2nd", false], ["1st only", true]]) {
                 const btn = el("button", "", label);
                 btn.type = "button";
-                btn.title = draft ? "只跑一采并保存为一采草稿" : "完整执行一采与二采放大";
+                btn.title = draft ? "Run only the 1st pass and save it as a 1st-pass draft" : "Run the full 1st pass and 2nd-pass upscale";
                 btn.setAttribute("aria-pressed", String(Boolean(this.fields.get("draft_only")) === draft));
                 btn.addEventListener("click", () => this.set("draft_only", draft));
                 seg.append(btn);
@@ -783,16 +783,16 @@ export class ClipPickerPanel {
             const disabled = this.mode !== MODE_CONTINUE;
 
             const rOverlap = el("div", `ahc-param-row${disabled ? " is-dim" : ""}`);
-            const lbl = el("span", "ahc-param-lbl", "画面重叠");
-            lbl.title = "沿用上一段结尾的画面帧数。Motion Context 接入「接续信息」后使用此设置。";
+            const lbl = el("span", "ahc-param-lbl", "Overlap frames");
+            lbl.title = "Number of frames reused from the end of the previous clip. Motion Context uses this setting once the continuation info input is connected.";
             const frames = el("div", "ahc-seg is-compact");
             frames.setAttribute("role", "group");
-            frames.setAttribute("aria-label", "画面重叠");
+            frames.setAttribute("aria-label", "Overlap frames");
             for (const value of CONTEXT_LENGTHS) {
                 const btn = el("button", "", value);
                 btn.type = "button";
                 btn.disabled = disabled;
-                btn.title = `${value} 帧 · ${(Number(value) / 24).toFixed(2)} 秒`;
+                btn.title = `${value} frames · ${(Number(value) / 24).toFixed(2)} s`;
                 btn.setAttribute("aria-pressed", String(video_frames === Number(value)));
                 btn.addEventListener("click", () => {
                     this.fields.set("context_length", value);
@@ -805,19 +805,19 @@ export class ClipPickerPanel {
 
             const rAudio = el("div", `ahc-param-row${disabled ? " is-dim" : ""}`);
             const toggle = el("label", "ahc-toggle");
-            toggle.title = "带入上一段结尾的声音。关闭不影响画面接续。";
+            toggle.title = "Carries over the audio from the end of the previous clip. Turning it off does not affect picture continuation.";
             const check = el("input");
             check.type = "checkbox";
             check.checked = audio;
             check.disabled = disabled;
-            toggle.append(check, el("span", "ahc-switch"), el("span", "", "声音接续"));
+            toggle.append(check, el("span", "ahc-switch"), el("span", "", "Audio continuation"));
 
             const field = el("label", `ahc-unit-field${disabled || !audio ? " is-disabled" : ""}`);
             const length = el("input");
             Object.assign(length, { type: "number", min: 0, max: AUDIO_LENGTH_MAX, step: 1, value: audio_frames, disabled: disabled || !audio });
-            length.setAttribute("aria-label", "声音接续帧数");
-            length.title = "按视频帧计。填 0 时与画面重叠帧数相同。";
-            field.append(length, el("span", "", "帧"));
+            length.setAttribute("aria-label", "Audio continuation frames");
+            length.title = "Counted in video frames. 0 means the same as the overlap frames.";
+            field.append(length, el("span", "", "frames"));
 
             check.addEventListener("change", () => {
                 this.fields.set("enable_audio_context", check.checked);
@@ -841,15 +841,15 @@ export class ClipPickerPanel {
     // ---------- Left Rail Bottom HUD: Next Run Plan ----------
     planHud() {
         const selected = this.cards.find(c => c.clip_id === this.refineId && c.stage_revision === this.fields.get("refine_revision"));
-        const plan = this.loading ? { text: "读取片段…", tone: "continue" }
-            : this.refineId ? selected ? { text: `仅跑二采 · ${shotLabel(selected)}`, tone: "refine" }
-                : { text: "选中的卡片已变更，请重新选卡", tone: "error" }
+        const plan = this.loading ? { text: "Loading clips…", tone: "continue" }
+            : this.refineId ? selected ? { text: `2nd pass only · ${shotLabel(selected)}`, tone: "refine" }
+                : { text: "The selected card has changed; pick a card again", tone: "error" }
             : plannedStatus({ project: this.project, mode: this.mode, passes: this.firstOnly ? FLOW_SINGLE : this.passes,
                 clips: this.sources, selection: this.selection });
 
         let mainText = plan.text;
         if (!this.refineId && this.dualStage && this.fields.get("draft_only") && plan.tone !== "error" && !this.loading) {
-            mainText = `${mainText} · 只跑一采存草稿`;
+            mainText = `${mainText} · 1st pass only, saved as draft`;
         }
 
         const newest = this.sources[0];
@@ -860,33 +860,33 @@ export class ClipPickerPanel {
         const hud = el("div", `ahc-hud is-${tone}`);
         hud.setAttribute("role", "status");
         const head = el("div", "ahc-hud-head");
-        head.append(el("span", `ahc-status-dot is-${tone}`), el("span", "", "下次运行确认"));
+        head.append(el("span", `ahc-status-dot is-${tone}`), el("span", "", "Next run"));
         hud.append(head, el("div", "ahc-hud-main", mainText));
 
         if (selected) {
             const parent = this.cards.find(c => c.clip_id === selected.parent_clip_id);
             const size = parent && resolutionOf(parent);
             if (parent && !parent.variants?.[PASS_TWO]?.has_latent) {
-                hud.append(el("div", "ahc-hud-sub is-warn", `请先完成 ${shotLabel(parent)} 的二采`));
-            } else if (parent) hud.append(el("div", "ahc-hud-sub", `接自 ${shotLabel(parent)}${size ? ` · 二采需 ${size}` : ""}`));
+                hud.append(el("div", "ahc-hud-sub is-warn", `Finish the 2nd pass of ${shotLabel(parent)} first`));
+            } else if (parent) hud.append(el("div", "ahc-hud-sub", `From ${shotLabel(parent)}${size ? ` · 2nd pass needs ${size}` : ""}`));
             else if (selected.parent_clip_id && selected.parent_clip_id !== "[INITIAL]") {
-                hud.append(el("div", "ahc-hud-sub is-warn", "找不到原接续片段"));
+                hud.append(el("div", "ahc-hud-sub is-warn", "The original source clip was not found"));
             }
         } else if (isPinnedOld) {
-            hud.append(el("div", "ahc-hud-sub is-warn", `已固定旧片段 ${shotLabel(pinned)}（非最新 ${shotLabel(newest)}），将从此分出新支`));
+            hud.append(el("div", "ahc-hud-sub is-warn", `Pinned to older clip ${shotLabel(pinned)} (latest is ${shotLabel(newest)}); a new branch starts here`));
         } else if (!this.refineId && !this.loading && this.mode === MODE_CONTINUE && !plan.missing && this.sources.length) {
-            hud.append(el("div", "ahc-hud-sub", isLatest(this.selection) ? this.firstOnly ? "跟随最新 · 保存草稿后自动顺延" : "跟随最新 · 出新成片后自动顺延" : "已固定该镜头作为接续源"));
+            hud.append(el("div", "ahc-hud-sub", isLatest(this.selection) ? this.firstOnly ? "Follow latest · advances after a draft is saved" : "Follow latest · advances after a new final clip" : "This shot is pinned as the continuation source"));
         }
 
         if (plan.missing || isPinnedOld) {
-            const fix = textButton("改回跟随最新", "history", () => {
+            const fix = textButton("Back to follow latest", "history", () => {
                 this.setFollow(true);
-                this.toast("已改回跟随最新");
+                this.toast("Back to following the latest");
             }, "ahc-hud-fix");
             hud.append(fix);
         }
         if (this.lastRun?.status && !this.loading) {
-            hud.append(el("div", "ahc-hud-last", `上次运行：${this.lastRun.status}`));
+            hud.append(el("div", "ahc-hud-last", `Last run: ${this.lastRun.status}`));
         }
         return hud;
     }
@@ -895,8 +895,8 @@ export class ClipPickerPanel {
     scaleFooter() {
         const foot = el("div", "ahc-rail-foot");
         const row = el("div", "ahc-scale-row");
-        const label = el("span", "ahc-scale-lbl", "卡片大小");
-        label.title = "拖动自由调节右侧卡片显示比例（双击恢复 100%）";
+        const label = el("span", "ahc-scale-lbl", "Card size");
+        label.title = "Drag to scale the cards on the right (double-click to reset to 100%)";
         const slider = el("input", "ahc-scale-slider");
         slider.type = "range";
         slider.min = String(CARD_SCALE_MIN);
@@ -904,12 +904,12 @@ export class ClipPickerPanel {
         slider.step = String(CARD_SCALE_STEP);
         slider.value = this.cardScale.toFixed(2);
         slider.style.setProperty("--slider-pct", scaleProgress(this.cardScale));
-        slider.setAttribute("aria-label", "卡片显示大小");
-        slider.title = "左右拖动自由调节卡片大小（50%–200%，双击恢复 100%）";
+        slider.setAttribute("aria-label", "Card display size");
+        slider.title = "Drag left or right to scale the cards (50%–200%, double-click to reset to 100%)";
 
         const valBtn = el("button", "ahc-scale-val", `${Math.round(this.cardScale * 100)}%`);
         valBtn.type = "button";
-        valBtn.title = "点击恢复默认 100%";
+        valBtn.title = "Click to reset to 100%";
 
         const applyScale = (nextRaw, persist = false) => {
             const next = normalizeCardScale(nextRaw);
@@ -953,10 +953,10 @@ export class ClipPickerPanel {
         if (this.dualStage) {
             const tabs = el("div", "ahc-utabs");
             tabs.setAttribute("role", "tablist");
-            tabs.setAttribute("aria-label", "片段库");
+            tabs.setAttribute("aria-label", "Clip library");
             for (const [page, label, count, cls] of [
-                ["complete", "二采成片", this.clips.length, ""],
-                ["draft", "一采草稿", this.drafts.length, "is-draft"],
+                ["complete", "Final clips", this.clips.length, ""],
+                ["draft", "1st-pass drafts", this.drafts.length, "is-draft"],
             ]) {
                 const tab = el("button", `ahc-utab ${cls}`.trim());
                 tab.type = "button";
@@ -970,7 +970,7 @@ export class ClipPickerPanel {
         } else {
             const title = el("div", "ahc-stage-title");
             const countText = this.loading ? "…" : this.view === "chain" ? `${visible.length} / ${this.clips.length}` : String(this.clips.length);
-            title.append(el("strong", "", this.stageWorkflow ? "单采片段" : "接续片段"), el("span", "ahc-utab-num", countText));
+            title.append(el("strong", "", this.stageWorkflow ? "Single-pass clips" : "Clips"), el("span", "ahc-utab-num", countText));
             bar.append(title);
         }
 
@@ -978,10 +978,10 @@ export class ClipPickerPanel {
         if (!this.draftPage) {
             const view = el("div", "ahc-seg");
             view.setAttribute("role", "radiogroup");
-            view.setAttribute("aria-label", "显示");
+            view.setAttribute("aria-label", "View");
             for (const [value, label, tip] of [
-                ["all", "全部", "显示项目里的全部片段"],
-                ["chain", "接续链", "只显示下次运行要接的这一支：所选片段、它接自的片段……一直往前"],
+                ["all", "All", "Show every clip in the project"],
+                ["chain", "Chain", "Show only the branch the next run continues: the selected clip, the clip it came from, and so on back"],
             ]) {
                 const option = el("button", "", label);
                 option.type = "button";
@@ -995,9 +995,9 @@ export class ClipPickerPanel {
             tools.append(view);
         }
 
-        const batch = textButton(this.batch ? "完成" : "批量", this.batch ? "check" : "check-square",
+        const batch = textButton(this.batch ? "Done" : "Batch", this.batch ? "check" : "check-square",
             () => { this.batch = !this.batch; this.marked.clear(); this.render(); }, this.batch ? "is-active" : "");
-        batch.title = this.batch ? "退出批量选择" : "批量锁定、解锁或删除片段";
+        batch.title = this.batch ? "Exit batch selection" : "Lock, unlock or delete clips in batch";
         batch.setAttribute("aria-pressed", String(this.batch));
         batch.disabled = !visible.length;
         tools.append(batch);
@@ -1015,21 +1015,21 @@ export class ClipPickerPanel {
         const bar = el("div", `ahc-stage-subbar${this.mode === MODE_NEW ? " is-idle" : ""}`);
 
         const box = el("label", "ahc-toggle");
-        box.title = follow ? "开着：每次运行都接最新的片段，存了新片段会自动换。点任意卡片可固定接那一段。"
-            : "关着：固定接选中的那一段。打开则改回每次接最新。";
+        box.title = follow ? "On: every run continues from the latest clip and moves on when a new clip is saved. Click any card to pin that clip instead."
+            : "Off: always continues from the selected clip. Turn on to continue from the latest each time.";
         const input = el("input");
         input.type = "checkbox";
         input.checked = follow;
-        input.setAttribute("aria-label", "跟随最新");
+        input.setAttribute("aria-label", "Follow latest");
         input.addEventListener("change", () => this.setFollow(input.checked));
-        box.append(input, el("span", "ahc-switch"), el("span", "", "跟随最新"));
+        box.append(input, el("span", "ahc-switch"), el("span", "", "Follow latest"));
 
         let detail;
-        if (this.loading) detail = "正在读取片段列表…";
-        else if (!newest && follow) detail = "没有可接续片段，本次将生成首段";
-        else if (this.mode === MODE_NEW) detail = "全新段落模式：点击任意卡片可快速切回接续";
-        else if (follow) detail = `自动接最新：${shotLabel(newest)} · 点击卡片可手动固定`;
-        else detail = pinned ? `已固定：${shotLabel(pinned)} · 点击其他卡片切换` : "已固定的片段不在了，请重新选卡或打开跟随最新";
+        if (this.loading) detail = "Loading the clip list…";
+        else if (!newest && follow) detail = "No clip to continue; this run generates the first segment";
+        else if (this.mode === MODE_NEW) detail = "New-segment mode: click any card to switch back to continuing";
+        else if (follow) detail = `Auto-continuing the latest: ${shotLabel(newest)} · click a card to pin it`;
+        else detail = pinned ? `Pinned: ${shotLabel(pinned)} · click another card to switch` : "The pinned clip is gone; pick a card again or turn on Follow latest";
 
         const hint = el("span", "ahc-stage-subbar-hint", detail);
         hint.title = detail;
@@ -1046,27 +1046,27 @@ export class ClipPickerPanel {
         const markedVisible = ids.filter(id => this.marked.has(id));
         box.checked = ids.length > 0 && markedVisible.length === ids.length;
         box.indeterminate = markedVisible.length > 0 && !box.checked;
-        box.setAttribute("aria-label", "全选");
+        box.setAttribute("aria-label", "Select all");
         box.addEventListener("change", () => {
             if (box.checked) ids.forEach(id => this.marked.add(id)); else ids.forEach(id => this.marked.delete(id));
             this.render();
         });
         const chosen = this.cards.filter(c => this.marked.has(c.clip_id));
         const unlocked = chosen.filter(c => !c.locked);
-        all.append(box, el("span", "", `全选（已选 ${chosen.length}）`));
+        all.append(box, el("span", "", `Select all (${chosen.length} selected)`));
 
-        const lock = textButton("锁定", "lock", () => this.setLocks(chosen, true));
+        const lock = textButton("Lock", "lock", () => this.setLocks(chosen, true));
         lock.disabled = !chosen.some(c => !c.locked);
-        const unlock = textButton("解锁", "unlock", () => this.setLocks(chosen, false));
+        const unlock = textButton("Unlock", "unlock", () => this.setLocks(chosen, false));
         unlock.disabled = !chosen.some(c => c.locked);
-        const remove = textButton(`删除 ${unlocked.length} 个`, "trash", () => {
+        const remove = textButton(`Delete ${unlocked.length}`, "trash", () => {
             const confirm = el("div", "ahr-clear-confirm");
             confirm.setAttribute("role", "group");
-            confirm.setAttribute("aria-label", "确认批量删除");
+            confirm.setAttribute("aria-label", "Confirm batch delete");
             const skipped = chosen.length - unlocked.length;
-            const yes = textButton(`删除 ${unlocked.length} 个`, "trash", () => this.deleteMany(unlocked), "is-danger-solid");
-            const no = textButton("取消", "", () => confirm.replaceWith(remove));
-            confirm.append(el("span", "ahr-clear-text", skipped ? `删除？已锁定的 ${skipped} 个会保留` : "删除？"), yes, no);
+            const yes = textButton(`Delete ${unlocked.length}`, "trash", () => this.deleteMany(unlocked), "is-danger-solid");
+            const no = textButton("Cancel", "", () => confirm.replaceWith(remove));
+            confirm.append(el("span", "ahr-clear-text", skipped ? `Delete? ${skipped} locked will be kept` : "Delete?"), yes, no);
             confirm.addEventListener("keydown", event => {
                 if (event.key === "Escape") { event.stopPropagation(); confirm.replaceWith(remove); remove.focus(); }
             });
@@ -1074,7 +1074,7 @@ export class ClipPickerPanel {
             no.focus();
         }, "is-danger");
         remove.disabled = !unlocked.length;
-        if (chosen.length && !unlocked.length) remove.title = "选中的片段都已锁定";
+        if (chosen.length && !unlocked.length) remove.title = "All selected clips are locked";
 
         const spacer = el("span", "ahc-spacer");
         bar.append(all, spacer, lock, unlock, remove);
@@ -1084,17 +1084,17 @@ export class ClipPickerPanel {
     clipGrid(visible) {
         const grid = el("div", `ahc-grid${this.draftPage ? " is-drafts" : this.mode === MODE_NEW && !this.refineId ? " is-idle" : ""}`);
         grid.setAttribute("role", "listbox");
-        grid.setAttribute("aria-label", this.draftPage ? "一采草稿" : this.dualStage ? "二采成片" : "接续片段");
+        grid.setAttribute("aria-label", this.draftPage ? "1st-pass drafts" : this.dualStage ? "Final clips" : "Clips");
         if (this.error) {
-            grid.append(this.empty("exclamation-triangle", `读取失败：${this.error}`, true));
+            grid.append(this.empty("exclamation-triangle", `Failed to load: ${this.error}`, true));
         } else {
             for (const clip of visible) grid.append(this.card(clip));
             if (!this.loading && this.draftPage && !visible.length) {
-                grid.append(this.empty("inbox", "暂无一采草稿", false, "在左栏开启「只一采」运行后，草稿会显示在这里供挑选二采"));
+                grid.append(this.empty("inbox", "No 1st-pass drafts yet", false, "Run with “1st only” enabled in the left column and drafts will appear here to pick for the 2nd pass"));
             } else if (!this.loading && !this.clips.length && !this.draftPage) {
-                grid.append(this.empty("inbox", this.dualStage ? "暂无二采成片" : "这个项目还没有片段", false, "直接运行即可生成第一段镜头，或点击左栏项目卡切换其他库"));
+                grid.append(this.empty("inbox", this.dualStage ? "No final clips yet" : "This project has no clips yet", false, "Just run to generate the first shot, or click the project card on the left to switch libraries"));
             } else if (!this.loading && !visible.length) {
-                grid.append(this.empty("share-alt", "没有可显示的接续链"));
+                grid.append(this.empty("share-alt", "No continuation chain to show"));
             }
         }
         return grid;
@@ -1109,9 +1109,9 @@ export class ClipPickerPanel {
                 body: JSON.stringify({ project: this.project, clip_ids: targets.map(c => c.clip_id), locked }) });
             for (const clip of targets) clip.locked = locked;
             this.render();
-            this.toast(`${targets.length} 个片段已${locked ? "锁定" : "解锁"}`);
+            this.toast(`${targets.length} clips ${locked ? "locked" : "unlocked"}`);
         } catch (error) {
-            this.toast(`${locked ? "锁定" : "解锁"}失败：${error.message}`, true);
+            this.toast(`${locked ? "Lock" : "Unlock"} failed: ${error.message}`, true);
         }
     }
 
@@ -1124,10 +1124,10 @@ export class ClipPickerPanel {
             if (deleted.includes(this.selection)) this.fields.set("clip_selection", LATEST);
             for (const id of deleted) this.marked.delete(id);
             const kept = (result.locked || []).length;
-            this.toast(`已删除 ${deleted.length} 个片段${kept ? `，${kept} 个已锁定的保留` : ""}`);
+            this.toast(`Deleted ${deleted.length} clips${kept ? `; ${kept} locked kept` : ""}`);
             await this.reload({ projects: true });
         } catch (error) {
-            this.toast(`删除失败：${error.message}`, true);
+            this.toast(`Delete failed: ${error.message}`, true);
         }
     }
 
@@ -1135,14 +1135,14 @@ export class ClipPickerPanel {
     nameEditor(clip) {
         const name = el("button", "ahc-name ahc-name-edit", shotLabel(clip));
         name.type = "button";
-        name.title = "点击改名";
-        name.setAttribute("aria-label", `改名：${shotLabel(clip)}`);
+        name.title = "Click to rename";
+        name.setAttribute("aria-label", `Rename: ${shotLabel(clip)}`);
         name.addEventListener("click", event => {
             event.stopPropagation();
             const input = el("input", "ahr-name ahc-name-input");
             input.value = shotLabel(clip);
             input.maxLength = 60;
-            input.setAttribute("aria-label", "镜头名");
+            input.setAttribute("aria-label", "Shot name");
             let done = false;
             const finish = async save => {
                 if (done) return;
@@ -1156,10 +1156,10 @@ export class ClipPickerPanel {
                     clip.shot_tag = data.shot_tag || next;
                     input.blur();
                     this.render();
-                    this.toast(`已改名为「${clip.shot_tag}」`);
+                    this.toast(`Renamed to “${clip.shot_tag}”`);
                 } catch (error) {
                     input.replaceWith(name);
-                    this.toast(`改名失败：${error.message}`, true);
+                    this.toast(`Rename failed: ${error.message}`, true);
                 }
             };
             input.addEventListener("keydown", e => {
@@ -1214,7 +1214,7 @@ export class ClipPickerPanel {
         card.setAttribute("aria-selected", String(on));
         card.tabIndex = 0;
         card.dataset.clipId = clip.clip_id;
-        card.title = !canContinue || this.refineId ? "双击查看详情" : "单击接续这一段，双击查看详情";
+        card.title = !canContinue || this.refineId ? "Double-click for details" : "Click to continue from this clip, double-click for details";
 
         const cover = el("div", "ahc-cover");
         const thumbUrl = this.clipThumbUrl(clip);
@@ -1234,22 +1234,22 @@ export class ClipPickerPanel {
         if (this.bestVideo(clip)) {
             const play = el("button", "ahc-play");
             play.type = "button";
-            play.title = "播放";
-            play.setAttribute("aria-label", "播放");
+            play.title = "Play";
+            play.setAttribute("aria-label", "Play");
             play.append(icon("play"));
             play.addEventListener("click", event => { event.stopPropagation(); this.openDetail(clip); });
             cover.append(play);
             this.hoverPreview(card, cover, clip);
         }
 
-        if (refining) cover.append(el("span", "ahc-badge is-refining", "仅跑二采"));
-        else if (on) cover.append(el("span", "ahc-badge", auto ? "接续 · 自动" : "接续 · 已固定"));
-        else if (draft) cover.append(el("span", "ahc-badge is-draft", "一采草稿"));
+        if (refining) cover.append(el("span", "ahc-badge is-refining", "2nd pass only"));
+        else if (on) cover.append(el("span", "ahc-badge", auto ? "Continue · auto" : "Continue · pinned"));
+        else if (draft) cover.append(el("span", "ahc-badge is-draft", "1st-pass draft"));
 
-        if (newest) cover.append(el("span", "ahc-newest", "最新"));
+        if (newest) cover.append(el("span", "ahc-newest", "Latest"));
         if (clip.locked) {
             const lockDot = el("span", "ahc-lock-dot");
-            lockDot.title = "已锁定";
+            lockDot.title = "Locked";
             lockDot.append(icon("lock"));
             cover.append(lockDot);
         }
@@ -1258,7 +1258,7 @@ export class ClipPickerPanel {
         const tools = el("div", "ahc-card-tools");
         const lock = el("button", `ahc-tbtn${clip.locked ? " is-locked" : ""}`);
         lock.type = "button";
-        lock.title = clip.locked ? "已锁定，点击解锁" : "锁定，防止误删";
+        lock.title = clip.locked ? "Locked; click to unlock" : "Lock to prevent accidental deletion";
         lock.setAttribute("aria-label", lock.title);
         lock.setAttribute("aria-pressed", String(!!clip.locked));
         lock.append(icon(clip.locked ? "lock" : "lock-open"));
@@ -1272,17 +1272,17 @@ export class ClipPickerPanel {
             const rerun = el("button", "ahc-tbtn ahc-tbtn-text");
             rerun.type = "button";
             rerun.disabled = Boolean(clip.locked);
-            rerun.title = clip.locked ? "请先解锁这张成片" : "保留一采结果，重新跑二采";
-            rerun.append(icon("refresh"), el("span", "", "二采"));
+            rerun.title = clip.locked ? "Unlock this final clip first" : "Keep the 1st-pass result and rerun the 2nd pass";
+            rerun.append(icon("refresh"), el("span", "", "2nd pass"));
             rerun.addEventListener("click", event => {
                 event.stopPropagation();
                 confirm.hidden = !confirm.hidden;
                 if (!confirm.hidden) confirm.querySelector("button")?.focus();
             });
             confirm.append(
-                el("p", "", "二采成功后将替换当前二采结果，一采不变。"),
-                textButton("取消", "", cancel),
-                textButton("确认重跑", "check", () => this.chooseRefine(clip), "is-danger-solid")
+                el("p", "", "When the 2nd pass succeeds it replaces the current 2nd-pass result; the 1st pass is unchanged."),
+                textButton("Cancel", "", cancel),
+                textButton("Rerun", "check", () => this.chooseRefine(clip), "is-danger-solid")
             );
             confirm.addEventListener("click", e => e.stopPropagation());
             card.addEventListener("keydown", event => {
@@ -1297,7 +1297,7 @@ export class ClipPickerPanel {
             const mark = el("input", "ahc-mark");
             mark.type = "checkbox";
             mark.checked = this.marked.has(clip.clip_id);
-            mark.setAttribute("aria-label", `选择 ${shotLabel(clip)}`);
+            mark.setAttribute("aria-label", `Select ${shotLabel(clip)}`);
             mark.addEventListener("click", e => e.stopPropagation());
             mark.addEventListener("change", () => {
                 if (mark.checked) this.marked.add(clip.clip_id); else this.marked.delete(clip.clip_id);
@@ -1320,7 +1320,7 @@ export class ClipPickerPanel {
 
         const meta = el("div", "ahc-meta");
         const parent = parentLabel(clip, this.cards);
-        meta.append(el("span", "", parent ? `接自 ${parent}` : "全新段落"), el("span", "", resolutionOf(clip)));
+        meta.append(el("span", "", parent ? `From ${parent}` : "New segment"), el("span", "", resolutionOf(clip)));
         body.append(meta);
 
         const passes = el("div", "ahc-passes");
@@ -1328,7 +1328,7 @@ export class ClipPickerPanel {
         for (const name of [PASS_ONE, PASS_TWO]) {
             if (have[name] === undefined) continue;
             const pill = el("span", `ahc-pass${name === PASS_TWO ? " is-two" : ""}`);
-            pill.append(el("b", "", name), el("span", "", have[name] ? `${have[name].toFixed(1)}s` : "—"));
+            pill.append(el("b", "", name === PASS_ONE ? "1st pass" : "2nd pass"), el("span", "", have[name] ? `${have[name].toFixed(1)}s` : "—"));
             passes.append(pill);
         }
         body.append(passes);
@@ -1337,10 +1337,10 @@ export class ClipPickerPanel {
             const actions = el("div", "ahc-draft-actions");
             if (refining) {
                 const selected = el("span", "ahc-draft-selected");
-                selected.append(icon("check"), el("span", "", "已选作仅跑二采"));
+                selected.append(icon("check"), el("span", "", "Selected for 2nd pass only"));
                 actions.append(selected);
             } else {
-                actions.append(textButton("用这张做二采", "arrow-right", () => this.chooseRefine(clip), "is-solid is-full"));
+                actions.append(textButton("Run 2nd pass on this", "arrow-right", () => this.chooseRefine(clip), "is-solid is-full"));
             }
             body.append(actions);
         }
@@ -1394,7 +1394,7 @@ export class ClipPickerPanel {
     deleteButton(clip) {
         const button = el("button", "ahc-tbtn is-danger");
         button.type = "button";
-        button.title = clip.locked ? "已锁定，先解锁才能删除" : "删除这个片段";
+        button.title = clip.locked ? "Locked; unlock before deleting" : "Delete this clip";
         button.setAttribute("aria-label", button.title);
         button.append(icon("trash"));
         button.disabled = !!clip.locked;
@@ -1402,23 +1402,23 @@ export class ClipPickerPanel {
             event.stopPropagation();
             const confirm = el("div", "ahr-clear-confirm");
             confirm.setAttribute("role", "group");
-            confirm.setAttribute("aria-label", "确认删除片段");
-            const yes = textButton("删除", "trash", async () => {
+            confirm.setAttribute("aria-label", "Confirm clip deletion");
+            const yes = textButton("Delete", "trash", async () => {
                 yes.disabled = true;
                 try {
                     await this.fetchJson("/amiaomiao_h3/clip_bin/delete", { method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ project: this.project, clip_id: clip.clip_id }) });
                     if (this.selection === clip.clip_id) this.fields.set("clip_selection", LATEST);
-                    this.toast(`已删除 ${shotLabel(clip)}`);
+                    this.toast(`Deleted ${shotLabel(clip)}`);
                     await this.reload({ projects: true });
                 } catch (error) {
-                    this.toast(`删除失败：${error.message}`, true);
+                    this.toast(`Delete failed: ${error.message}`, true);
                     confirm.replaceWith(button);
                 }
             }, "is-danger-solid");
-            const no = textButton("取消", "", () => confirm.replaceWith(button));
-            confirm.append(el("span", "ahr-clear-text", "删除？"), yes, no);
+            const no = textButton("Cancel", "", () => confirm.replaceWith(button));
+            confirm.append(el("span", "ahr-clear-text", "Delete?"), yes, no);
             confirm.addEventListener("click", e => e.stopPropagation());
             confirm.addEventListener("keydown", e => {
                 if (e.key === "Escape") { e.stopPropagation(); confirm.replaceWith(button); button.focus(); }
@@ -1436,9 +1436,9 @@ export class ClipPickerPanel {
                 body: JSON.stringify({ project: this.project, clip_ids: [clip.clip_id], locked }) });
             clip.locked = locked;
             this.render();
-            this.toast(`${shotLabel(clip)} 已${locked ? "锁定" : "解锁"}`);
+            this.toast(`${shotLabel(clip)} ${locked ? "locked" : "unlocked"}`);
         } catch (error) {
-            this.toast(`锁定失败：${error.message}`, true);
+            this.toast(`Lock failed: ${error.message}`, true);
         }
     }
 
@@ -1446,7 +1446,7 @@ export class ClipPickerPanel {
         openLibraryBrowser({
             scope: "clips", current: this.project, url: this.url, clipAssetKind: this.assetKind,
             fetchJson: (path, options) => this.fetchJson(path, options),
-            onUse: name => { this.switchProject(name); this.toast(`已切换到「${name}」`); },
+            onUse: name => { this.switchProject(name); this.toast(`Switched to “${name}”`); },
             onPickClip: (name, clip) => {
                 if (clip.clip_stage === "draft") {
                     this.switchProject(name);
@@ -1454,7 +1454,7 @@ export class ClipPickerPanel {
                     this.chooseRefine(clip);
                 } else {
                     this.switchProject(name, clip.clip_id);
-                    this.toast(`接续 ${shotLabel(clip)}`);
+                    this.toast(`Continuing ${shotLabel(clip)}`);
                 }
             },
             onRenamed: (from, to) => { this.projects = null; if (this.project === from) this.switchProject(to); else this.render(); },
@@ -1491,8 +1491,8 @@ export class ClipPickerPanel {
         badge.append(icon("video"));
         const close = el("button", "ahl-icon-btn ahl-close");
         close.type = "button";
-        close.title = "关闭";
-        close.setAttribute("aria-label", "关闭");
+        close.title = "Close";
+        close.setAttribute("aria-label", "Close");
         close.append(icon("times"));
         const copyTimers = new Set();
         const headMeta = el("div", "ahc-head-meta");
@@ -1501,13 +1501,13 @@ export class ClipPickerPanel {
         if (clip.clip_id) {
             const idChip = el("button", "ahc-id-chip", `ID: ${shortClipId(clip.clip_id)}`);
             idChip.type = "button";
-            idChip.title = `点击复制片段 ID：${clip.clip_id}`;
+            idChip.title = `Click to copy the clip ID: ${clip.clip_id}`;
             let idReset = null;
             idChip.addEventListener("click", async () => {
                 if (!(await copyTextToClipboard(clip.clip_id))) return;
                 clearTimeout(idReset);
                 idChip.classList.add("is-copied");
-                idChip.textContent = "ID 已复制";
+                idChip.textContent = "ID copied";
                 idReset = setTimeout(() => {
                     idChip.classList.remove("is-copied");
                     idChip.textContent = `ID: ${shortClipId(clip.clip_id)}`;
@@ -1535,7 +1535,7 @@ export class ClipPickerPanel {
         if (available.length > 1) {
             const seg = el("div", "ahl-seg");
             seg.setAttribute("role", "group");
-            seg.setAttribute("aria-label", "视频");
+            seg.setAttribute("aria-label", "Video");
             for (const variant of available) {
                 const option = el("button", "ahl-seg-btn", variant);
                 option.type = "button";
@@ -1569,15 +1569,15 @@ export class ClipPickerPanel {
         const tabWrap = el("div", "ahc-info-tabs");
         const tabList = el("div", "ahc-tab-seg");
         tabList.setAttribute("role", "tablist");
-        const overviewTab = el("button", "ahc-tab-btn", "概览 · 提示词");
+        const overviewTab = el("button", "ahc-tab-btn", "Overview · Prompt");
         overviewTab.type = "button";
         overviewTab.setAttribute("role", "tab");
         const recipeTab = el("button", "ahc-tab-btn");
         recipeTab.type = "button";
         recipeTab.setAttribute("role", "tab");
-        recipeTab.append(el("span", "", "生成配方"));
+        recipeTab.append(el("span", "", "Recipe"));
         if (hasGenMeta) {
-            recipeTab.append(el("span", "ahc-tab-badge", totalLoraCount ? `LoRA×${totalLoraCount}` : "模型"));
+            recipeTab.append(el("span", "ahc-tab-badge", totalLoraCount ? `LoRA×${totalLoraCount}` : "Model"));
         }
         tabList.append(overviewTab, recipeTab);
         tabWrap.append(tabList);
@@ -1587,7 +1587,7 @@ export class ClipPickerPanel {
         const formatPassDur = name => {
             if (have[name] === undefined) return "";
             const v = clip.variants?.[name] || clip;
-            return [have[name] ? `${have[name].toFixed(2)} 秒` : "", v.frames ? `${v.frames} 帧` : ""].filter(Boolean).join(" · ");
+            return [have[name] ? `${have[name].toFixed(2)} s` : "", v.frames ? `${v.frames} frames` : ""].filter(Boolean).join(" · ");
         };
 
         const buildSpecBar = () => {
@@ -1595,12 +1595,12 @@ export class ClipPickerPanel {
             const items = [];
             for (const name of [PASS_ONE, PASS_TWO]) {
                 const dur = formatPassDur(name);
-                if (dur) items.push({ lbl: name, val: dur, mono: true });
+                if (dur) items.push({ lbl: name === PASS_ONE ? "1st pass" : "2nd pass", val: dur, mono: true });
             }
             const res = resolutionOf(clip);
-            if (res) items.push({ lbl: "分辨率", val: res, mono: true });
-            const parent = parentLabel(clip, this.cards) || "全新段落";
-            items.push({ lbl: "接自", val: parent, mono: false });
+            if (res) items.push({ lbl: "Resolution", val: res, mono: true });
+            const parent = parentLabel(clip, this.cards) || "New segment";
+            items.push({ lbl: "From", val: parent, mono: false });
 
             items.forEach((item, idx) => {
                 const isLastOdd = items.length % 2 === 1 && idx === items.length - 1;
@@ -1619,32 +1619,32 @@ export class ClipPickerPanel {
             const left = el("div", "ahc-strip-main");
             left.append(
                 el("span", "ahc-strip-lbl", label),
-                el("span", `ahc-seed-val${displayText ? "" : " is-empty"}`, displayText || "未记录"),
+                el("span", `ahc-seed-val${displayText ? "" : " is-empty"}`, displayText || "Not recorded"),
             );
             row.append(left);
-            if (copyVal) row.append(makeCopyButton("复制", () => copyVal, copyTimers));
+            if (copyVal) row.append(makeCopyButton("Copy", () => copyVal, copyTimers));
             return row;
         };
 
         const renderOverview = () => {
             const frag = document.createDocumentFragment();
             frag.append(buildSpecBar());
-            frag.append(buildSeedStrip("种子", seedInfo.display, seedInfo.copyText));
+            frag.append(buildSeedStrip("Seed", seedInfo.display, seedInfo.copyText));
 
             if (hasGenMeta) {
                 const pill = el("button", "ahc-recipe-summary");
                 pill.type = "button";
                 const left = el("div", "ahc-recipe-summary-main");
                 left.append(
-                    el("span", "ahc-strip-lbl", "模型与 LoRA"),
-                    el("strong", "ahc-recipe-summary-name", headlineModel ? shortAssetName(headlineModel) : "已记录采样配方"),
+                    el("span", "ahc-strip-lbl", "Model & LoRA"),
+                    el("strong", "ahc-recipe-summary-name", headlineModel ? shortAssetName(headlineModel) : "Sampling recipe recorded"),
                 );
                 if (headlineModel) left.lastChild.title = headlineModel;
                 const right = el("div", "ahc-recipe-summary-right");
                 if (totalLoraCount) {
                     right.append(el("span", "ahc-lora-pill", `LoRA ×${totalLoraCount}`));
                 }
-                right.append(el("span", "ahc-recipe-jump", "详情 →"));
+                right.append(el("span", "ahc-recipe-jump", "Details →"));
                 pill.append(left, right);
                 pill.addEventListener("click", () => switchTab("recipe"));
                 frag.append(pill);
@@ -1653,10 +1653,10 @@ export class ClipPickerPanel {
             const promptBox = el("section", "ahl-contents ahc-prompt");
             const promptHead = el("div", "ahl-section-head");
             promptHead.append(
-                el("span", "", "提示词"),
-                makeCopyButton("复制提示词", () => clip.prompt || "", copyTimers),
+                el("span", "", "Prompt"),
+                makeCopyButton("Copy prompt", () => clip.prompt || "", copyTimers),
             );
-            promptBox.append(promptHead, el("pre", clip.prompt ? "" : "is-empty", clip.prompt || "保存时没有接提示词"));
+            promptBox.append(promptHead, el("pre", clip.prompt ? "" : "is-empty", clip.prompt || "No prompt was connected when saving"));
             frag.append(promptBox);
             return frag;
         };
@@ -1668,8 +1668,8 @@ export class ClipPickerPanel {
                 const empty = el("div", "ahc-recipe-empty");
                 empty.append(
                     icon("sliders-h"),
-                    el("strong", "", "未记录模型与 LoRA 配方"),
-                    el("p", "", "该片段由旧版本保存；新生成的片段会自动提取主模型、LoRA 权重与采样参数。"),
+                    el("strong", "", "No model & LoRA recipe recorded"),
+                    el("p", "", "This clip was saved by an older version; newly generated clips record the main model, LoRA weights and sampling parameters automatically."),
                 );
                 frag.append(empty);
             } else {
@@ -1677,9 +1677,9 @@ export class ClipPickerPanel {
                 if (genMeta.models.length) {
                     const mBlock = el("div", "ahc-recipe-section");
                     const mHead = el("div", "ahc-recipe-head");
-                    mHead.append(el("span", "", "主模型 (Model)"));
+                    mHead.append(el("span", "", "Main model"));
                     if (genMeta.models.length === 1) {
-                        mHead.append(makeCopyButton("复制", () => genMeta.models[0].name, copyTimers));
+                        mHead.append(makeCopyButton("Copy", () => genMeta.models[0].name, copyTimers));
                     }
                     mBlock.append(mHead);
                     for (const m of genMeta.models) {
@@ -1689,20 +1689,20 @@ export class ClipPickerPanel {
                         mName.title = m.name;
                         box.append(mName);
                         if (genMeta.models.length > 1) {
-                            box.append(makeCopyButton("复制", () => m.name, copyTimers));
+                            box.append(makeCopyButton("Copy", () => m.name, copyTimers));
                         }
                         mBlock.append(box);
                     }
                     frag.append(mBlock);
                 }
 
-                // LoRAs block — unified across 一采 & 二采, full wrapped name + read-only weight pill
+                // LoRAs block — unified across 1st & 2nd pass, full wrapped name + read-only weight pill
                 const lBlock = el("div", "ahc-recipe-section");
                 const lHead = el("div", "ahc-recipe-head");
-                lHead.append(el("span", "", "LoRA 列表"), el("span", "ahc-recipe-count", `${genMeta.loras.length} 个`));
+                lHead.append(el("span", "", "LoRAs"), el("span", "ahc-recipe-count", `${genMeta.loras.length}`));
                 lBlock.append(lHead);
                 if (!genMeta.loras.length) {
-                    lBlock.append(el("div", "ahc-lora-empty", "未使用 LoRA"));
+                    lBlock.append(el("div", "ahc-lora-empty", "No LoRA used"));
                 } else {
                     const list = el("div", "ahc-lora-list");
                     for (const item of genMeta.loras) {
@@ -1713,17 +1713,17 @@ export class ClipPickerPanel {
                         const has1 = item.s1 !== null;
                         const has2 = item.s2 !== null;
                         if (genMeta.hasBoth) {
-                            const stageText = has1 && has2 ? "一采 · 二采" : (has1 ? "仅一采" : "仅二采");
+                            const stageText = has1 && has2 ? "1st · 2nd pass" : (has1 ? "1st pass only" : "2nd pass only");
                             metaRow.append(el("span", `ahc-stage-tag${has1 && has2 ? " is-both" : ""}`, stageText));
                         }
                         if (has1 && has2 && item.s1 !== item.s2) {
                             metaRow.append(
-                                el("span", "ahc-weight-pill", `一采权重 ${item.s1.toFixed(2)}`),
-                                el("span", "ahc-weight-pill", `二采权重 ${item.s2.toFixed(2)}`),
+                                el("span", "ahc-weight-pill", `1st-pass weight ${item.s1.toFixed(2)}`),
+                                el("span", "ahc-weight-pill", `2nd-pass weight ${item.s2.toFixed(2)}`),
                             );
                         } else {
                             const st = has1 ? item.s1 : item.s2;
-                            metaRow.append(el("span", "ahc-weight-pill", `权重 ${st.toFixed(2)}`));
+                            metaRow.append(el("span", "ahc-weight-pill", `Weight ${st.toFixed(2)}`));
                         }
                         row.append(nameEl, metaRow);
                         list.append(row);
@@ -1736,9 +1736,9 @@ export class ClipPickerPanel {
                 if (genMeta.params.length) {
                     const sBlock = el("div", "ahc-recipe-section");
                     const sHead = el("div", "ahc-recipe-head");
-                    sHead.append(el("span", "", "采样参数"));
+                    sHead.append(el("span", "", "Sampling parameters"));
                     if (genMeta.hasBoth && genMeta.params.some(p => p.value.includes(" / "))) {
-                        sHead.append(el("span", "ahc-recipe-hint", "一采 / 二采"));
+                        sHead.append(el("span", "ahc-recipe-hint", "1st / 2nd pass"));
                     }
                     const grid = el("div", "ahc-param-grid");
                     for (const p of genMeta.params) {
@@ -1754,7 +1754,7 @@ export class ClipPickerPanel {
             }
 
             // Seed strip
-            frag.append(buildSeedStrip("视频种子", seedInfo.display, seedInfo.copyText));
+            frag.append(buildSeedStrip("Video seed", seedInfo.display, seedInfo.copyText));
 
             // Traceability footer
             const trace = el("div", "ahc-trace");
@@ -1762,12 +1762,12 @@ export class ClipPickerPanel {
             const d2 = formatPassDur(PASS_TWO);
             if (d1 && d2 && d1 !== d2) {
                 const r = el("div", "ahc-trace-row");
-                r.append(el("span", "ahc-trace-lbl", "时长明细"), el("span", "ahc-trace-val", `一采 ${d1} / 二采 ${d2}`));
+                r.append(el("span", "ahc-trace-lbl", "Duration detail"), el("span", "ahc-trace-val", `1st pass ${d1} / 2nd pass ${d2}`));
                 trace.append(r);
             }
             if (createdText) {
                 const r = el("div", "ahc-trace-row");
-                r.append(el("span", "ahc-trace-lbl", "生成时间"), el("span", "ahc-trace-val", createdText));
+                r.append(el("span", "ahc-trace-lbl", "Created"), el("span", "ahc-trace-val", createdText));
                 trace.append(r);
             }
             if (clip.clip_id) {
@@ -1775,8 +1775,8 @@ export class ClipPickerPanel {
                 const right = el("div", "ahc-trace-id");
                 const val = el("span", "ahc-trace-val", clip.clip_id);
                 val.title = clip.clip_id;
-                right.append(val, makeCopyButton("复制", () => clip.clip_id, copyTimers));
-                r.append(el("span", "ahc-trace-lbl", "片段 ID"), right);
+                right.append(val, makeCopyButton("Copy", () => clip.clip_id, copyTimers));
+                r.append(el("span", "ahc-trace-lbl", "Clip ID"), right);
                 trace.append(r);
             }
             if (trace.childElementCount) frag.append(trace);
@@ -1806,8 +1806,8 @@ export class ClipPickerPanel {
         use.type = "button";
         const current = this.target() === clip;
         const draft = clip.clip_stage === "draft";
-        const label = draft ? "用这张做二采" :
-            !current ? "接续这一段" : isLatest(this.selection) ? "正在接续（跟随最新）" : "正在接续（已固定）";
+        const label = draft ? "Run 2nd pass on this" :
+            !current ? "Continue from this" : isLatest(this.selection) ? "Continuing (follow latest)" : "Continuing (pinned)";
         use.append(icon(current ? "check" : "link"), el("span", "", label));
         use.disabled = draft ? !clip.stage_ready || this.refineId === clip.clip_id : current || Boolean(this.refineId);
         use.addEventListener("click", () => { if (draft) this.chooseRefine(clip); else this.pick(clip); done(); });
@@ -1854,10 +1854,10 @@ export class ClipSaverPanel {
         line.setAttribute("role", "status");
         const head = el("div", "ahc-plan-main");
         head.append(icon(this.result ? "check-circle" : "save"),
-            el("span", "ahc-plan-label", this.result ? "已保存" : "保存到"),
-            el("span", "", this.result ? this.result.status.replace(/^已存为 /, "") : "片段选择里的项目"));
+            el("span", "ahc-plan-label", this.result ? "Saved" : "Save to"),
+            el("span", "", this.result ? this.result.status.replace(/^Saved as /, "") : "the Clip Picker project"));
         line.append(head);
-        if (this.result?.project) line.append(el("div", "ahc-plan-last", `片段项目库：${this.result.project}`));
+        if (this.result?.project) line.append(el("div", "ahc-plan-last", `Clip project library: ${this.result.project}`));
         this.root.append(line);
     }
 }

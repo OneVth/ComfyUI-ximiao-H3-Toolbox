@@ -80,7 +80,7 @@ def resolve_target(clips: List[Dict[str, Any]], selection: Any) -> Optional[Dict
     for clip in usable:
         if str(clip.get("shot_tag") or "").strip() == wanted:
             return clip
-    raise ValueError(f"固定接续的片段「{wanted}」已不在项目里（可能被删除）。请在片段选择 v2 上打开“跟随最新”，或点一张卡片重新固定。")
+    raise ValueError(f"The pinned continuation clip '{wanted}' is no longer in the project (it may have been deleted). Turn on 'Follow latest' on Clip Picker v2, or click a card to pin again.")
 
 
 def shot_label(clip: Optional[Dict[str, Any]]) -> str:
@@ -125,7 +125,7 @@ def make_link(project: str, mode: str, target: Optional[Dict[str, Any]], note: s
 
 def check_link(link: Any) -> Dict[str, Any]:
     if not isinstance(link, dict) or link.get("version") != LINK_VERSION or not str(link.get("project") or "").strip():
-        raise ValueError("接续信息格式不对：请连接「H3 片段选择 v2」的接续信息输出。")
+        raise ValueError("Invalid continuation info: connect the continuation info output of 'H3 Clip Picker v2'.")
     return link
 
 
@@ -133,23 +133,23 @@ def picker_status(project: str, mode: str, target: Optional[Dict[str, Any]], emp
                   missing_second: bool, passes: str = FLOW_DUAL) -> str:
     """One line for the node: what this run is about to do."""
     if mode == MODE_NEW:
-        return f"全新段落 · 保存到「{project}」"
+        return f"New segment · saving to '{project}'"
     if target is None:
-        return f"「{project}」里还没有片段，本次按全新段落生成" if empty_fallback else f"全新段落 · 「{project}」"
+        return f"'{project}' has no clips yet; generating this run as a new segment" if empty_fallback else f"New segment · '{project}'"
     summary = variant_summary(target)
     if normalize_passes(passes) == FLOW_SINGLE:
         summary = {k: v for k, v in summary.items() if k == PASS_ONE}
-    parts = [f"{name} {seconds:.1f} 秒" if seconds else name for name, seconds in summary.items()]
-    text = f"接续 {shot_label(target)}（{' / '.join(parts)}）"
+    parts = [f"{name} {seconds:.1f} s" if seconds else name for name, seconds in ((("1st pass" if k == PASS_ONE else "2nd pass"), v) for k, v in summary.items())]
+    text = f"Continuing {shot_label(target)} ({' / '.join(parts)})"
     if missing_second and normalize_passes(passes) == FLOW_DUAL:
-        text += " · 这一段没有二采，二采按全新段落生成"
+        text += " · this segment has no second pass; the second pass is generated as a new segment"
     return text
 
 
 def saver_status(shot: str, link: Dict[str, Any], variants: List[str]) -> str:
-    text = f"已存为 {shot}"
+    text = f"Saved as {shot}"
     if link.get("parent_shot"):
-        text += f" · 接自 {link['parent_shot']}"
+        text += f" · continues {link['parent_shot']}"
     if variants:
         text += f" · {' + '.join(variants)}"
     return text

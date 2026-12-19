@@ -7,7 +7,7 @@
 // person_crop_expand_percent / save_dtype were shuffled when final_align was
 // introduced). A workflow saved by an old version lands its values on the
 // wrong widgets (e.g. "int8" on the INT person_crop_expand_percent), which the
-// frontend flags as "无效输入". The migration below rebuilds the mapping from
+// frontend flags as "invalid input". The migration below rebuilds the mapping from
 // what each value IS, not where it sits, so every shipped layout loads clean.
 
 import { app } from "../../../scripts/app.js";

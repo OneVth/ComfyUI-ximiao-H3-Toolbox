@@ -200,11 +200,11 @@ def load_upload_index(project: Any) -> Dict[str, Any]:
             data = json.load(stream)
     except (OSError, ValueError) as exc:
         raise ValueError(
-            "投放视频库的索引文件读不出来（%s），已保存的视频文件没有被删除。"
-            "请检查 %s 是否被其他程序占用或已损坏。" % (exc.__class__.__name__, INDEX_NAME)
+            "The index file of the upload library cannot be read (%s); the saved video files were not deleted. "
+            "Check whether %s is in use by another program or corrupted." % (exc.__class__.__name__, INDEX_NAME)
         ) from exc
     if not isinstance(data, dict) or not isinstance(data.get("videos", []), list):
-        raise ValueError("投放视频库的索引文件格式不正确，请检查 %s。" % INDEX_NAME)
+        raise ValueError("The index file of the upload library is malformed; check %s." % INDEX_NAME)
     data.setdefault("project_name", name)
     data.setdefault("next_id", 1)
     data.setdefault("schema_version", SCHEMA_VERSION)
@@ -300,10 +300,10 @@ def list_uploads(project: Any) -> Dict[str, Any]:
 def _checked_name(project: Any) -> str:
     typed = str("" if project is None else project).strip()
     if not any(c.isalnum() for c in typed):
-        raise ValueError("项目名称里至少要有一个字母或数字（例如「科幻短片 01」）。")
+        raise ValueError("The project name needs at least one letter or digit (e.g. 'Sci-Fi Short 01').")
     name = sanitize_project_name(typed)
     if len(name) > MAX_PROJECT_NAME_LENGTH:
-        raise ValueError("项目名称太长，请控制在 %d 个字符以内。" % MAX_PROJECT_NAME_LENGTH)
+        raise ValueError("The project name is too long; keep it within %d characters." % MAX_PROJECT_NAME_LENGTH)
     return name
 
 
@@ -316,8 +316,8 @@ def safe_suffix(original_name: Any) -> str:
     """
     suffix = os.path.splitext(str("" if original_name is None else original_name))[1].lower()
     if suffix not in ALLOWED_SUFFIXES:
-        raise ValueError("暂不支持这种视频格式：%s。可用格式：%s。"
-                         % (suffix or "(没有扩展名)", "、".join(sorted(ALLOWED_SUFFIXES))))
+        raise ValueError("This video format is not supported yet: %s. Supported formats: %s."
+                         % (suffix or "(no extension)", ", ".join(sorted(ALLOWED_SUFFIXES))))
     return suffix
 
 
@@ -337,14 +337,14 @@ def checked_upload_file(project: str, storage_name: Any) -> str:
     target = os.path.abspath(os.path.join(files_dir, text))
     if (not text or os.path.basename(text) != text
             or os.path.normcase(os.path.realpath(target)) != os.path.normcase(os.path.join(root, text))):
-        raise ValueError("视频文件路径不安全，已拒绝读取。")
+        raise ValueError("The video file path is unsafe and was refused.")
     return target
 
 
 def find_upload(project: Any, segment_id: Any) -> Optional[Dict[str, Any]]:
     """The index record for one card number, or None."""
     if isinstance(segment_id, bool) or not isinstance(segment_id, int) or segment_id < 1:
-        raise ValueError("segment_id 必须是正整数。")
+        raise ValueError("segment_id must be a positive integer.")
     name = sanitize_project_name(project)
     return next((v for v in load_upload_index(name).get("videos", [])
                  if v.get("segment_id") == segment_id), None)
@@ -362,14 +362,14 @@ def resolve_upload(project: Any, segment_id: Any) -> Tuple[str, Dict[str, Any]]:
     if record is None:
         available = [v.get("segment_id") for v in load_upload_index(name).get("videos", [])]
         raise ValueError(
-            "投放视频库「%s」里没有编号 %s 的视频。可用编号：%s。"
-            "（编号就是卡片顺序：删掉一张卡片后，后面的卡片会顺延补位。）"
-            % (name, segment_id, available if available else "(空)")
+            "Upload library '%s' has no video numbered %s. Available numbers: %s. "
+            "(The number is the card order: after a card is deleted, the cards after it move up.)"
+            % (name, segment_id, available if available else "(empty)")
         )
     path = checked_upload_file(name, record.get("storage_name", ""))
     if not os.path.isfile(path):
         raise ValueError(
-            "投放视频库「%s」编号 %s 的视频文件已不在磁盘上（%s）。请重新上传，或删除这张卡片。"
+            "Upload library '%s': the file of video number %s is no longer on disk (%s). Upload it again, or delete this card."
             % (name, segment_id, record.get("storage_name", ""))
         )
     return path, record
@@ -404,12 +404,12 @@ def delete_upload_project(project: Any, confirm: Any = "") -> Dict[str, Any]:
     """
     name = _checked_name(project)
     if str("" if confirm is None else confirm).strip() != name:
-        raise ValueError("请先确认要删除的项目名称，再按删除。")
+        raise ValueError("Confirm the name of the project to delete before pressing delete.")
     with _project_lock(name):
         base = os.path.realpath(get_base_dir())
         target = os.path.realpath(os.path.join(base, name))
         if target == base or os.path.dirname(target) != base:
-            raise ValueError("项目名称无效，只能删除投放视频库内的项目文件夹。")
+            raise ValueError("Invalid project name; only project folders inside the upload library can be deleted.")
         if not os.path.isdir(target):
             return {"name": name, "deleted": False, "videos": 0}
         videos = _count_lenient(name)
@@ -428,9 +428,9 @@ def rename_upload_project(project: Any, new_name: Any) -> Dict[str, Any]:
         old_dir = get_project_dir(old, create=False)
         new_dir = get_project_dir(new, create=False)
         if not os.path.isfile(os.path.join(old_dir, INDEX_NAME)):
-            raise FileNotFoundError("投放视频库项目「%s」不存在。" % old)
+            raise FileNotFoundError("Upload library project '%s' does not exist." % old)
         if os.path.exists(new_dir):
-            raise ValueError("投放视频库项目「%s」已存在，请换一个名字。" % new)
+            raise ValueError("Upload library project '%s' already exists; choose another name." % new)
         shutil.move(old_dir, new_dir)
         try:
             with open(os.path.join(new_dir, INDEX_NAME), "r", encoding="utf-8") as stream:
@@ -488,7 +488,7 @@ def import_upload(project: Any, partial_path: str, original_name: Any) -> Dict[s
         if len(videos) + 1 > MAX_SEGMENT_ID:
             _remove_quietly(partial_path)
             raise ValueError(
-                "投放视频库「%s」的卡片已到 %d 上限，无法再新增视频。请新建一个项目，或删除不再需要的卡片。"
+                "Upload library '%s' has reached the limit of %d cards, so no more videos can be added. Create a new project, or delete cards you no longer need."
                 % (name, MAX_SEGMENT_ID)
             )
         stem = _storage_stem(storage_id)
@@ -550,7 +550,7 @@ def delete_upload(project: Any, segment_id: Any) -> bool:
     """
     name = sanitize_project_name(project)
     if isinstance(segment_id, bool) or not isinstance(segment_id, int) or segment_id < 1:
-        raise ValueError("segment_id 必须是正整数。")
+        raise ValueError("segment_id must be a positive integer.")
     idx = load_upload_index(name)
     record = next((v for v in idx.get("videos", []) if v.get("segment_id") == segment_id), None)
     if record is None:
@@ -595,19 +595,19 @@ def reorder_uploads(project: Any, ordered_ids: Any) -> Dict[str, Any]:
     videos = sorted(idx.get("videos", []), key=_order_key)
     current = [v.get("segment_id") for v in videos]
     if any(isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in current):
-        raise ValueError("索引里有卡片没有有效编号，请先修复或删除这张卡片，再排序。")
+        raise ValueError("A card in the index has no valid number; fix or delete that card before sorting.")
     current = [int(value) for value in current]
     if not isinstance(ordered_ids, list):
-        raise ValueError("新的顺序必须是一串编号。")
+        raise ValueError("The new order must be a list of numbers.")
     wanted: List[int] = []
     for value in ordered_ids:
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError("顺序里的编号必须是正整数。")
+            raise ValueError("Numbers in the order must be positive integers.")
         wanted.append(int(value))
     if len(set(wanted)) != len(wanted):
-        raise ValueError("新的顺序里有重复的编号，请刷新后重试。")
+        raise ValueError("The new order contains duplicate numbers; refresh and retry.")
     if sorted(wanted) != current:
-        raise ValueError("新的顺序和当前的卡片对不上（也许另一个标签页刚改过），请刷新后重试。")
+        raise ValueError("The new order does not match the current cards (another tab may have just changed them); refresh and retry.")
     if wanted == current:
         # Nothing moved: no write, so the index does not look changed in a diff.
         return {"project": name, "order": current, "videos": len(current)}

@@ -51,8 +51,8 @@ def _slowdown_audio(audio, speed: float):
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         raise ValueError(
-            "H3 音频变速: 找不到 ffmpeg，无法做变速不变调（atempo）。"
-            "请确认 ffmpeg 在 PATH 中；已拒绝用有损重采样代替。"
+            "H3 audio speed: ffmpeg was not found, so pitch-preserving speed change (atempo) is unavailable. "
+            "Make sure ffmpeg is on PATH; lossy resampling was refused as a substitute."
         )
     filter_chain = _atempo_filter(speed)
     command = [
@@ -69,15 +69,15 @@ def _slowdown_audio(audio, speed: float):
             proc = subprocess.run(command, input=pcm, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, timeout=3600)
         except subprocess.TimeoutExpired:
-            raise ValueError("H3 音频变速: atempo 处理超时，未产出结果。")
+            raise ValueError("H3 audio speed: atempo timed out and produced no result.")
         if proc.returncode != 0 or not proc.stdout:
             tail = (proc.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-8:]
-            raise ValueError("H3 音频变速: atempo 失败（退出码 %s）：%s"
-                             % (proc.returncode, " | ".join(tail) or "ffmpeg 没有输出错误信息"))
+            raise ValueError("H3 audio speed: atempo failed (exit code %s): %s"
+                             % (proc.returncode, " | ".join(tail) or "ffmpeg printed no error message"))
         output = np.frombuffer(proc.stdout, dtype="<f4")
         if output.size % channels:
-            raise ValueError("H3 音频变速: atempo 输出的 PCM 长度不是声道数的整数倍，"
-                             "无法还原音频张量形状。")
+            raise ValueError("H3 audio speed: the PCM length from atempo is not a multiple of the channel count, "
+                             "so the audio tensor shape cannot be restored.")
         batches.append(torch.from_numpy(output.reshape(-1, channels).T.copy()))
 
     stretched = torch.stack(batches, dim=0)

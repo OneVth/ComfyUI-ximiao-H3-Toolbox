@@ -6,15 +6,15 @@ const NODE_NAME = "AmiaomiaoH3_H3 Video Compare Slider";
 const PANEL_MIN_HEIGHT = 430;
 
 const LABELS = {
-    slider_position: "初始分割位置",
-    before_label: "左侧标签",
-    after_label: "右侧标签",
-    show_labels: "显示标签",
-    loop: "循环播放",
-    muted: "静音",
-    audio_source: "音频来源",
-    record_duration: "录制时长（秒）",
-    fps: "IMAGE 帧率",
+    slider_position: "Initial split position",
+    before_label: "Left label",
+    after_label: "Right label",
+    show_labels: "Show labels",
+    loop: "Loop",
+    muted: "Muted",
+    audio_source: "Audio source",
+    record_duration: "Record duration (s)",
+    fps: "IMAGE frame rate",
 };
 
 function element(tag, className, text = "") {
@@ -76,7 +76,7 @@ function createCompareView(node) {
     const root = element("div", "ahr amiao-h3-vc-root");
     const header = element("div", "ahr-header amiao-h3-vc-header");
     const title = element("strong", "ahr-title");
-    title.append(icon("arrows-h"), element("span", "", "H3 视频对比滑块"));
+    title.append(icon("arrows-h"), element("span", "", "H3 Video Compare Slider"));
     const headerActions = element("div", "ahr-actions");
     const body = element("div", "ahr-body amiao-h3-vc-body");
     const toast = element("div", "ahr-toast");
@@ -91,10 +91,10 @@ function createCompareView(node) {
     grip.append(icon("arrows-h"));
     const beforeTag = element("div", "amiao-h3-vc-tag amiao-h3-vc-before-tag");
     const afterTag = element("div", "amiao-h3-vc-tag amiao-h3-vc-after-tag");
-    const placeholder = element("div", "amiao-h3-vc-placeholder", "运行节点，或在下方分别选择两个视频");
+    const placeholder = element("div", "amiao-h3-vc-placeholder", "Run the node, or choose the two videos below");
     grip.tabIndex = 0;
     grip.setAttribute("role", "slider");
-    grip.setAttribute("aria-label", "对比分割位置");
+    grip.setAttribute("aria-label", "Compare split position");
     grip.setAttribute("aria-valuemin", "0");
     grip.setAttribute("aria-valuemax", "100");
     divider.appendChild(grip);
@@ -110,8 +110,8 @@ function createCompareView(node) {
     }
     after.muted = true;
 
-    const play = iconButton("play", "同步播放两个视频");
-    const restart = iconButton("replay", "两个视频一起回到开头");
+    const play = iconButton("play", "Play both videos in sync");
+    const restart = iconButton("replay", "Restart both videos");
     const timeline = document.createElement("input");
     timeline.type = "range";
     timeline.min = "0";
@@ -119,27 +119,27 @@ function createCompareView(node) {
     timeline.step = "0.01";
     timeline.className = "amiao-h3-vc-range";
     const clock = element("span", "amiao-h3-vc-clock", "00:00 / 00:00");
-    const loop = iconButton("sync", "开启或关闭循环播放");
-    const mute = iconButton("volume-off", "开启或关闭当前音源");
+    const loop = iconButton("sync", "Toggle loop");
+    const mute = iconButton("volume-off", "Toggle the current audio source");
     const audioSource = element("div", "ahs-seg amiao-h3-vc-audio");
     audioSource.setAttribute("role", "radiogroup");
-    audioSource.setAttribute("aria-label", "音频来源");
+    audioSource.setAttribute("aria-label", "Audio source");
     const audioButtons = ["before", "after"].map(role => {
-        const button = element("button", "", role === "before" ? "左" : "右");
+        const button = element("button", "", role === "before" ? "L" : "R");
         button.type = "button";
         button.dataset.role = role;
         button.setAttribute("role", "radio");
         audioSource.append(button);
         return button;
     });
-    const fullscreen = iconButton("window-maximize", "全屏对比，滚轮缩放");
+    const fullscreen = iconButton("window-maximize", "Fullscreen compare; scroll to zoom");
     const toolbar = element("div", "amiao-h3-vc-toolbar");
     toolbar.append(play, restart, timeline, clock, loop, mute, audioSource);
     const toolbarHome = element("div", "amiao-h3-vc-toolbar-home");
     toolbarHome.appendChild(toolbar);
 
-    const chooseBefore = actionButton("选择", "从电脑上传处理前的视频", "upload");
-    const chooseAfter = actionButton("选择", "从电脑上传处理后的视频", "upload");
+    const chooseBefore = actionButton("Choose", "Upload the before video from your computer", "upload");
+    const chooseAfter = actionButton("Choose", "Upload the after video from your computer", "upload");
     const beforePicker = document.createElement("input");
     const afterPicker = document.createElement("input");
     for (const picker of [beforePicker, afterPicker]) {
@@ -147,8 +147,8 @@ function createCompareView(node) {
         picker.accept = ".mp4,.mov,.webm,.mkv,.avi,.m4v,video/*";
         picker.hidden = true;
     }
-    const beforeName = element("span", "amiao-h3-vc-source-name", "未选择");
-    const afterName = element("span", "amiao-h3-vc-source-name", "未选择");
+    const beforeName = element("span", "amiao-h3-vc-source-name", "None selected");
+    const afterName = element("span", "amiao-h3-vc-source-name", "None selected");
     const beforeSourceLabel = element("span", "amiao-h3-vc-source-label", "原视频");
     const afterSourceLabel = element("span", "amiao-h3-vc-source-label", "处理后");
     const beforeSource = element("div", "amiao-h3-vc-source is-before");
@@ -159,7 +159,7 @@ function createCompareView(node) {
     const fileRow = element("div", "amiao-h3-vc-file-row");
     fileRow.append(beforeSource, afterSource, beforePicker, afterPicker);
 
-    const record = actionButton("录制", "把当前分割画面录制成 MP4", "circle-fill");
+    const record = actionButton("Record", "Record the current split view as MP4", "circle-fill");
     const recordStatus = element("div", "amiao-h3-vc-record-status");
     headerActions.append(record, fullscreen);
     header.append(title, headerActions);
@@ -198,24 +198,24 @@ function createCompareView(node) {
     fpsInput.max = "240";
     fpsInput.step = "0.1";
     settingsGrid.append(
-        settingField("左侧标签", beforeLabelInput),
-        settingField("右侧标签", afterLabelInput),
-        settingField("录制时长（秒）", recordDurationInput),
-        settingField("IMAGE 帧率", fpsInput),
+        settingField("Left label", beforeLabelInput),
+        settingField("Right label", afterLabelInput),
+        settingField("Record duration (s)", recordDurationInput),
+        settingField("IMAGE frame rate", fpsInput),
     );
     const labelToggle = element("label", "ahr-toggle amiao-h3-vc-label-toggle");
-    labelToggle.append(showLabelsInput, showLabelsSwitch, element("span", "", "画面标签"));
+    labelToggle.append(showLabelsInput, showLabelsSwitch, element("span", "", "On-screen labels"));
     settings.append(settingsGrid);
     const sourceSection = element("section", "ahr-section is-video amiao-h3-vc-section");
     const sourceHead = element("div", "ahr-section-head");
     const sourceTitle = element("h3", "ahr-section-title");
-    sourceTitle.append(element("span", "ahr-kind-dot"), element("span", "", "对比素材"));
+    sourceTitle.append(element("span", "ahr-kind-dot"), element("span", "", "Compare sources"));
     sourceHead.append(sourceTitle, element("span", "ahr-count"), labelToggle);
     sourceSection.append(sourceHead, fileRow, fileStatus, recordStatus);
     const settingsSection = element("section", "ahr-section amiao-h3-vc-section");
     const settingsHead = element("div", "ahr-section-head");
     const settingsTitle = element("h3", "ahr-section-title");
-    settingsTitle.append(icon("sliders-h"), element("span", "", "输出设置"));
+    settingsTitle.append(icon("sliders-h"), element("span", "", "Output settings"));
     settingsHead.append(settingsTitle);
     settingsSection.append(settingsHead, settings);
     body.append(stageHome, toolbarHome, sourceSection, settingsSection);
@@ -262,9 +262,9 @@ function createCompareView(node) {
         for (const button of audioButtons) {
             const active = button.dataset.role === source;
             button.setAttribute("aria-checked", String(active));
-            button.title = `播放${sourceLabel(button.dataset.role)}音频`;
+            button.title = `Play ${sourceLabel(button.dataset.role)} audio`;
         }
-        setButton(mute, muted ? "volume-off" : "volume-up", "", muted ? `开启${label}音频` : `关闭${label}音频`);
+        setButton(mute, muted ? "volume-off" : "volume-up", "", muted ? `Unmute ${label} audio` : `Mute ${label} audio`);
         mute.setAttribute("aria-pressed", String(muted));
     }
 
@@ -274,13 +274,13 @@ function createCompareView(node) {
         afterTag.textContent = sourceLabel("after");
         beforeSourceLabel.textContent = beforeTag.textContent;
         afterSourceLabel.textContent = afterTag.textContent;
-        chooseBefore.title = `从电脑选择${beforeTag.textContent}`;
-        chooseAfter.title = `从电脑选择${afterTag.textContent}`;
+        chooseBefore.title = `Choose ${beforeTag.textContent} from your computer`;
+        chooseAfter.title = `Choose ${afterTag.textContent} from your computer`;
         beforeTag.hidden = !labelsVisible;
         afterTag.hidden = !labelsVisible;
         const looping = Boolean(value("loop", true));
         loop.setAttribute("aria-pressed", String(looping));
-        loop.title = looping ? "关闭循环播放" : "开启循环播放";
+        loop.title = looping ? "Disable loop" : "Enable loop";
         loop.setAttribute("aria-label", loop.title);
         applyAudioState();
         if (document.activeElement !== beforeLabelInput) beforeLabelInput.value = beforeTag.textContent;
@@ -330,7 +330,7 @@ function createCompareView(node) {
     function pause() {
         before.pause();
         after.pause();
-        setButton(play, "play", "", "同步播放两个视频");
+        setButton(play, "play", "", "Play both videos in sync");
         cancelAnimationFrame(syncFrame);
         syncFrame = 0;
     }
@@ -370,12 +370,12 @@ function createCompareView(node) {
         try {
             after.currentTime = before.currentTime;
             await Promise.all([before.play(), after.play()]);
-            setButton(play, "pause", "", "暂停两个视频");
+            setButton(play, "pause", "", "Pause both videos");
             if (!syncFrame) syncFrame = requestAnimationFrame(synchronize);
             return true;
         } catch (error) {
             pause();
-            fileStatus.textContent = `播放失败：${error?.message || error}`;
+            fileStatus.textContent = `Playback failed: ${error?.message || error}`;
             showToast(fileStatus.textContent, true);
             return false;
         }
@@ -450,7 +450,7 @@ function createCompareView(node) {
         toolbarHome.appendChild(toolbar);
         stage.classList.remove("amiao-h3-vc-stage-fullscreen");
         current.remove();
-        setButton(fullscreen, "window-maximize", "", "全屏对比，滚轮缩放");
+        setButton(fullscreen, "window-maximize", "", "Fullscreen compare; scroll to zoom");
         zoomReadout = null;
         setZoom(1, 50, 50);
     }
@@ -460,17 +460,17 @@ function createCompareView(node) {
         overlay = element("div", "ahr amiao-h3-vc-overlay");
         const header = element("div", "amiao-h3-vc-overlay-header");
         const title = element("strong", "ahr-title");
-        title.append(icon("arrows-h"), element("span", "", "H3 视频对比滑块"));
+        title.append(icon("arrows-h"), element("span", "", "H3 Video Compare Slider"));
         const tools = element("div", "ahr-actions amiao-h3-vc-overlay-tools");
         zoomReadout = element("span", "amiao-h3-vc-zoom", "100%");
-        const reset = iconButton("refresh", "恢复 100% 缩放");
-        const close = iconButton("times", "返回 ComfyUI 节点");
+        const reset = iconButton("refresh", "Reset zoom to 100%");
+        const close = iconButton("times", "Back to the ComfyUI node");
         tools.append(zoomReadout, reset, close);
         header.append(title, tools);
         overlay.append(header, stage, toolbar);
         stage.classList.add("amiao-h3-vc-stage-fullscreen");
         document.body.appendChild(overlay);
-        setButton(fullscreen, "window-minimize", "", "退出全屏");
+        setButton(fullscreen, "window-minimize", "", "Exit fullscreen");
         listen(reset, "click", () => setZoom(1, 50, 50));
         listen(close, "click", () => closeFullscreen());
         overlay.requestFullscreen?.().catch(() => {});
@@ -539,16 +539,16 @@ function createCompareView(node) {
         stopCapture(active.stream);
         pause();
         record.disabled = false;
-        setButton(record, "circle-fill", "录制", "把当前分割画面录制成 MP4");
+        setButton(record, "circle-fill", "Record", "Record the current split view as MP4");
         record.classList.remove("amiao-h3-vc-record");
-        recordStatus.textContent = "正在整理录制文件…";
+        recordStatus.textContent = "Finalizing the recording…";
     }
 
     function startRecording() {
         if (recorder || !before.src || !after.src) return;
         if (before.readyState < 2 || after.readyState < 2
                 || !before.videoWidth || !after.videoWidth) {
-            recordStatus.textContent = "视频尚未加载完成，请稍候再录制。";
+            recordStatus.textContent = "The videos have not finished loading; wait a moment before recording.";
             showToast(recordStatus.textContent, true);
             return;
         }
@@ -560,7 +560,7 @@ function createCompareView(node) {
         canvas.height = Math.max(2, Math.round(sourceHeight * scale / 2) * 2);
         const context = canvas.getContext("2d");
         if (!context || typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
-            recordStatus.textContent = "当前浏览器不支持录制，请使用最新版 Chrome 或 Edge。";
+            recordStatus.textContent = "This browser does not support recording; use the latest Chrome or Edge.";
             return;
         }
         const stream = canvas.captureStream(30);
@@ -568,7 +568,7 @@ function createCompareView(node) {
             .find(type => MediaRecorder.isTypeSupported(type));
         if (!mimeType) {
             stopCapture(stream);
-            recordStatus.textContent = "当前浏览器不支持录制，请使用最新版 Chrome 或 Edge。";
+            recordStatus.textContent = "This browser does not support recording; use the latest Chrome or Edge.";
             return;
         }
         const chunks = [];
@@ -581,7 +581,7 @@ function createCompareView(node) {
             });
         } catch (error) {
             stopCapture(stream);
-            recordStatus.textContent = `无法启动录制：${error?.message || error}`;
+            recordStatus.textContent = `Cannot start recording: ${error?.message || error}`;
             return;
         }
         const active = recorder;
@@ -590,7 +590,7 @@ function createCompareView(node) {
         };
         active.onerror = event => {
             failed = true;
-            failureMessage = event.error?.message || "浏览器录制失败。";
+            failureMessage = event.error?.message || "Browser recording failed.";
             stopRecording();
         };
         active.onstop = async () => {
@@ -599,16 +599,16 @@ function createCompareView(node) {
             clearTimeout(recordTimer);
             cancelAnimationFrame(recordFrame);
             record.disabled = false;
-            setButton(record, "circle-fill", "录制", "把当前分割画面录制成 MP4");
+            setButton(record, "circle-fill", "Record", "Record the current split view as MP4");
             record.classList.remove("amiao-h3-vc-record");
             if (destroyed || failed) {
                 chunks.length = 0;
-                if (failed && !destroyed) recordStatus.textContent = `录制失败：${failureMessage}`;
+                if (failed && !destroyed) recordStatus.textContent = `Recording failed: ${failureMessage}`;
                 return;
             }
             const blob = new Blob(chunks, { type: mimeType });
             chunks.length = 0;
-            recordStatus.textContent = "正在保存 MP4 到 ComfyUI output…";
+            recordStatus.textContent = "Saving MP4 to ComfyUI output…";
             try {
                 const form = new FormData();
                 form.append("file", blob, "h3-video-compare.webm");
@@ -618,8 +618,8 @@ function createCompareView(node) {
                     signal,
                 });
                 const data = await response.json();
-                if (!response.ok || !data.ok) throw new Error(data.error || "保存失败");
-                const link = element("a", "amiao-h3-vc-download", `下载 MP4（${data.name}）`);
+                if (!response.ok || !data.ok) throw new Error(data.error || "Save failed");
+                const link = element("a", "amiao-h3-vc-download", `Download MP4 (${data.name})`);
                 link.href = mediaUrl(data.path);
                 link.download = data.name;
                 recordStatus.replaceChildren(link);
@@ -627,7 +627,7 @@ function createCompareView(node) {
                 if (destroyed) return;
                 const url = URL.createObjectURL(blob);
                 temporaryUrls.add(url);
-                const link = element("a", "amiao-h3-vc-download amiao-h3-vc-error", "MP4 保存失败，下载临时 WebM");
+                const link = element("a", "amiao-h3-vc-download amiao-h3-vc-error", "MP4 save failed; download the temporary WebM");
                 link.href = url;
                 link.download = "h3-video-compare.webm";
                 recordStatus.replaceChildren(link);
@@ -639,17 +639,17 @@ function createCompareView(node) {
         } catch (error) {
             recorder = null;
             stopCapture(stream);
-            recordStatus.textContent = `无法启动录制：${error?.message || error}`;
+            recordStatus.textContent = `Cannot start recording: ${error?.message || error}`;
             return;
         }
         record.disabled = false;
-        setButton(record, "stop-circle", "停止", "停止录制");
+        setButton(record, "stop-circle", "Stop", "Stop recording");
         record.classList.add("amiao-h3-vc-record");
-        recordStatus.textContent = "录制中，可以拖动分割线";
+        recordStatus.textContent = "Recording; you can drag the divider";
         void startPlayback().then(playing => {
             if (!playing && recorder === active) {
                 failed = true;
-                failureMessage = "视频播放失败，录制已停止。";
+                failureMessage = "Video playback failed; recording stopped.";
                 stopRecording();
             }
         });
@@ -668,7 +668,7 @@ function createCompareView(node) {
     async function upload(file, role) {
         if (!file) return;
         fileStatus.classList.remove("amiao-h3-vc-error");
-        fileStatus.textContent = `正在上传 ${file.name}…`;
+        fileStatus.textContent = `Uploading ${file.name}…`;
         const form = new FormData();
         form.append("video", file, file.name);
         try {
@@ -686,7 +686,7 @@ function createCompareView(node) {
         } catch (error) {
             if (destroyed) return;
             fileStatus.classList.add("amiao-h3-vc-error");
-            fileStatus.textContent = `上传失败：${error?.message || error}`;
+            fileStatus.textContent = `Upload failed: ${error?.message || error}`;
             showToast(fileStatus.textContent, true);
         }
     }
@@ -786,7 +786,7 @@ function createCompareView(node) {
     });
     for (const player of [before, after]) {
         listen(player, "error", () => {
-            placeholder.textContent = "视频读取失败，请检查文件格式或 ComfyUI 控制台";
+            placeholder.textContent = "Failed to read the video; check the file format or the ComfyUI console";
             placeholder.hidden = false;
         });
     }

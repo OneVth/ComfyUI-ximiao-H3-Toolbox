@@ -12,16 +12,16 @@ def parse_release(raw):
         return dict(DEFAULT_RELEASE)
     value = data["keyframe_release"]
     if not isinstance(value, dict) or not isinstance(value.get("enabled", False), bool):
-        raise ValueError("关键帧阶段控制必须包含布尔 enabled 与 0–1 阈值。")
+        raise ValueError("Keyframe stage control must contain a boolean enabled and a 0–1 threshold.")
     threshold = value.get("threshold", 0.9)
     if isinstance(threshold, bool):
-        raise ValueError("关键帧释放阈值必须是 0–1 的有限数值。")
+        raise ValueError("The keyframe release threshold must be a finite number between 0 and 1.")
     try:
         threshold = float(threshold)
     except (ValueError, TypeError):
-        raise ValueError("关键帧释放阈值必须是 0–1 的有限数值。") from None
+        raise ValueError("The keyframe release threshold must be a finite number between 0 and 1.") from None
     if not math.isfinite(threshold) or not 0 <= threshold <= 1:
-        raise ValueError("关键帧释放阈值必须是 0–1 的有限数值。")
+        raise ValueError("The keyframe release threshold must be a finite number between 0 and 1.")
     return {"enabled": value.get("enabled", False), "threshold": threshold}
 
 

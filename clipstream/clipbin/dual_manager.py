@@ -307,7 +307,7 @@ def save_stage_asset(project_name, *, plan, context, workflow_mode, **kwargs):
     old = get_stage_card(project_name, plan["clip_id"], plan["revision"]) if stage == "second" else None
     target_id = old["clip_id"] if old else ""
     if target_id and (os.path.basename(target_id) != target_id or not target_id.startswith("clip_")):
-        raise ValueError("不合法的片段 ID。")
+        raise ValueError("Invalid clip ID.")
     root = tempfile.mkdtemp(prefix=".h3-stage-", dir=project_dir)
     staging, backup = (os.path.join(root, name) for name in ("new", "old"))
     keep_backup = False
@@ -320,7 +320,7 @@ def save_stage_asset(project_name, *, plan, context, workflow_mode, **kwargs):
             project_name=project_name, _staging_dir=staging, _target_id=target_id, **kwargs)
         required = "一采" if stage in ("first", "single") else "二采"
         if not meta.variants[required].has_latent or not meta.variants[required].has_video:
-            raise ValueError(f"{required}视频或 latent 未完整保存，项目卡片没有变更。")
+            raise ValueError(f"{required} video or latent was not fully saved; the project card was not changed.")
         card = {**asdict(meta), "workflow_mode": workflow_mode, "stage_revision": uuid4().hex,
                 "stage_recipe": plan.get("recipe"), "stage_context": context}
         if plan.get("seed") is not None:

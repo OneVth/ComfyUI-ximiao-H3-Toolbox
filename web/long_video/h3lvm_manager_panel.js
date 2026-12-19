@@ -44,7 +44,7 @@ export function installManagerPanel(node, { leading = null, leadingHeight = 0 } 
         projectField: PROJECT_FIELD,
         segmentField: SEGMENT_FIELD,
         footerLines: [
-            "👉 点卡片＝切换输出片段编号 · ▶＝预览 · 🗑＝永久删除",
+            "👉 Click a card = set output clip number · ▶ = preview · 🗑 = delete permanently",
         ],
         onRefresh: () => void menu.refresh(),
     });

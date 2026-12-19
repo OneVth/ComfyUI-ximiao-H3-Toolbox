@@ -8,7 +8,7 @@
 //
 // UI rules this plugin already learned, restated here because they are the reason the
 // file is shaped the way it is:
-//   - the node body is a fixed-height summary strip: 刷新 / 缩放 / 展开 must never
+//   - the node body is a fixed-height summary strip: Refresh / Zoom / Expand must never
 //     resize the node, which is the bug class that keeps coming back;
 //   - the editor is a floating panel on document.body, so it cannot change the node
 //     size either, and closing it never clears data;
@@ -77,7 +77,7 @@ const GUIDE_NODES = new Set([GUIDE_NODE, GUIDE_NODE_V2]);
 const GUIDE_STRENGTH_NODES = new Set([GUIDE_NODE_V2]);
 const GUIDES_FIELD = "guides";
 
-// A constant, not a measured value: pressing 刷新 or 打开编辑器 must not resize the
+// A constant, not a measured value: pressing Refresh or Open editor must not resize the
 // node, and a self-sizing panel is how that bug starts.
 const NODE_PANEL_H = 112;
 const NEW_NODE_H = 475;
@@ -87,17 +87,17 @@ const MAX_DECODE_BYTES = 40 * 1024 * 1024;
 const SECOND_STEP = 1 / DEFAULT_FPS;
 
 const LABELS = {
-    guides: "🎬 Guide 列表 (JSON)",
-    length_seconds: "⏱ 时间轴长度（秒）",
+    guides: "🎬 Guide list (JSON)",
+    length_seconds: "⏱ Timeline length (s)",
 };
 const TOOLTIPS = {
-    length_seconds: "只给编辑器的时间尺用：填目标时间轴长度（秒），面板按 秒 × 24fps 换算成帧并向上对齐到 H3 的 17n+5"
-        + "（10 秒 → 240 → 243 帧）。0 表示不设置，此时时间尺用上一次运行得到的真实帧数。"
-        + "这个值不参与执行，也不会改变输出。",
-    guides: "由「打开 Guide 编辑器」的面板读写的 JSON 列表。frame_index 是权威时间位置，"
-        + "秒数只是显示与输入；音频的 source_start_sample / source_end_sample 是采样点边界。"
-        + "enabled=false 是停用，frame_index 为 null 是待放置，两者都保留但不执行。"
-        + "resolved_frame_count 与 view_state 只是面板状态，不参与执行。",
+    length_seconds: "Only used by the editor ruler: enter the target timeline length (seconds); the panel converts seconds × 24fps to frames and aligns up to the H3 17n+5 grid "
+        + "(10 s → 240 → 243 frames). 0 means unset; the ruler then uses the real frame count from the last run. "
+        + "This value takes no part in execution and does not change the output.",
+    guides: "JSON list read and written by the Guide editor panel. frame_index is the authoritative time position; "
+        + "seconds are only for display and input; the audio source_start_sample / source_end_sample are sample boundaries. "
+        + "enabled=false means disabled and a null frame_index means unplaced; both are kept but not executed. "
+        + "resolved_frame_count and view_state are panel state only and take no part in execution.",
 };
 
 app.registerExtension({
@@ -242,14 +242,14 @@ function installGuideNode(node) {
     toolbar.className = "ahr-header";
 
     const title = make("strong", "ahr-title");
-    title.append(make("i", "pi pi-sliders-h"), make("span", "", "H3 Guide 时间轴"));
+    title.append(make("i", "pi pi-sliders-h"), make("span", "", "H3 Guide Timeline"));
     const actions = make("div", "ahr-actions");
-    const openBtn = make("button", "ahr-btn", "详细设置");
+    const openBtn = make("button", "ahr-btn", "Open editor");
     openBtn.type = "button";
-    openBtn.title = "打开 Guide 时间轴编辑器";
+    openBtn.title = "Open the Guide timeline editor";
     openBtn.setAttribute("aria-expanded", "false");
-    const refreshBtn = tool("refresh", "刷新素材信息");
-    const stripBtn = tool("eye", "显示节点时间轴");
+    const refreshBtn = tool("refresh", "Refresh reference info");
+    const stripBtn = tool("eye", "Show node timeline");
     actions.append(openBtn, stripBtn, refreshBtn);
     toolbar.append(title, actions);
     const nodeFooter = make("div", "ahg-summary");
@@ -270,7 +270,7 @@ function installGuideNode(node) {
     const strip = make("div", "amiao-h3guide-strip amiao-h3guide-strip-off");
     const stripHead = make("div", "amiao-h3guide-strip-head");
     const density = make("div", "ahr-density");
-    const densityButtons = [["large", tool("stop", "大卡片", "is-seg")], ["medium", tool("th-large", "中卡片", "is-seg")]];
+    const densityButtons = [["large", tool("stop", "Large cards", "is-seg")], ["medium", tool("th-large", "Medium cards", "is-seg")]];
     for (const [value, button] of densityButtons) {
         button.onclick = () => {
             doc.view_state.strip_density = value;
@@ -279,12 +279,12 @@ function installGuideNode(node) {
         };
         density.append(button);
     }
-    const stripHint = make("span", "amiao-h3guide-strip-hint", "拉高节点可显示时间轴");
+    const stripHint = make("span", "amiao-h3guide-strip-hint", "Make the node taller to show the timeline");
     const quickRelease = make("label", "ahg-quick-release");
-    const quickValue = make("span", "ahg-quick-release-value", "图片约束 100");
+    const quickValue = make("span", "ahg-quick-release-value", "Image constraint 100");
     const quickRange = make("input", "ahg-quick-release-range");
     Object.assign(quickRange, { type: "range", min: "0", max: "100", step: "0.1" });
-    quickRange.setAttribute("aria-label", "图片约束");
+    quickRange.setAttribute("aria-label", "Image constraint");
     quickRange.addEventListener("input", () => paintQuickRelease(releaseFromPosition(quickRange.value)));
     quickRange.addEventListener("change", () => commitRelease(quickRange.value));
     quickRelease.append(quickValue, quickRange);
@@ -292,13 +292,13 @@ function installGuideNode(node) {
     const stripBody = make("div", "amiao-h3guide-strip-body amiao-h3guide-strip-body-off");
     const stripRuler = make("div", "amiao-h3guide-ruler");
     const stripRulerRow = make("div", "amiao-h3guide-row amiao-h3guide-strip-row");
-    stripRulerRow.append(make("span", "amiao-h3guide-lane-label", "时间尺"), stripRuler);
+    stripRulerRow.append(make("span", "amiao-h3guide-lane-label", "Ruler"), stripRuler);
     const stripImageTrack = make("div", "amiao-h3guide-track");
     const stripImageRow = make("div", "amiao-h3guide-row amiao-h3guide-strip-row amiao-h3guide-strip-row-track amiao-h3guide-strip-row-image");
-    stripImageRow.append(make("span", "amiao-h3guide-lane-label", "图片轨"), stripImageTrack);
+    stripImageRow.append(make("span", "amiao-h3guide-lane-label", "Images"), stripImageTrack);
     const stripAudioTrack = make("div", "amiao-h3guide-track amiao-h3guide-track-audio");
     const stripAudioRow = make("div", "amiao-h3guide-row amiao-h3guide-strip-row amiao-h3guide-strip-row-track");
-    stripAudioRow.append(make("span", "amiao-h3guide-lane-label", "音频轨"), stripAudioTrack);
+    stripAudioRow.append(make("span", "amiao-h3guide-lane-label", "Audio"), stripAudioTrack);
     stripBody.append(stripRulerRow, stripImageRow, stripAudioRow);
     strip.append(stripHead, stripBody);
     nodeSurface = createSurface({
@@ -398,7 +398,7 @@ function installGuideNode(node) {
             const widget = source.widgets?.find((item) => item.name === "length");
             const raw = Number(widget?.value);
             if (!Number.isFinite(raw) || raw <= 0) return null;
-            return { frames: alignFrameCount(raw), label: String(source.title || source.type || "上游节点") };
+            return { frames: alignFrameCount(raw), label: String(source.title || source.type || "upstream node") };
         } catch (error) {
             return null;
         }
@@ -434,7 +434,7 @@ function installGuideNode(node) {
             resolvedSource: doc.resolved_source,
             ownSeconds: settings ? 0 : ownSecondsRaw(),
             fps: doc.fps,
-            upstream: settings ? { frames, label: "H3 生成设置" } : upstreamLength(),
+            upstream: settings ? { frames, label: "H3 generation settings" } : upstreamLength(),
         });
     }
 
@@ -621,7 +621,7 @@ function installGuideNode(node) {
             if (!hidden) found++;
         }
         els.deck.querySelector(".amiao-h3guide-library-empty")?.remove();
-        if (!found) els.deck.append(make("div", "amiao-h3guide-library-empty", query ? "没有匹配素材" : "还没有素材，点击上方按钮导入"));
+        if (!found) els.deck.append(make("div", "amiao-h3guide-library-empty", query ? "No matching references" : "No references yet. Use the buttons above to import."));
         // A canvas measured while filtered has zero width; repaint after revealing it.
         for (const [id, card] of cardEls) {
             const guide = guideById(id);
@@ -632,29 +632,29 @@ function installGuideNode(node) {
         if (!els?.preview || !doc.view_state.editor_preview_open) return;
         const guide = selectedGuide();
         const key = guide ? guide.id + ":" + mediaKeyOf(guide) : "";
-        els.previewName.textContent = guide?.label || "未选择素材";
+        els.previewName.textContent = guide?.label || "Nothing selected";
         if (els.preview.dataset.key === key && els.preview.childNodes.length) return;
         els.preview.dataset.key = key;
         els.preview.replaceChildren();
         if (!guide) {
-            els.preview.append(make("div", "amiao-h3guide-preview-empty", "未选中素材"));
+            els.preview.append(make("div", "amiao-h3guide-preview-empty", "Nothing selected"));
         } else if (guide.kind === IMAGE_KIND) {
             const image = make("img", "amiao-h3guide-preview-image");
             image.alt = guide.label || guide.asset.filename;
             image.draggable = false;
             image.src = viewUrl(guide.asset);
             image.onerror = () => {
-                if (image.isConnected) els.preview.replaceChildren(make("div", "amiao-h3guide-preview-empty", "参考图片暂时无法预览，请检查素材文件或使用替换素材。"));
+                if (image.isConnected) els.preview.replaceChildren(make("div", "amiao-h3guide-preview-empty", "The reference image cannot be previewed right now. Check the file or use Replace file."));
             };
             els.preview.appendChild(image);
         } else {
             const name = make("div", "amiao-h3guide-preview-empty");
-            name.append(make("strong", null, "参考音频"), make("p", null, guide.asset.filename));
+            name.append(make("strong", null, "Reference audio"), make("p", null, guide.asset.filename));
             els.preview.appendChild(name);
         }
     }
     function paintQuickRelease(config) {
-        quickValue.textContent = `图片约束 ${Number(referencePosition(config).toFixed(1))}`;
+        quickValue.textContent = `Image constraint ${Number(referencePosition(config).toFixed(1))}`;
         quickRange.setAttribute("aria-valuetext", referenceDescription(config));
         quickRelease.title = referenceDescription(config);
     }
@@ -684,12 +684,12 @@ function installGuideNode(node) {
     function buildReferenceControl() {
         const panel = make("section", "amiao-h3guide-reference-control");
         const title = make("div", "amiao-h3guide-reference-heading");
-        title.append(make("strong", null, "图片参考约束"), make("span", "amiao-h3guide-scope", "全部时间轴图片"));
+        title.append(make("strong", null, "Image reference constraint"), make("span", "amiao-h3guide-scope", "All timeline images"));
         const config = doc.keyframe_release || { enabled: false, threshold: 0.9 };
         const value = make("div", "amiao-h3guide-reference-value", referenceDescription(config));
         const slider = make("input", "amiao-h3guide-reference-range");
         Object.assign(slider, { type: "range", min: "0", max: "100", step: "0.1", value: String(referencePosition(config)) });
-        slider.setAttribute("aria-label", "图片参考约束持续程度，影响全部时间轴图片");
+        slider.setAttribute("aria-label", "How long the image reference constraint lasts; affects all timeline images");
         slider.setAttribute("aria-valuetext", value.textContent);
         slider.addEventListener("input", () => {
             const next = releaseFromPosition(slider.value, config);
@@ -698,8 +698,8 @@ function installGuideNode(node) {
         });
         slider.addEventListener("change", () => commitRelease(slider.value));
         const ends = make("div", "amiao-h3guide-reference-ends");
-        ends.append(make("span", null, "更早释放"), make("span", null, "全程保留"));
-        slider.title = "相对约束刻度；提前释放需连接「H3 Guide 关键帧阶段控制」MODEL 节点";
+        ends.append(make("span", null, "Earlier release"), make("span", null, "Keep throughout"));
+        slider.title = "Relative constraint scale; early release requires connecting the H3 Guide keyframe stage control MODEL node";
         panel.append(title, value, slider, ends);
         return panel;
     }
@@ -708,29 +708,29 @@ function installGuideNode(node) {
         const signal = scope.signal;
         root = make("div", "ahr amiao-h3guide-root amiao-h3guide-workbench");
         root.setAttribute("role", "dialog");
-        root.setAttribute("aria-label", "Guide 时间轴编辑器");
+        root.setAttribute("aria-label", "Guide timeline editor");
 
         const head = make("div", "amiao-h3guide-bar ahr-header");
         const headSub = make("span", "amiao-h3guide-sub");
         const feedback = make("div", "ahr-toast");
         feedback.setAttribute("role", "status");
-        const zoomOut = tool("minus", "缩小时间轴");
-        const zoomIn = tool("plus", "放大时间轴");
-        const fitBtn = tool("arrows-h", "适应全长");
-        const closeBtn = tool("times", "关闭编辑器");
-        const undoBtn = tool("undo", "撤销编辑");
-        const redoBtn = tool("refresh", "重做编辑");
+        const zoomOut = tool("minus", "Zoom out timeline");
+        const zoomIn = tool("plus", "Zoom in timeline");
+        const fitBtn = tool("arrows-h", "Fit full length");
+        const closeBtn = tool("times", "Close editor");
+        const undoBtn = tool("undo", "Undo");
+        const redoBtn = tool("refresh", "Redo");
         undoBtn.onclick = () => restoreHistory("undo");
         redoBtn.onclick = () => restoreHistory("redo");
-        const focusBtn = tool("window-maximize", "专注时间轴");
+        const focusBtn = tool("window-maximize", "Focus timeline");
         focusBtn.onclick = () => {
             const focus = root.classList.toggle("amiao-h3guide-focus");
             focusBtn.setAttribute("aria-pressed", String(focus));
-            focusBtn.title = focus ? "显示素材库" : "专注时间轴";
+            focusBtn.title = focus ? "Show library" : "Focus timeline";
             focusBtn.setAttribute("aria-label", focusBtn.title);
             scheduleMeasure();
         };
-        head.append(make("strong", "amiao-h3guide-editor-title", "H3 · Guide 时间轴"),
+        head.append(make("strong", "amiao-h3guide-editor-title", "H3 · Guide Timeline"),
             headSub, make("span", "amiao-h3guide-spacer"), undoBtn, redoBtn, focusBtn, closeBtn);
         const settings = make("section", "amiao-h3guide-settings");
         settings.append(buildReferenceControl());
@@ -749,12 +749,12 @@ function installGuideNode(node) {
         releaseThreshold.value = String(releaseConfig.threshold);
         releaseThreshold.disabled = !releaseConfig.enabled;
         releaseThreshold.style.width = "64px";
-        releaseLabel.title = "需要连接「H3 Guide 关键帧阶段控制」MODEL 节点。只释放本时间轴图片，音频及其他参考保留。阈值是噪声值，不是采样步数百分比；越高通常越早释放，0 表示常规采样不释放。";
-        releaseLabel.append(releaseEnabled, make("span", null, "图片仅前期生效"));
-        const thresholdLabel = make("label", "amiao-h3guide-setting-threshold", "精确释放阈值 · Sigma");
+        releaseLabel.title = "Requires connecting the H3 Guide keyframe stage control MODEL node. Only the images of this timeline are released; audio and other references are kept. The threshold is a noise value, not a percentage of sampling steps; higher usually releases earlier, and 0 means normal sampling with no release.";
+        releaseLabel.append(releaseEnabled, make("span", null, "Images apply early only"));
+        const thresholdLabel = make("label", "amiao-h3guide-setting-threshold", "Exact release threshold · Sigma");
         thresholdLabel.append(releaseThreshold);
         const advancedRelease = make("details", "amiao-h3guide-advanced-strength");
-        advancedRelease.append(make("summary", "", "高级释放设置"), releaseLabel, thresholdLabel);
+        advancedRelease.append(make("summary", "", "Advanced release settings"), releaseLabel, thresholdLabel);
         settings.append(advancedRelease);
         const saveRelease = () => {
             if (parseError) { syncReleaseControls(); return; }
@@ -762,7 +762,7 @@ function installGuideNode(node) {
             if (!releaseThreshold.value.trim() || !Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
                 releaseThreshold.value = String(doc.keyframe_release?.threshold ?? 0.9);
                 syncReleaseControls();
-                showLiveNote("释放阈值必须在 0 到 1 之间");
+                showLiveNote("The release threshold must be between 0 and 1");
                 return;
             }
             doc.keyframe_release = { enabled: releaseEnabled.checked, threshold };
@@ -787,43 +787,43 @@ function installGuideNode(node) {
         // Each lane owns a header. The lane name is the tab that decides which cards the pool
         // below shows, adding material is a secondary button under it, and the height control
         // sits on the same line. They used to be one flat row of identical buttons above the
-        // pool, which read as four unrelated actions - "图片卡片" is not the same kind of
-        // control as "＋ 添加图片".
+        // pool, which read as four unrelated actions - "Image cards" is not the same kind of
+        // control as "＋ Add image".
         const laneHead = (title, addLabel, addTitle) => {
             const head = make("div", "amiao-h3guide-lane-head");
             const tab = make("button", "ahr-tab", title);
             tab.setAttribute("role", "tab");
-            tab.title = "卡片池切换到" + title;
+            tab.title = "Switch the card pool to: " + title;
             const count = make("span", "ahr-tab-count");
             tab.append(count);
             const add = make("button", "ahr-add-tile is-wide", addLabel);
             add.title = addTitle;
             const px = make("span", "amiao-h3guide-lane-count amiao-h3guide-lane-px");
-            const shrink = make("button", "amiao-h3guide-secondary", "− 高度");
-            shrink.title = "把这条轨道变矮，卡片随之变小";
-            const grow = make("button", "amiao-h3guide-secondary", "＋ 高度");
-            grow.title = "把这条轨道变高，卡片随之变大（竖屏素材更清楚）";
+            const shrink = make("button", "amiao-h3guide-secondary", "− Height");
+            shrink.title = "Make this track shorter; cards shrink with it";
+            const grow = make("button", "amiao-h3guide-secondary", "＋ Height");
+            grow.title = "Make this track taller; cards grow with it (portrait references are clearer)";
             head.append(make("span", "amiao-h3guide-spacer"), px, shrink, grow);
             return { head, tab, add, count, px, shrink, grow };
         };
-        const imageLane = laneHead("图片卡片", "＋ 添加图片", "选择图片加入卡片池");
-        const audioLane = laneHead("音频卡片", "＋ 添加音频", "选择音频加入卡片池");
+        const imageLane = laneHead("Image cards", "＋ Add image", "Choose images to add to the card pool");
+        const audioLane = laneHead("Audio cards", "＋ Add audio", "Choose audio files to add to the card pool");
         const tabImage = imageLane.tab;
         const tabAudio = audioLane.tab;
         const addImage = imageLane.add;
         const addAudio = audioLane.add;
         const imageResize = make("div", "amiao-h3guide-lane-resize");
-        imageResize.title = "上下拖动改变图片轨高度";
+        imageResize.title = "Drag up/down to resize the image track";
         const audioResize = make("div", "amiao-h3guide-lane-resize");
-        audioResize.title = "上下拖动改变音频轨高度";
+        audioResize.title = "Drag up/down to resize the audio track";
 
         const timeline = make("div", "amiao-h3guide-timeline");
         const laneRows = {};
         for (const [row, label, track, head, grip] of [
-            ["ruler", "时间尺", ruler, null, null],
+            ["ruler", "Ruler", ruler, null, null],
             ["image", "", trackImage, imageLane.head, imageResize],
             ["audio", "", trackAudio, audioLane.head, audioResize],
-            ["pan", "平移", panBar, null, null],
+            ["pan", "Pan", panBar, null, null],
         ]) {
             if (head) timeline.appendChild(head);
             const line = make("div", "amiao-h3guide-row");
@@ -841,7 +841,7 @@ function installGuideNode(node) {
         const poolBar = make("div", "amiao-h3guide-bar amiao-h3guide-pool-bar");
         const poolKind = make("span", "amiao-h3guide-sub");
         const poolCounts = make("span", "amiao-h3guide-sub");
-        poolBar.append(make("strong", null, "卡片池"), poolKind, make("span", "amiao-h3guide-spacer"), poolCounts);
+        poolBar.append(make("strong", null, "Card pool"), poolKind, make("span", "amiao-h3guide-spacer"), poolCounts);
         // Compact library cards keep the original controls for event reuse; visible editing
         // is centralized in the inspector. Card zoom never changes node dimensions.
         createCardZoom({ container: pool, node, baseCardMin: 108, baseThumbH: 86 }).mount(poolBar);
@@ -856,16 +856,16 @@ function installGuideNode(node) {
         audioInput.multiple = true;
         const search = make("input", "amiao-h3guide-search");
         search.type = "search";
-        search.placeholder = "搜索素材名称…";
-        search.setAttribute("aria-label", "搜索素材");
+        search.placeholder = "Search references…";
+        search.setAttribute("aria-label", "Search references");
         search.addEventListener("input", filterCards, { signal });
         const libraryTabs = make("div", "ahr-tabs");
         libraryTabs.setAttribute("role", "tablist");
         libraryTabs.append(tabImage, tabAudio);
         const imports = make("div", "amiao-h3guide-imports");
         imports.append(addImage, addAudio);
-        imageLane.head.prepend(make("strong", null, "图片关键帧"));
-        audioLane.head.prepend(make("strong", null, "音频片段"));
+        imageLane.head.prepend(make("strong", null, "Image keyframes"));
+        audioLane.head.prepend(make("strong", null, "Audio clips"));
         pool.append(libraryTabs, search, imports, poolBar, deck, poolCounts, imageInput, audioInput);
 
         const detail = make("div", "amiao-h3guide-detail");
@@ -887,11 +887,11 @@ function installGuideNode(node) {
         const center = make("section", "amiao-h3guide-center");
         const previewHead = make("div", "amiao-h3guide-preview-head");
         const previewName = make("span", "amiao-h3guide-sub");
-        previewHead.append(make("strong", null, "参考预览"), make("span", "amiao-h3guide-spacer"), previewName);
+        previewHead.append(make("strong", null, "Reference preview"), make("span", "amiao-h3guide-spacer"), previewName);
         const preview = make("div", "amiao-h3guide-reference-preview");
         const timelineBar = make("div", "amiao-h3guide-timeline-tools");
-        const previewBtn = tool("image", "显示参考预览");
-        timelineBar.append(make("strong", null, "时间轴编排"), make("span", "amiao-h3guide-spacer"),
+        const previewBtn = tool("image", "Show reference preview");
+        timelineBar.append(make("strong", null, "Timeline layout"), make("span", "amiao-h3guide-spacer"),
             zoomOut, zoomIn, fitBtn, previewBtn);
         const previewPanel = make("section", "ahg-preview");
         previewPanel.append(previewHead, preview);
@@ -900,7 +900,7 @@ function installGuideNode(node) {
             const visible = doc.view_state.editor_preview_open;
             previewPanel.hidden = !visible;
             previewBtn.setAttribute("aria-pressed", String(visible));
-            previewBtn.title = visible ? "隐藏参考预览" : "显示参考预览";
+            previewBtn.title = visible ? "Hide reference preview" : "Show reference preview";
             previewBtn.setAttribute("aria-label", previewBtn.title);
             if (visible) renderReferencePreview();
             if (els) els.laneSpaceKey = "";
@@ -913,8 +913,8 @@ function installGuideNode(node) {
         };
         const inspector = make("aside", "amiao-h3guide-inspector");
         const inspectorTabs = make("div", "amiao-h3guide-inspector-tabs ahr-tabs");
-        const propertiesTab = make("button", "ahr-tab", "选中素材");
-        const settingsTab = make("button", "ahr-tab", "生成设置");
+        const propertiesTab = make("button", "ahr-tab", "Selected item");
+        const settingsTab = make("button", "ahr-tab", "Generation settings");
         inspectorTabs.append(propertiesTab, settingsTab);
         const setInspector = (showSettings) => {
             detail.classList.toggle("amiao-h3guide-hidden", showSettings);
@@ -936,7 +936,7 @@ function installGuideNode(node) {
             for (const [side, grip] of sidebarGrips) grip.setAttribute("aria-valuenow", String(widths[side]));
         };
         const sidebarGrips = [];
-        for (const [side, panel, title, direction] of [["left", pool, "素材库宽度", 1], ["right", inspector, "属性栏宽度", -1]]) {
+        for (const [side, panel, title, direction] of [["left", pool, "library width", 1], ["right", inspector, "inspector width", -1]]) {
             const grip = make("div", `amiao-h3guide-sidebar-resize amiao-h3guide-sidebar-${side}`);
             grip.tabIndex = 0;
             grip.setAttribute("role", "separator");
@@ -944,7 +944,7 @@ function installGuideNode(node) {
             grip.setAttribute("aria-label", title);
             grip.setAttribute("aria-valuemin", side === "left" ? "200" : "250");
             grip.setAttribute("aria-valuemax", side === "left" ? "420" : "440");
-            grip.title = `左右拖动调整${title}，双击恢复默认；也可用方向键调整`;
+            grip.title = `Drag left/right to adjust the ${title}; double-click to reset; arrow keys also work`;
             grip.addEventListener("pointerdown", event => {
                 if (event.button !== 0 || body.clientWidth <= 810) return;
                 event.preventDefault();
@@ -1151,8 +1151,8 @@ function installGuideNode(node) {
         const audio = heights[AUDIO_KIND] + bonus.audio;
         els.trackImage.style.height = `${image}px`;
         els.trackAudio.style.height = `${audio}px`;
-        els.pxImage.textContent = `图片轨 ${image}px`;
-        els.pxAudio.textContent = `音频轨 ${audio}px`;
+        els.pxImage.textContent = `Image track ${image}px`;
+        els.pxAudio.textContent = `Audio track ${audio}px`;
     }
 
     function fitEditorLaneSpace() {
@@ -1317,8 +1317,8 @@ function installGuideNode(node) {
         if (els.headSub) {
             const zoom = Math.round((surface?.scale?.zoom || 1) * 100);
             els.headSub.textContent = view.scrollable
-                ? `时间轴 ${zoom}% · 拖下方滑块、滚轮或轨道空白处可看到其余部分`
-                : "时间轴 100% · 整段可见";
+                ? `Timeline ${zoom}% · drag the slider below, scroll, or drag empty track space to see the rest`
+                : "Timeline 100% · fully visible";
         }
         if (!view.scrollable) return;
         const barWidth = els.panBar.clientWidth || 0;
@@ -1415,7 +1415,7 @@ function installGuideNode(node) {
     function applyScroll(surface) {
         if (!surface || !surface.scale) return;
         // One transform for everything on the lanes: the ruler ticks, the gridlines, the
-        // markers, the audio clips, the anchor ticks and the 定位 line. A marker may carry an
+        // markers, the audio clips, the anchor ticks and the locator line. A marker may carry an
         // offsetPx because declutterMarkers moved it aside; its anchor tick never does, so the
         // true frame stays readable even when the card itself had to shift.
         const at = (frame, offset = 0) => `${surface.scale.markerPx(frame) - surface.scroll + (Number(offset) || 0)}px`;
@@ -1450,7 +1450,7 @@ function installGuideNode(node) {
     // and the footer turns each one into a button that selects that card.
     function problemsForGuide(problems, guide) {
         const label = guide.label;
-        return label ? problems.filter(text => text.startsWith(label + " ") || text.includes(" 和 " + label + " ")) : [];
+        return label ? problems.filter(text => text.startsWith(label + " ") || text.includes(" and " + label + " ")) : [];
     }
 
     function placedGuides() {
@@ -1465,7 +1465,7 @@ function installGuideNode(node) {
         surface.playheadFrame = Math.trunc(Number(guide.frame_index));
         surface.playhead = [surface.ruler, surface.trackImage, surface.trackAudio].map((track, index) => {
             const line = make("div", "amiao-h3guide-playhead" + (index ? "" : " cap"));
-            if (!index) line.dataset.frame = `${surface.playheadFrame} 帧`;
+            if (!index) line.dataset.frame = `${surface.playheadFrame} f`;
             track.append(line);
             return line;
         });
@@ -1492,9 +1492,9 @@ function installGuideNode(node) {
 
         if (!range.frames) {
             surface.scale = null;
-            surface.ruler.append(make("span", "amiao-h3guide-lane-hint", "时长未确定"));
-            surface.trackImage.append(make("span", "amiao-h3guide-lane-hint", "暂无可显示关键帧"));
-            surface.trackAudio.append(make("span", "amiao-h3guide-lane-hint", "暂无可显示片段"));
+            surface.ruler.append(make("span", "amiao-h3guide-lane-hint", "Duration unknown"));
+            surface.trackImage.append(make("span", "amiao-h3guide-lane-hint", "No keyframes to show"));
+            surface.trackAudio.append(make("span", "amiao-h3guide-lane-hint", "No clips to show"));
             return;
         }
 
@@ -1506,7 +1506,7 @@ function installGuideNode(node) {
         const { ticks } = tickMarks(surface.scale, doc.fps, { minGapPx: surface.tickGapPx });
         for (const tick of ticks) {
             const mark = make("div", "amiao-h3guide-tick");
-            mark.title = `第 ${tick.frame} 帧`;
+            mark.title = `Frame ${tick.frame}`;
             mark.append(make("span", null, tick.label));
             surface.ruler.appendChild(mark);
             surface.marks.push({ el: mark, frame: tick.frame });
@@ -1519,8 +1519,8 @@ function installGuideNode(node) {
 
         const spans = currentSpans();
         const problems = currentProblems();
-        if (!placed.some(guide => guide.kind === IMAGE_KIND)) surface.trackImage.append(make("span", "amiao-h3guide-lane-hint", "暂无图片关键帧"));
-        if (!placed.some(guide => guide.kind === AUDIO_KIND)) surface.trackAudio.append(make("span", "amiao-h3guide-lane-hint", "暂无音频片段"));
+        if (!placed.some(guide => guide.kind === IMAGE_KIND)) surface.trackImage.append(make("span", "amiao-h3guide-lane-hint", "No image keyframes"));
+        if (!placed.some(guide => guide.kind === AUDIO_KIND)) surface.trackAudio.append(make("span", "amiao-h3guide-lane-hint", "No audio clips"));
 
         // Dense markers are spread apart in display space only. declutterMarkers never touches
         // frame_index, and every square keeps an anchor tick at its true frame plus a connector
@@ -1546,7 +1546,7 @@ function installGuideNode(node) {
             if (problem) classes.push("invalid");
             const el = make("div", classes.join(" "));
             el.dataset.guideId = guide.id;
-            const status = guide.enabled === false ? "已停用" : (perImageStrength && isMutedImage(guide) ? "强度为 0" : "");
+            const status = guide.enabled === false ? "Disabled" : (perImageStrength && isMutedImage(guide) ? "Strength 0" : "");
             if (status) el.classList.add("ahg-inactive");
             if (problem || status) {
                 const marker = make("span", "ahg-lane-status", problem ? "!" : status);
@@ -1572,8 +1572,8 @@ function installGuideNode(node) {
                 img.alt = guide.label || "";
                 img.draggable = false;
                 el.append(img, make("span", "amiao-h3guide-marker-cap",
-                    surface.fitWidth && doc.view_state.strip_density === "medium" ? `${frame} 帧` : `${guide.label} · ${frame} 帧`));
-                el.title = [guide.label, `第 ${frame} 帧`, problem, status].filter(Boolean).join(" · ");
+                    surface.fitWidth && doc.view_state.strip_density === "medium" ? `${frame} f` : `${guide.label} · ${frame} f`));
+                el.title = [guide.label, `Frame ${frame}`, problem, status].filter(Boolean).join(" · ");
                 if (perImageStrength) el.appendChild(makeStrengthBadge(guide, true));
                 if (laid?.groupSize > 1) el.append(make("span", "amiao-h3guide-group", `×${laid.groupSize}`));
                 widthFrames = 1;
@@ -1720,7 +1720,7 @@ function installGuideNode(node) {
                     moved = true;
                     syncCardTime(live);
                     syncDetail(live);
-                    showLiveNote(`${live.label} -> 第 ${frame} 帧（${formatSeconds(frameToSeconds(frame, doc.fps))} 秒）`);
+                    showLiveNote(`${live.label} -> frame ${frame} (${formatSeconds(frameToSeconds(frame, doc.fps))} s)`);
                 }
                 const visualFrame = Math.max(0, Math.min(range.frames - Math.max(1, widthFrames),
                     surface.scale.pxToFrame(localX + surface.scroll, { clamp: false }) - offset));
@@ -1766,7 +1766,7 @@ function installGuideNode(node) {
     // ---------- the card pool ----------
     // One grid per tab, in list order, exactly like the picker and the reference
     // loaders: same grid, same 100%-400% card zoom, same drag-to-reorder. A card that
-    // is not on the timeline yet keeps its place in the list and is marked 待放置
+    // is not on the timeline yet keeps its place in the list and is marked Unplaced
     // instead of being moved into a separate area, which would make the drag order and
     // the list order disagree.
     function activeTab() {
@@ -1785,7 +1785,7 @@ function installGuideNode(node) {
     // v2 only: the strength belongs to the card, so it is shown on the card and edited in
     // the detail area - both from the same guide.strength. A v2 card always shows its
     // value, including 1.00, because "this card has no strength set" and "this card is at
-    // the native 1.00" must not look like two different things. A 0.00 card also says 不加入:
+    // the native 1.00" must not look like two different things. A 0.00 card also says not added:
     // the card is still on the timeline, and the node still will not encode it - both facts
     // have to be readable at the same time.
     function paintStrengthBadge(badge, guide, compact = false) {
@@ -1793,10 +1793,10 @@ function installGuideNode(node) {
         const off = strength <= STRENGTH_OFF;
         badge.textContent = compact
             ? strength.toFixed(2)
-            : (off ? "强度 0.00 · 不加入" : `强度 ${strength.toFixed(2)}`);
+            : (off ? "Strength 0.00 · not added" : `Strength ${strength.toFixed(2)}`);
         badge.title = off
-            ? "引导强度 0.00：卡片和插入位置都保留，但本次不会解码这张图，也不会加入 conditioning"
-            : `引导强度 ${strength.toFixed(2)}：选中卡片后可在详情区修改；1.00 为原生行为`;
+            ? "Guide strength 0.00: the card and its position are kept, but this image is not decoded or added to conditioning in this run"
+            : `Guide strength ${strength.toFixed(2)}: select the card to edit it in the details area; 1.00 is the native behavior`;
         badge.classList.toggle("amiao-h3guide-strength-native", strength >= STRENGTH_MAX);
         badge.classList.toggle("amiao-h3guide-strength-off", off);
     }
@@ -1834,13 +1834,13 @@ function installGuideNode(node) {
         card.setAttribute("aria-pressed", String(guide.id === doc.view_state.selected_id));
         let position = card.querySelector(".amiao-h3guide-card-position");
         if (!position) { position = make("div", "amiao-h3guide-card-position"); card.appendChild(position); }
-        const timing = placed ? formatSeconds(frameToSeconds(guide.frame_index, doc.fps), 2) + " 秒" : "待放置";
+        const timing = placed ? formatSeconds(frameToSeconds(guide.frame_index, doc.fps), 2) + " s" : "Unplaced";
         const problem = problemsForGuide(currentProblems(), guide)[0];
-        position.textContent = [timing, guide.enabled === false ? "已停用" : "",
-            perImageStrength && isMutedImage(guide) ? "强度为 0" : "", problem ? "有问题" : ""].filter(Boolean).join(" · ");
+        position.textContent = [timing, guide.enabled === false ? "Disabled" : "",
+            perImageStrength && isMutedImage(guide) ? "Strength 0" : "", problem ? "Has issues" : ""].filter(Boolean).join(" · ");
         position.title = problem || "";
         card.classList.toggle("ahg-invalid", Boolean(problem));
-        // 放置 only makes sense for material that is not on the timeline yet. Leaving it on
+        // Place only makes sense for material that is not on the timeline yet. Leaving it on
         // every placed card pushed the buttons that are always needed onto a second row.
         const place = card.querySelector(".amiao-h3guide-place");
         if (place) place.hidden = placed;
@@ -1848,7 +1848,7 @@ function installGuideNode(node) {
         if (!wrap) return;
         syncStrengthBadge(card, guide);
         const badge = wrap.querySelector(".amiao-h3lvm-active-badge");
-        const text = !placed ? "待放置" : (guide.enabled === false ? "已停用" : "");
+        const text = !placed ? "Unplaced" : (guide.enabled === false ? "Disabled" : "");
         if (!text) {
             badge?.remove();
             return;
@@ -1884,7 +1884,7 @@ function installGuideNode(node) {
         const range = timelineRange();
         const frame = nextFreeFrame(doc.guides, range.frames, currentSpans(), doc.fps);
         if (frame === null) {
-            showLiveNote(range.frames ? "时间轴已经排满，放不下下一条 Guide 了" : "还没有可用的时间轴长度：填「时间轴长度（秒）」输入，或连接 latent 运行一次");
+            showLiveNote(range.frames ? "The timeline is full; there is no room for another Guide" : "No timeline length yet: fill in the “Timeline length (s)” input, or connect a latent and run once");
             return;
         }
         const next = patchGuide(doc.guides, guide.id, { frame_index: frame, enabled: true });
@@ -1917,7 +1917,7 @@ function installGuideNode(node) {
         } else {
             const wave = make("canvas", "amiao-h3guide-wave");
             const play = make("button", "amiao-h3guide-play", "▶");
-            play.title = "试听：只播放会被输出的那一段";
+            play.title = "Listen: plays only the part that will be output";
             play.draggable = false;
             thumbWrap.append(wave, play);
             wirePlayer(play, guide);
@@ -1936,15 +1936,15 @@ function installGuideNode(node) {
         seconds.type = "number";
         seconds.step = String(SECOND_STEP);
         seconds.min = "0";
-        seconds.placeholder = "待放置";
-        seconds.title = "把这段素材放到输出的第几秒（整数帧吸附）";
+        seconds.placeholder = "Unplaced";
+        seconds.title = "The second of the output where this reference is placed (snaps to whole frames)";
         const frames = make("input", "amiao-h3guide-num amiao-h3guide-frames");
         frames.type = "number";
         frames.step = "1";
         frames.min = "0";
-        frames.placeholder = "待放置";
-        frames.title = "把这段素材放到输出的第几帧";
-        for (const [field, label] of [[seconds, "插入秒"], [frames, "插入帧"]]) {
+        frames.placeholder = "Unplaced";
+        frames.title = "The frame of the output where this reference is placed";
+        for (const [field, label] of [[seconds, "Insert sec"], [frames, "Insert frame"]]) {
             const box = make("label", "amiao-h3guide-time-field");
             box.append(make("span", null, label), field);
             time.appendChild(box);
@@ -1954,7 +1954,7 @@ function installGuideNode(node) {
         // The crop belongs to the material, so it is editable on the card that owns it.
         // The detail area shows the same two fields; both write the same sample points.
         if (guide.kind === AUDIO_KIND) {
-            // The crop fields start closed: the 裁切 button is what opens them. Without this the
+            // The crop fields start closed: the Trim button is what opens them. Without this the
             // box is visible on a fresh card, so the first click only flips the flag and looks dead.
             const crop = trimFields(guide);
             crop.hidden = !cropOpen.has(guide.id);
@@ -1962,15 +1962,15 @@ function installGuideNode(node) {
         }
 
         const acts = make("div", "amiao-h3guide-acts");
-        const toggle = make("button", "amiao-h3guide-act", guide.enabled === false ? "启用" : "停用");
-        toggle.title = "停用会保留这张卡片和它的时间，但不会执行";
-        const place = make("button", "amiao-h3guide-act amiao-h3guide-place", "放置");
-        place.title = "放到下一个空位（也可以直接把卡片或轨道上的标记拖到时间轴）";
-        const replace = make("button", "amiao-h3guide-act", "替换");
-        replace.title = "换素材：保留这条 Guide 的 ID 与时间";
-        const copy = make("button", "amiao-h3guide-act", "复制");
-        copy.title = "复制为新卡片，默认待放置，避免立刻和第 0 帧冲突";
-        const remove = make("button", "amiao-h3guide-act warn", "删除");
+        const toggle = make("button", "amiao-h3guide-act", guide.enabled === false ? "Enable" : "Disable");
+        toggle.title = "Disabling keeps this card and its time, but it will not run";
+        const place = make("button", "amiao-h3guide-act amiao-h3guide-place", "Place");
+        place.title = "Place in the next free slot (you can also drag the card or a track marker onto the timeline)";
+        const replace = make("button", "amiao-h3guide-act", "Replace");
+        replace.title = "Swap the file: keeps the ID and time of this Guide";
+        const copy = make("button", "amiao-h3guide-act", "Duplicate");
+        copy.title = "Duplicate as a new card, unplaced by default so it does not collide with frame 0 right away";
+        const remove = make("button", "amiao-h3guide-act warn", "Delete");
         toggle.onclick = (event) => {
             event.stopPropagation();
             const next = patchGuide(doc.guides, guide.id, { enabled: guide.enabled === false });
@@ -1996,8 +1996,8 @@ function installGuideNode(node) {
         };
         acts.append(toggle, place, replace, copy, remove);
         if (guide.kind === AUDIO_KIND) {
-            const cropBtn = make("button", "amiao-h3guide-act amiao-h3guide-crop-btn", "裁切");
-            cropBtn.title = "在这张卡片上直接改源裁入/裁出（与详情区是同一份数据）";
+            const cropBtn = make("button", "amiao-h3guide-act amiao-h3guide-crop-btn", "Trim");
+            cropBtn.title = "Edit source in/out directly on this card (same data as the details area)";
             cropBtn.onclick = (event) => {
                 event.stopPropagation();
                 const open = !cropOpen.has(guide.id);
@@ -2049,16 +2049,16 @@ function installGuideNode(node) {
     function tryQuota(candidate, kind) {
         const counts = countRunnable(candidate);
         if (kind === IMAGE_KIND && counts[IMAGE_KIND] > MAX_GUIDE_IMAGES) {
-            showLiveNote(`启用的图片 Guide 最多 ${MAX_GUIDE_IMAGES} 个`);
+            showLiveNote(`At most ${MAX_GUIDE_IMAGES} image Guides can be enabled`);
             return false;
         }
         if (kind === AUDIO_KIND && counts[AUDIO_KIND] > MAX_GUIDE_AUDIOS) {
-            showLiveNote(`启用的音频 Guide 最多 ${MAX_GUIDE_AUDIOS} 个`);
+            showLiveNote(`At most ${MAX_GUIDE_AUDIOS} audio Guides can be enabled`);
             return false;
         }
         const total = counts[IMAGE_KIND] + counts[AUDIO_KIND];
         if (total > MAX_GUIDE_TOTAL) {
-            showLiveNote(`启用的 Guide 合计最多 ${MAX_GUIDE_TOTAL} 个`);
+            showLiveNote(`At most ${MAX_GUIDE_TOTAL} Guides can be enabled in total`);
             return false;
         }
         return true;
@@ -2080,7 +2080,7 @@ function installGuideNode(node) {
         doc.view_state.selected_id = id;
         writeDoc({ dirty: false });
         // Selection is view state. Rebuilding the pool here would destroy the input the
-        // user is typing in, so only classes, the 定位 line and the detail area move.
+        // user is typing in, so only classes, the locator line and the detail area move.
         refreshSelection();
     }
 
@@ -2115,7 +2115,7 @@ function installGuideNode(node) {
         els.tabAudio.classList.toggle("active", kind === AUDIO_KIND);
         els.tabImage.setAttribute("aria-selected", String(kind === IMAGE_KIND));
         els.tabAudio.setAttribute("aria-selected", String(kind === AUDIO_KIND));
-        els.poolKind.textContent = `当前显示 ${kind === IMAGE_KIND ? "图片卡片" : "音频卡片"}`;
+        els.poolKind.textContent = `Showing ${kind === IMAGE_KIND ? "image cards" : "audio cards"}`;
         const held = { [IMAGE_KIND]: 0, [AUDIO_KIND]: 0 };
         for (const guide of doc.guides) {
             if (held[guide.kind] !== undefined) held[guide.kind] += 1;
@@ -2123,8 +2123,8 @@ function installGuideNode(node) {
         els.countImage.textContent = String(held[IMAGE_KIND]);
         els.countAudio.textContent = String(held[AUDIO_KIND]);
         const counts = countRunnable(doc.guides);
-        els.poolCounts.textContent = `启用 图片 ${counts[IMAGE_KIND]}/${MAX_GUIDE_IMAGES} · 音频 ${counts[AUDIO_KIND]}/${MAX_GUIDE_AUDIOS}`
-            + ` · 合计 ${counts[IMAGE_KIND] + counts[AUDIO_KIND]}/${MAX_GUIDE_TOTAL} · 卡片 ${doc.guides.length}/${MAX_GUIDE_TOTAL}`;
+        els.poolCounts.textContent = `Enabled: images ${counts[IMAGE_KIND]}/${MAX_GUIDE_IMAGES} · audio ${counts[AUDIO_KIND]}/${MAX_GUIDE_AUDIOS}`
+            + ` · total ${counts[IMAGE_KIND] + counts[AUDIO_KIND]}/${MAX_GUIDE_TOTAL} · cards ${doc.guides.length}/${MAX_GUIDE_TOTAL}`;
         // Rebuilding the pool throws away the cards, so the players they own go with them:
         // a preview must not keep playing (or hold a decoded file) after its card is gone.
         for (const player of players) {
@@ -2161,19 +2161,19 @@ function installGuideNode(node) {
             throw new Error(`HTTP ${res.status} ${res.statusText}${detail ? `：${detail}` : ""}`);
         }
         const data = await res.json().catch(() => ({}));
-        if (!data.name) throw new Error("服务器没有返回文件名");
+        if (!data.name) throw new Error("The server returned no file name");
         return { filename: data.name, subfolder: data.subfolder || "", type: data.type || "input" };
     }
 
     function fileError(error) {
-        return String(error?.message || error || "未知错误").replace(/\s+/g, " ").trim().slice(0, 300);
+        return String(error?.message || error || "Unknown error").replace(/\s+/g, " ").trim().slice(0, 300);
     }
 
     function importFiles(files, kind = null, replaceId = null) {
         return addFiles(files, kind, replaceId).catch((error) => {
             const reason = fileError(error);
             debugEvent("native-import-failed", { reason });
-            showLiveNote(`素材载入失败：${reason}`);
+            showLiveNote(`Failed to load reference: ${reason}`);
         });
     }
 
@@ -2183,7 +2183,7 @@ function installGuideNode(node) {
         if (!root) return;
         const list = Array.from(files ?? []);
         if (!list.length) {
-            showLiveNote("没有读取到文件，请重新拖入或使用添加按钮");
+            showLiveNote("No file was read. Drop it again or use the add button");
             debugEvent("native-import-rejected", { reason: "empty-file-list" });
             return;
         }
@@ -2194,7 +2194,7 @@ function installGuideNode(node) {
         });
         const wrong = list.length - usable.length;
         if (!usable.length) {
-            const reason = wanted ? `只能添加${wanted === IMAGE_KIND ? "图片" : "音频"}文件` : "只能添加图片或音频文件";
+            const reason = wanted ? `Only ${wanted === IMAGE_KIND ? "image" : "audio"} files can be added` : "Only image or audio files can be added";
             showLiveNote(`${reason}（${list.map((file) => file.name).join("、")}）`);
             debugEvent("native-import-rejected", {
                 reason: "unsupported-files",
@@ -2206,7 +2206,7 @@ function installGuideNode(node) {
         const incoming = [];
         const failed = [];
         for (const [position, file] of usable.entries()) {
-            showLiveNote(`上传中 ${position + 1}/${usable.length}：${file.name}`);
+            showLiveNote(`Uploading ${position + 1}/${usable.length}: ${file.name}`);
             debugEvent("native-upload-start", { name: file.name, size: file.size, kind: mediaKind(file.name) });
             try {
                 incoming.push(await uploadFile(file));
@@ -2219,9 +2219,9 @@ function installGuideNode(node) {
         }
         const notes = [];
         if (failed.length) {
-            notes.push(`上传失败 ${failed.length} 个：${failed.map((item) => `${item.name}（${item.reason}）`).join("；")}`);
+            notes.push(`${failed.length} uploads failed: ${failed.map((item) => `${item.name} (${item.reason})`).join("; ")}`);
         }
-        if (wrong) notes.push(wanted ? `忽略 ${wrong} 个非${wanted === IMAGE_KIND ? "图片" : "音频"}文件` : `忽略 ${wrong} 个不支持的文件`);
+        if (wrong) notes.push(wanted ? `Ignored ${wrong} non-${wanted === IMAGE_KIND ? "image" : "audio"} files` : `Ignored ${wrong} unsupported files`);
 
         if (replaceId) {
             // Replacing keeps the Guide ID and its time: only the media changes.
@@ -2236,23 +2236,23 @@ function installGuideNode(node) {
             doc.guides = ensureLabels(next);
             writeDoc({ dirty: true });
             renderAll();
-            showLiveNote(notes.length ? notes.join(" · ") : "素材已替换");
+            showLiveNote(notes.length ? notes.join(" · ") : "Reference replaced");
             return;
         }
 
         const result = addGuides(doc.guides, incoming, { maxTotal: MAX_GUIDE_TOTAL });
         doc.guides = result.guides;
         writeDoc({ dirty: true });
-        // A dropped mp3 while the 图片 grid is open adds a card the user cannot see, which is the
+        // A dropped mp3 while the image grid is open adds a card the user cannot see, which is the
         // second way a working drop looks like a dead one. Follow the file instead of the tab.
         const addedKinds = [...new Set(incoming.map((asset) => mediaKind(asset.filename)))];
         if (!wanted && addedKinds.length === 1 && addedKinds[0] !== activeTab()) {
             setTab(addedKinds[0]);
-            notes.push(`已切到${addedKinds[0] === AUDIO_KIND ? "音频" : "图片"}卡片`);
+            notes.push(`Switched to ${addedKinds[0] === AUDIO_KIND ? "audio" : "image"} cards`);
         }
         renderAll();
-        const summary = [`已添加 ${result.added} 个卡片（新卡片默认「待放置」，不会挤在第 0 帧）`];
-        if (result.rejected) summary.push(`跳过 ${result.rejected} 个（重复、类型不符或超过 ${MAX_GUIDE_TOTAL} 个卡片）`);
+        const summary = [`Added ${result.added} cards (new cards start as Unplaced, so they do not pile up at frame 0)`];
+        if (result.rejected) summary.push(`Skipped ${result.rejected} (duplicate, wrong type, or over ${MAX_GUIDE_TOTAL} cards)`);
         if (notes.length) summary.push(...notes);
         showLiveNote(summary.join(" · "));
     }
@@ -2268,9 +2268,9 @@ function installGuideNode(node) {
             const height = Number(data.height);
             meta = response.ok && width > 0 && height > 0
                 ? { width, height }
-                : { error: data.error || "图片读取失败" };
+                : { error: data.error || "Failed to read image" };
         } catch (_error) {
-            meta = { error: "图片读取失败" };
+            meta = { error: "Failed to read image" };
         }
         imageCache.set(key, meta);
         return meta;
@@ -2334,7 +2334,7 @@ function installGuideNode(node) {
             });
             meta = duration > 0
                 ? { status: AUDIO_METADATA_ONLY, duration }
-                : { status: AUDIO_FAILED, error: "音频读取失败：浏览器无法解码这个文件" };
+                : { status: AUDIO_FAILED, error: "Failed to read audio: the browser cannot decode this file" };
         }
         audioCache.set(key, meta);
         audioInflight.delete(key);
@@ -2491,7 +2491,7 @@ function installGuideNode(node) {
         note.textContent = status.waveform ? "" : status.label;
         const retry = wrap.querySelector(".amiao-h3guide-retry");
         if (status.retry) {
-            const button = retry || make("button", "amiao-h3guide-retry", "重试读取");
+            const button = retry || make("button", "amiao-h3guide-retry", "Retry");
             button.onclick = (event) => {
                 event.stopPropagation();
                 void retryAudio(guide.id);
@@ -2604,8 +2604,8 @@ function installGuideNode(node) {
             activeTile?.classList.add("is-drop-target");
         }
 
-        // The whole 卡片池 section accepts a file, not only the card grid. The title bar with the
-        // 卡片大小 control is part of the area a user aims at, and a drop on the section's padding
+        // The whole card pool section accepts a file, not only the card grid. The title bar with the
+        // card size control is part of the area a user aims at, and a drop on the section's padding
         // would otherwise be thrown away without a word. The highlight still goes on the grid,
         // because that is where the cards appear.
         const insidePool = (event) => {
@@ -2855,7 +2855,7 @@ function installGuideNode(node) {
             const next = patchGuide(doc.guides, guideId, { frame_index: frame, enabled: true });
             if (!tryQuota(next, guide.kind)) return;
             mutate(next);
-            showLiveNote(`${guide.label} -> 第 ${frame} 帧（${formatSeconds(frameToSeconds(frame, doc.fps))} 秒）`);
+            showLiveNote(`${guide.label} -> frame ${frame} (${formatSeconds(frameToSeconds(frame, doc.fps))} s)`);
         };
 
         const targetIndex = (at, visible, fromId) => {
@@ -2901,14 +2901,14 @@ function installGuideNode(node) {
                 gesture.pointerY = 0;
                 hideCardHint();
                 showGhost(target);
-                setNote(`放到第 ${target.frame} 帧`);
+                setNote(`Place at frame ${target.frame}`);
             } else if (target.type === "wrong-lane") {
                 gesture.pointerY = 0;
                 hideCardHint();
                 hideLaneHint();
                 // The hint names the lane the card belongs to, not the lane under the pointer.
-                // "请拖至图片轨" while the pointer is already on the image lane says nothing useful.
-                setNote(dragged?.kind === IMAGE_KIND ? "请拖至图片轨" : "请拖至音频轨");
+                // "Drop on the image track" while the pointer is already on the image lane says nothing useful.
+                setNote(dragged?.kind === IMAGE_KIND ? "Drop on the image track" : "Drop on the audio track");
             } else if (target.type === "pool") {
                 gesture.pointerY = event.clientY;
                 hideLaneHint();
@@ -2916,7 +2916,7 @@ function installGuideNode(node) {
                 const from = visible.findIndex((item) => item.id === gesture.guideId);
                 const at = insertPosition(cardRects(visible), event.clientX, event.clientY, from);
                 showCardHint(at === from || at === from + 1 ? -1 : at, visible);
-                setNote("卡片池排序");
+                setNote("Reorder card pool");
             } else {
                 gesture.pointerY = 0;
                 hideLaneHint();
@@ -3092,10 +3092,10 @@ function installGuideNode(node) {
         const meta = audioMetaFor(guide);
         const trim = trimWindow(guide, metaSource(meta));
         const box = make("div", className);
-        const start = detailField("源裁入秒", "amiao-h3guide-crop-in", { step: String(SECOND_STEP) });
-        const end = detailField("源裁出秒", "amiao-h3guide-crop-out", { step: String(SECOND_STEP) });
-        start.input.title = "使用原录音的哪一段（起点）";
-        end.input.title = "使用原录音的哪一段（终点）；留空或 0 表示用到结尾";
+        const start = detailField("Source in (s)", "amiao-h3guide-crop-in", { step: String(SECOND_STEP) });
+        const end = detailField("Source out (s)", "amiao-h3guide-crop-out", { step: String(SECOND_STEP) });
+        start.input.title = "Which part of the original recording to use (start)";
+        end.input.title = "Which part of the original recording to use (end); empty or 0 means up to the end";
         start.input.value = formatSeconds(trim.startSeconds, 3);
         end.input.value = trim.endSeconds ? formatSeconds(trim.endSeconds, 3) : "";
         const apply = () => applyTrimSeconds(guide, start.input.value, end.input.value);
@@ -3120,7 +3120,7 @@ function installGuideNode(node) {
         try {
             strength = normalizeStrength(raw);
         } catch (error) {
-            showLiveNote(`引导强度无效：${error.message}`);
+            showLiveNote(`Invalid guide strength: ${error.message}`);
             syncDetail(guide);
             return;
         }
@@ -3133,39 +3133,39 @@ function installGuideNode(node) {
         const range = timelineRange();
         const placed = isPlaced(guide);
         const rows = [
-            { label: "编号", key: "label", value: guide.label || "待生成" },
-            { label: "文件名", key: "file", value: String(guide.asset.filename).split("/").pop() },
+            { label: "Label", key: "label", value: guide.label || "Pending" },
+            { label: "File name", key: "file", value: String(guide.asset.filename).split("/").pop() },
             {
-                label: placed ? "插入秒" : "插入秒（待放置）", key: "seconds", step: String(SECOND_STEP),
-                title: "把这段素材放到输出的第几秒（整数帧吸附）",
+                label: placed ? "Insert sec" : "Insert sec (unplaced)", key: "seconds", step: String(SECOND_STEP),
+                title: "The second of the output where this reference is placed (snaps to whole frames)",
                 value: placed ? formatSeconds(frameToSeconds(guide.frame_index, doc.fps), 3) : "",
             },
             {
-                label: placed ? "插入帧" : "插入帧（待放置）", key: "frames", step: "1",
-                title: "把这段素材放到输出的第几帧",
+                label: placed ? "Insert frame" : "Insert frame (unplaced)", key: "frames", step: "1",
+                title: "The frame of the output where this reference is placed",
                 value: placed ? String(Math.trunc(Number(guide.frame_index))) : "",
             },
         ];
         if (guide.kind === IMAGE_KIND) {
             if (perImageStrength) {
                 rows.push({
-                    label: "引导强度", key: "strength", step: String(STRENGTH_STEP),
+                    label: "Guide strength", key: "strength", step: String(STRENGTH_STEP),
                     min: String(STRENGTH_MIN), max: String(STRENGTH_MAX),
-                    title: "这张图对生成画面的约束强度（0.00 - 1.00，默认 1.00 就是原生行为）。"
-                        + "数值越低，画面越自由，动作与场景衔接的空间越大；它不是保留像素的百分比。"
-                        + "0.00 表示这张图片不加入本次生成：卡片、插入位置和这个数值都保留，但不会解码它、不会加入 conditioning。",
+                    title: "How strongly this image constrains the generated picture (0.00 - 1.00; the default 1.00 is the native behavior). "
+                        + "Lower values give the picture more freedom and more room for motion and scene transitions; it is not a percentage of pixels kept. "
+                        + "0.00 leaves this image out of this generation: the card, its position and this value are kept, but it is not decoded or added to conditioning.",
                     value: strengthOf(guide).toFixed(2),
                 });
             }
             const meta = imageCache.get(mediaKeyOf(guide));
             const held = guideFramesFor(1);
             rows.push({
-                label: "素材信息", key: "media",
+                label: "Reference info", key: "media",
                 value: meta?.error ? meta.error
-                    : (meta ? `源图 ${meta.width}×${meta.height} · 占用 ${held} 帧` : "读取中…"),
+                    : (meta ? `Source ${meta.width}×${meta.height} · holds ${held} frames` : "Loading…"),
             });
             if (range.frames) {
-                rows.push({ label: "可放范围", key: "room", value: `0 – ${range.frames - held} 帧（视频共 ${range.frames} 帧）` });
+                rows.push({ label: "Placeable range", key: "room", value: `frames 0 – ${range.frames - held} (video has ${range.frames} frames)` });
             }
             return rows;
         }
@@ -3173,26 +3173,26 @@ function installGuideNode(node) {
         const status = audioStatus(meta);
         const trim = trimWindow(guide, metaSource(meta));
         const span = Number(currentSpans()[guide.id]) || 0;
-        rows.push({ label: "源裁入秒", key: "in", step: String(SECOND_STEP), title: "使用原录音的哪一段（起点）", value: formatSeconds(trim.startSeconds, 3) });
+        rows.push({ label: "Source in (s)", key: "in", step: String(SECOND_STEP), title: "Which part of the original recording to use (start)", value: formatSeconds(trim.startSeconds, 3) });
         rows.push({
-            label: "源裁出秒", key: "out", step: String(SECOND_STEP),
-            title: "使用原录音的哪一段（终点）；留空或 0 表示用到结尾",
+            label: "Source out (s)", key: "out", step: String(SECOND_STEP),
+            title: "Which part of the original recording to use (end); empty or 0 means up to the end",
             value: trim.endSeconds ? formatSeconds(trim.endSeconds, 3) : "",
         });
         rows.push({
-            label: "音频信息", key: "audio",
-            value: status.label + (meta?.sampleRate ? ` · ${meta.sampleCount} 采样点 · ${meta.channels || "?"} 声道` : ""),
+            label: "Audio info", key: "audio",
+            value: status.label + (meta?.sampleRate ? ` · ${meta.sampleCount} samples · ${meta.channels || "?"} ch` : ""),
         });
         rows.push({
-            label: "有效时长", key: "usable",
-            value: status.confirmed ? `${formatSeconds(trim.durationSeconds, 3)}s · ${trim.sampleCount} 采样点` : "音频信息未确认，暂时算不出",
+            label: "Usable duration", key: "usable",
+            value: status.confirmed ? `${formatSeconds(trim.durationSeconds, 3)}s · ${trim.sampleCount} samples` : "Audio info not confirmed yet; cannot compute",
         });
         const tail = Math.round(Math.trunc(Number(guide.frame_index)) + span);
         rows.push({
-            label: "输出结束位置", key: "tail",
-            value: placed ? `第 ${tail} 帧（${formatSeconds(frameToSeconds(tail, doc.fps), 3)}s）` : "未放置",
+            label: "Output end", key: "tail",
+            value: placed ? `Frame ${tail} (${formatSeconds(frameToSeconds(tail, doc.fps), 3)}s)` : "Unplaced",
         });
-        if (range.frames) rows.push({ label: "视频总长", key: "room", value: `${range.frames} 帧` });
+        if (range.frames) rows.push({ label: "Video length", key: "room", value: `${range.frames} frames` });
         return rows;
     }
 
@@ -3203,18 +3203,18 @@ function installGuideNode(node) {
         els.detail.replaceChildren();
         const guide = selectedGuide();
         if (!guide) {
-            els.detail.append(make("span", "amiao-h3guide-note", "未选中素材"));
+            els.detail.append(make("span", "amiao-h3guide-note", "Nothing selected"));
             return;
         }
 
         const head = make("div", "amiao-h3guide-detail-head");
         head.append(
             make("strong", "amiao-h3guide-detail-id", guide.label || ""),
-            make("span", "amiao-h3guide-note", `${guide.kind === AUDIO_KIND ? "音频" : "图片"} · ${String(guide.asset.filename).split("/").pop()}`),
+            make("span", "amiao-h3guide-note", `${guide.kind === AUDIO_KIND ? "Audio" : "Image"} · ${String(guide.asset.filename).split("/").pop()}`),
         );
         const actions = make("div", "amiao-h3guide-detail-actions");
-        const toggle = make("button", `ahr-btn amiao-h3guide-act amiao-h3guide-action-toggle ${guide.enabled === false ? "is-enable" : "is-disable"}`, guide.enabled === false ? "启用" : "停用");
-        toggle.title = "停用会保留这条记录、裁切和时间，但不会执行";
+        const toggle = make("button", `ahr-btn amiao-h3guide-act amiao-h3guide-action-toggle ${guide.enabled === false ? "is-enable" : "is-disable"}`, guide.enabled === false ? "Enable" : "Disable");
+        toggle.title = "Disabling keeps this entry, its trim and time, but it will not run";
         toggle.onclick = (event) => {
             event.stopPropagation();
             const next = patchGuide(doc.guides, guide.id, { enabled: guide.enabled === false });
@@ -3222,15 +3222,15 @@ function installGuideNode(node) {
             mutate(next);
         };
         actions.appendChild(toggle);
-        // 停用 is not the same as taking a card off the timeline. 移出时间轴 clears frame_index
+        // Disable is not the same as taking a card off the timeline. Remove from timeline clears frame_index
         // only - the record, its crop and its enabled state stay, and the card returns to the
-        // pool. The same slot becomes 放置 while the card is in the pool, so the action row
+        // pool. The same slot becomes Place while the card is in the pool, so the action row
         // never gains or loses a button and the neighbouring buttons do not change width.
         const placed = guide.frame_index !== null && guide.frame_index !== undefined;
-        const place = make("button", "amiao-h3guide-act amiao-h3guide-action-place", placed ? "移出时间轴" : "放置");
+        const place = make("button", "amiao-h3guide-act amiao-h3guide-action-place", placed ? "Remove from timeline" : "Place");
         place.title = placed
-            ? "从时间轴上取下，回到卡片池待放置；这条记录、裁切和启用状态都保留"
-            : "放到下一个空位（也可以直接把卡片或轨道上的标记拖到时间轴）";
+            ? "Take it off the timeline and back to the card pool as unplaced; the entry, trim and enabled state are kept"
+            : "Place in the next free slot (you can also drag the card or a track marker onto the timeline)";
         place.onclick = (event) => {
             event.stopPropagation();
             if (!placed) {
@@ -3240,15 +3240,15 @@ function installGuideNode(node) {
             mutate(patchGuide(doc.guides, guide.id, { frame_index: null }));
         };
         actions.appendChild(place);
-        const drop = tool("trash", "删除", "is-danger amiao-h3guide-action-delete");
-        drop.title = "删除这条 Guide（与卡片池里的删除相同）";
+        const drop = tool("trash", "Delete", "is-danger amiao-h3guide-action-delete");
+        drop.title = "Delete this Guide (same as Delete in the card pool)";
         drop.onclick = (event) => {
             event.stopPropagation();
             const current = actions.querySelector(".ahr-clear-confirm");
             if (current) { current.querySelector("button")?.focus(); return; }
             const confirm = make("div", "ahr-clear-confirm");
-            const yes = make("button", "ahr-btn is-danger-solid", "确认删除");
-            const no = make("button", "ahr-btn", "取消");
+            const yes = make("button", "ahr-btn is-danger-solid", "Confirm delete");
+            const no = make("button", "ahr-btn", "Cancel");
             const dismiss = () => { confirm.remove(); drop.focus(); };
             no.onclick = dismiss;
             yes.onclick = () => mutate(removeGuide(doc.guides, guide.id));
@@ -3258,23 +3258,23 @@ function installGuideNode(node) {
                 key.stopPropagation();
                 dismiss();
             });
-            confirm.append(make("span", "ahr-clear-text", `删除 ${guide.label}？`), yes, no);
+            confirm.append(make("span", "ahr-clear-text", `Delete ${guide.label}?`), yes, no);
             actions.append(confirm);
             no.focus();
         };
-        const replace = make("button", "amiao-h3guide-act amiao-h3guide-action-replace", "替换素材");
+        const replace = make("button", "amiao-h3guide-act amiao-h3guide-action-replace", "Replace file");
         replace.onclick = () => {
             pendingReplaceId = guide.id;
             (guide.kind === AUDIO_KIND ? els.audioInput : els.imageInput).click();
         };
-        const copy = make("button", "amiao-h3guide-act amiao-h3guide-action-copy", "复制素材");
+        const copy = make("button", "amiao-h3guide-act amiao-h3guide-action-copy", "Duplicate");
         copy.onclick = () => mutate(duplicateGuide(doc.guides, guide.id));
         actions.append(replace, copy, drop);
         if (guide.kind === AUDIO_KIND) {
             // Previewing is the card's job when the card is on screen; the detail area only
             // owns its own player when the selection came from the other lane.
-            const play = make("button", "amiao-h3guide-act amiao-h3guide-action-play", "▶ 试听当前裁切");
-            play.title = "只播放会被输出的那一段：源裁切决定用录音的哪一段，插入时间决定放在视频哪里";
+            const play = make("button", "amiao-h3guide-act amiao-h3guide-action-play", "▶ Play current trim");
+            play.title = "Plays only the part that will be output: the source trim decides which part of the recording is used, the insert time decides where it goes in the video";
             const onCard = cardEls.get(guide.id)?.querySelector(".amiao-h3guide-play");
             if (onCard) play.onclick = (event) => { event.stopPropagation(); onCard.click(); };
             else wirePlayer(play, guide);
@@ -3286,7 +3286,7 @@ function installGuideNode(node) {
         const fields = make("div", "amiao-h3guide-fields");
         const advanced = make("details", "amiao-h3guide-advanced-strength");
         advanced.open = strengthExpanded;
-        advanced.append(make("summary", null, "高级：条件强度 · 当前图片"));
+        advanced.append(make("summary", null, "Advanced: condition strength · current image"));
         advanced.addEventListener("toggle", () => { strengthExpanded = advanced.open; });
         for (const row of detailSpec(guide)) {
             const box = make("div", "amiao-h3guide-field");
@@ -3313,7 +3313,7 @@ function installGuideNode(node) {
                     slider.value = row.value;
                     slider.dataset.strengthRange = "";
                     slider.title = row.title;
-                    slider.setAttribute("aria-label", "图片引导强度");
+                    slider.setAttribute("aria-label", "Image guide strength");
                     const presets = make("div", "amiao-h3guide-strength-presets");
                     const syncPresets = (raw) => {
                         const value = Number(raw);
@@ -3324,10 +3324,10 @@ function installGuideNode(node) {
                         }
                     };
                     for (const preset of [
-                        { value: 1, label: "原生 1.00", title: "沿用原生图片 Guide 行为" },
-                        { value: 0.8, label: "0.80", title: "降低这张图片的画面约束" },
-                        { value: 0.6, label: "0.60", title: "进一步放宽动作与场景衔接" },
-                        { value: 0, label: "不加入 0.00", title: "保留卡片和时间位置，但不编码、不加入 conditioning" },
+                        { value: 1, label: "Native 1.00", title: "Use the native image Guide behavior" },
+                        { value: 0.8, label: "0.80", title: "Loosen the constraint of this image" },
+                        { value: 0.6, label: "0.60", title: "Give motion and scene transitions more room" },
+                        { value: 0, label: "Off 0.00", title: "Keep the card and its time position, but do not encode it or add it to conditioning" },
                     ]) {
                         const button = make("button", "amiao-h3guide-act amiao-h3guide-strength-preset", preset.label);
                         button.type = "button";
@@ -3354,7 +3354,7 @@ function installGuideNode(node) {
                 box.appendChild(value);
             }
             if (row.key === "strength") {
-                box.querySelector(".amiao-h3guide-flabel").textContent = "条件强度 · 当前图片";
+                box.querySelector(".amiao-h3guide-flabel").textContent = "Condition strength · current image";
                 advanced.appendChild(box);
             } else fields.appendChild(box);
         }
@@ -3423,9 +3423,9 @@ function installGuideNode(node) {
         if (parseError) {
             // Unreadable list: the panel works on an empty document, but the original text is
             // still in the widget until the user chooses. Replacing it must be their decision.
-            els.foot.append(make("span", null, `Guide 列表读不出来：${parseError}。当前显示的是空列表，原内容暂时保留；也可以主动改用空列表继续编辑。`));
-            const reset = make("button", "amiao-h3guide-error", "改用空列表继续编辑");
-            reset.title = "覆盖原来的内容，之后编辑才会保存";
+            els.foot.append(make("span", null, `The Guide list cannot be read: ${parseError}. An empty list is shown and the original content is kept for now; you can also choose to continue with an empty list.`));
+            const reset = make("button", "amiao-h3guide-error", "Continue with empty list");
+            reset.title = "Overwrites the original content; edits are only saved after this";
             reset.onclick = () => resetDocumentToEmpty();
             els.foot.appendChild(reset);
             return;
@@ -3438,13 +3438,13 @@ function installGuideNode(node) {
         }
         if (state.level === "ok") {
             els.foot.classList.add("ok");
-            els.foot.append(make("span", null, "校验通过"));
+            els.foot.append(make("span", null, "Valid"));
             return;
         }
         for (const text of state.problems) {
             const guide = doc.guides.find(item => problemsForGuide([text], item).length);
             const button = make("button", "amiao-h3guide-error", text);
-            button.title = guide ? "点击定位到这张卡片" : "";
+            button.title = guide ? "Click to jump to this card" : "";
             button.onclick = () => {
                 if (!guide) return;
                 setTab(guide.kind);
@@ -3519,12 +3519,12 @@ function installGuideNode(node) {
         });
         const status = make("span", `ahg-chip ${severity}`, label);
         status.title = parseError || validation.problems.join("\n") ||
-            `待放置 ${counts.unplaced} · 停用 ${counts.disabled}${perImageStrength ? ` · 强度为 0：${counts.muted}` : ""}`;
-        const image = make("span", "ahg-chip is-image", `图片 ${counts.images}`);
-        const audio = make("span", "ahg-chip is-audio", `音频 ${counts.audios}`);
+            `Unplaced ${counts.unplaced} · disabled ${counts.disabled}${perImageStrength ? ` · strength 0: ${counts.muted}` : ""}`;
+        const image = make("span", "ahg-chip is-image", `Images ${counts.images}`);
+        const audio = make("span", "ahg-chip is-audio", `Audio ${counts.audios}`);
         const duration = make("span", "ahg-chip", range.frames
-            ? `${formatSeconds(frameToSeconds(range.frames, doc.fps), 2)}s / ${range.frames} 帧`
-            : "时长未确定");
+            ? `${formatSeconds(frameToSeconds(range.frames, doc.fps), 2)}s / ${range.frames} frames`
+            : "Duration unknown");
         duration.title = range.label ? `${range.label} · ${doc.fps} FPS` : `${doc.fps} FPS`;
         nodeFooter.replaceChildren(image, audio, duration, status, quickRelease);
         scheduleStrip();
@@ -3555,7 +3555,7 @@ function installGuideNode(node) {
         strip.classList.toggle("amiao-h3guide-strip-off", !wanted);
         const fits = wanted && applyStripHeights();
         stripBtn.setAttribute("aria-pressed", String(wanted));
-        stripBtn.title = wanted ? "隐藏节点时间轴" : "显示节点时间轴";
+        stripBtn.title = wanted ? "Hide node timeline" : "Show node timeline";
         stripBtn.setAttribute("aria-label", stripBtn.title);
         stripBtn.firstChild.className = wanted ? "pi pi-eye-slash" : "pi pi-eye";
         for (const [value, button] of densityButtons) {
@@ -3612,7 +3612,7 @@ function installGuideNode(node) {
 
     // The duration box is what the ruler is drawn from before anything has been run, so typing
     // into it has to redraw the ruler and the placement checks straight away rather than on the
-    // next 刷新. The node's own callback still runs first - this only adds a repaint.
+    // next Refresh. The node's own callback still runs first - this only adds a repaint.
     const lengthWidget = node.widgets?.find((item) => item.name === "length_seconds");
     if (lengthWidget) {
         const innerLengthCallback = lengthWidget.callback;

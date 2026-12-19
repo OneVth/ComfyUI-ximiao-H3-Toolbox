@@ -55,23 +55,23 @@ class MiniMaxClipBinDualSaverNode(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id='MiniMaxClipBinDualSaver',
-            display_name='MiniMax H3 Dual Clip Saver (一采+二采)',
+            display_name='MiniMax H3 Dual Clip Saver (1st + 2nd pass)',
             category='MiniMaxH3/ClipStream',
             is_output_node=True,
             inputs=[
-                io.Latent.Input('latent_一采', tooltip='【一采 Latent】1次采样器输出的联合音画 Latent。首段可为空 (None)'),
-                io.Latent.Input('latent_二采', optional=True, tooltip='【二采 Latent】2次采样器 (upscale) 输出的联合音画 Latent。未跑二采时可不接'),
-                io.Image.Input('images_一采', optional=True, tooltip='【一采画面】一采路径解码后的帧序列 (来自 VAEDecode/Trim)'),
-                io.Image.Input('images_二采', optional=True, tooltip='【二采画面】二采路径解码后的帧序列 (来自 VAEDecode/Trim)'),
-                io.Audio.Input('audio_一采', optional=True, tooltip='【一采音频】一采路径的音频流'),
-                io.Audio.Input('audio_二采', optional=True, tooltip='【二采音频】二采路径的音频流'),
-                io.String.Input('project_name', optional=True, default='Default_Project', tooltip='【项目库名称】指定归档到哪个项目池'),
-                io.String.Input('shot_tag', optional=True, default='Auto (自动编号)', tooltip="【镜头标签】如 'Shot 1'、'男主回眸'。填 Auto 则自动递增"),
-                io.String.Input('prompt', optional=True, default='', tooltip='【本段提示词】正向提示词，存入 meta 供回顾'),
-                io.String.Input('parent_clip_id', optional=True, default='', tooltip='【父镜头ID】连接 DualPicker 输出的 clip_id，记录血缘'),
-                io.AnyType.Input('video_file_一采', optional=True, tooltip='【一采视频文件】VHS_VideoCombine 的 Filenames 输出或手动路径'),
-                io.AnyType.Input('video_file_二采', optional=True, tooltip='【二采视频文件】VHS_VideoCombine 的 Filenames 输出或手动路径'),
-                io.Boolean.Input('save_video', optional=True, default=True, tooltip='【归档视频】是否将完整 MP4 存入卡片文件夹'),
+                io.Latent.Input('latent_一采', tooltip='[1st-pass latent] Joint audio-video latent output by the first sampler. May be empty (None) for the first segment'),
+                io.Latent.Input('latent_二采', optional=True, tooltip='[2nd-pass latent] Joint audio-video latent output by the second (upscale) sampler. Leave unconnected if the second pass was not run'),
+                io.Image.Input('images_一采', optional=True, tooltip='[1st-pass frames] Decoded frame sequence of the first-pass path (from VAEDecode/Trim)'),
+                io.Image.Input('images_二采', optional=True, tooltip='[2nd-pass frames] Decoded frame sequence of the second-pass path (from VAEDecode/Trim)'),
+                io.Audio.Input('audio_一采', optional=True, tooltip='[1st-pass audio] Audio stream of the first-pass path'),
+                io.Audio.Input('audio_二采', optional=True, tooltip='[2nd-pass audio] Audio stream of the second-pass path'),
+                io.String.Input('project_name', optional=True, default='Default_Project', tooltip='[Project library] Which project pool to archive into'),
+                io.String.Input('shot_tag', optional=True, default='Auto (自动编号)', tooltip="[Shot tag] e.g. 'Shot 1', 'Hero looks back'. Auto numbers it automatically"),
+                io.String.Input('prompt', optional=True, default='', tooltip='[Prompt] Positive prompt of this segment, stored in meta for review'),
+                io.String.Input('parent_clip_id', optional=True, default='', tooltip='[Parent shot ID] Connect the clip_id output of DualPicker to record lineage'),
+                io.AnyType.Input('video_file_一采', optional=True, tooltip='[1st-pass video file] Filenames output of VHS_VideoCombine, or a manual path'),
+                io.AnyType.Input('video_file_二采', optional=True, tooltip='[2nd-pass video file] Filenames output of VHS_VideoCombine, or a manual path'),
+                io.Boolean.Input('save_video', optional=True, default=True, tooltip='[Archive video] Whether to store the full MP4 in the card folder'),
             ],
             outputs=[
                 io.String.Output(display_name='clip_id'),
@@ -153,12 +153,12 @@ class MiniMaxClipBinDualPickerNode(io.ComfyNode):
         default_proj = projects[0] if projects else 'Default_Project'
         return io.Schema(
             node_id='MiniMaxClipBinDualPicker',
-            display_name='MiniMax H3 Dual Clip Picker (一采+二采)',
+            display_name='MiniMax H3 Dual Clip Picker (1st + 2nd pass)',
             category='MiniMaxH3/ClipStream',
             inputs=[
-                io.String.Input('project_name', default=default_proj, tooltip='【项目库】仅读取 Dual Clip Saver 保存的卡片；普通 Saver 卡片不作为接续源'),
-                io.Combo.Input('mode', options=['Auto (首段全新 / 后续自动接续)', 'Force Initial (强制首段，无上下文)', 'Strict Chaining (严格接续，空库报错)'], default='Auto (首段全新 / 后续自动接续)', tooltip='【运行模式】\n• Auto：空库自动首段；非空自动接续最新\n• Force Initial：强制首段\n• Strict：空库报错'),
-                io.String.Input('clip_selection', default='latest', tooltip="【镜头定位】'latest' = 自动最新；或填 clip_id / shot 名称精确匹配"),
+                io.String.Input('project_name', default=default_proj, tooltip='[Project library] Reads only cards saved by Dual Clip Saver; standard Saver cards are not used as continuation sources'),
+                io.Combo.Input('mode', options=['Auto (首段全新 / 后续自动接续)', 'Force Initial (强制首段，无上下文)', 'Strict Chaining (严格接续，空库报错)'], default='Auto (首段全新 / 后续自动接续)', tooltip='[Run mode]\n• Auto: first segment when the library is empty; otherwise continue from the latest\n• Force Initial: force a first segment\n• Strict: error when the library is empty'),
+                io.String.Input('clip_selection', default='latest', tooltip="[Shot selection] 'latest' = newest automatically; or enter a clip_id / shot name for an exact match"),
             ],
             outputs=[
                 io.Latent.Output(display_name='latent_一采'),
@@ -241,19 +241,19 @@ class MiniMaxClipBinDualPickerNode(io.ComfyNode):
 
         if is_initial:
             logger.info("[Dual Picker] Initial generation for '%s' (no context).", p_name)
-            card = create_placeholder_card("✨ 首段模式", f"Project: {p_name} | 无接续源，全新生成")
+            card = create_placeholder_card("✨ First-segment mode", f"Project: {p_name} | no continuation source, generating from scratch")
             placeholder = pil_to_tensor(card)
             return io.NodeOutput(None, None, placeholder, placeholder, '[INITIAL]', p_name, '', ui={'images': []})
 
         # --- Strict mode with empty bin ---
         if mode.startswith("Strict"):
             if not _find_clips(p_name):
-                raise ValueError(f"DualPicker: 项目 '{p_name}' 无卡片。请用 Auto 模式生成首段。")
+                raise ValueError(f"DualPicker: project '{p_name}' has no cards. Use Auto mode to generate the first segment.")
 
         # --- Resolve target clip ---
         clips = _find_clips(p_name)
         if not clips:
-            raise ValueError(f"DualPicker: 项目 '{p_name}' 无卡片。")
+            raise ValueError(f"DualPicker: project '{p_name}' has no cards.")
 
         sel = (clip_selection or "latest").strip()
         if sel.lower() in ("latest", "", "0", "auto", "default"):
@@ -261,7 +261,7 @@ class MiniMaxClipBinDualPickerNode(io.ComfyNode):
         else:
             matched = [c for c in clips if sel in c.get("clip_id", "") or sel in c.get("shot_tag", "")]
             if not matched:
-                raise ValueError("Dual Picker 在当前项目中找不到匹配卡片，请从卡片列表选择。")
+                raise ValueError("Dual Picker found no matching card in the current project; select one from the card list.")
             target_clip_id = matched[0]["clip_id"]
         logger.info("[Dual Picker] Resolved target: '%s' (from %d clips, sel='%s')", target_clip_id, len(clips), sel)
 

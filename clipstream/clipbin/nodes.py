@@ -53,15 +53,15 @@ class MiniMaxClipBinSaverNode(io.ComfyNode):
             category='MiniMaxH3/ClipStream',
             is_output_node=True,
             inputs=[
-                io.Latent.Input('latent', tooltip='【核心音画潜空间】采样器输出的原生联合音画 Latent (支持 MiniMax H3 官方 NestedTensor，包含完整视频与音频潜空间)'),
-                io.String.Input('project_name', default='Default_Project', tooltip='【项目/分镜箱名称】指定当前镜头归档的项目库（例如：科幻短片、广告场景1）。不同项目之间素材完全隔离，方便多故事独立管理'),
-                io.String.Input('shot_tag', default='Auto (自动编号)', tooltip="【镜头标签/备注】镜头的编号或简要动作描述（如：'Shot 1'、'男主回眸'、'远景空镜'）。填 'Auto (自动编号)' 时系统将根据项目内普通卡片最大 Shot 编号自动顺延递增为 Shot 1, Shot 2..."),
-                io.Image.Input('images', optional=True, tooltip='【渲染像素画面】连接当前片段解码后的画面 (来自 VAEDecode 或 Trim)。连接后系统将自动截取真实的首帧与尾帧，生成超高清并排缩略图卡片！'),
-                io.Audio.Input('audio', optional=True, tooltip='【音频流】连接当前片段的音频 (来自 Trim 或 VAEDecodeAudio)。当自动编码保存 MP4 视频时，将作为音轨同步封装'),
-                io.String.Input('prompt', optional=True, default='', tooltip='【本段正向提示词】连接输入文本 (Input Text/Prompt)。自动入库保存到 meta.json，以便后续回顾镜头剧情与接续参考'),
-                io.String.Input('parent_clip_id', optional=True, default='', tooltip='【父镜头血缘ID】连接上一段 Clip Bin Picker 输出的 clip_id。用于在元数据中清晰记录多版本分支历史与承接血缘'),
-                io.AnyType.Input('video_file_name', optional=True, tooltip='【关联合成视频名】连接当前片段合成保存节点 (VHS_VideoCombine) 的 Filenames 输出，或手动输入关联的 MP4 文件名，系统将自动将该视频归档到资产包中'),
-                io.Boolean.Input('save_video', optional=True, default=True, tooltip='【归档完整视频】是否在资产包内归档或编码生成完整 MP4 视频文件。开启后 Clip Bin Picker 画廊将支持悬停实时微动播放与声画视听弹窗！'),
+                io.Latent.Input('latent', tooltip='[Core audio-video latent] Native joint audio-video latent from the sampler (supports the official MiniMax H3 NestedTensor with full video and audio latents)'),
+                io.String.Input('project_name', default='Default_Project', tooltip='[Project / shot bin name] The project library this shot is archived into (e.g. Sci-fi Short, Ad Scene 1). Material is fully isolated between projects, so separate stories are managed independently'),
+                io.String.Input('shot_tag', default='Auto (自动编号)', tooltip="[Shot tag / note] Shot number or a short action description (e.g. 'Shot 1', 'Hero looks back', 'Wide establishing shot'). With 'Auto (自动编号)' the next number after the highest standard-card Shot number in the project is used: Shot 1, Shot 2..."),
+                io.Image.Input('images', optional=True, tooltip='[Rendered frames] Connect the decoded frames of this clip (from VAEDecode or Trim). The real first and last frames are captured automatically to build a side-by-side thumbnail card.'),
+                io.Audio.Input('audio', optional=True, tooltip='[Audio stream] Connect the audio of this clip (from Trim or VAEDecodeAudio). It is muxed as the audio track when the MP4 is encoded and saved'),
+                io.String.Input('prompt', optional=True, default='', tooltip='[Positive prompt] Connect the input text (Input Text/Prompt). Saved to meta.json so the shot content can be reviewed and used as continuation reference later'),
+                io.String.Input('parent_clip_id', optional=True, default='', tooltip='[Parent shot lineage ID] Connect the clip_id output of the previous Clip Bin Picker. Records branch history and lineage in the metadata'),
+                io.AnyType.Input('video_file_name', optional=True, tooltip='[Linked video file] Connect the Filenames output of the video save node (VHS_VideoCombine), or type the MP4 file name; the video is archived into the asset pack automatically'),
+                io.Boolean.Input('save_video', optional=True, default=True, tooltip='[Archive full video] Whether to archive or encode the full MP4 inside the asset pack. When on, the Clip Bin Picker gallery supports hover playback and an audio-video preview popup.'),
             ],
             outputs=[
                 io.String.Output(display_name='clip_id'),
@@ -168,9 +168,9 @@ class MiniMaxClipBinPickerNode(io.ComfyNode):
             display_name='MiniMax H3 Clip Bin Picker (Gallery Loader)',
             category='MiniMaxH3/ClipStream',
             inputs=[
-                io.String.Input('project_name', default=default_proj, tooltip='【选择项目库】仅读取普通 Clip Bin Saver 保存的卡片。项目文件夹名称（如 Default_Project）。可在 ComfyUI 运行控制台查看已存在的项目名称列表'),
-                io.Combo.Input('mode', options=['Auto (首段全新 / 后续自动接续)', 'Force Initial (强制新建首段，无上下文)', 'Strict Chaining (必须接续指定或最新镜头)'], default='Auto (首段全新 / 后续自动接续)', tooltip='【运行工作模式】\n• Auto（强烈推荐）：若项目库为空自动作为首段全新生成；后续运行时全自动接续上一段，无需任何拔线或手动操作！\n• Force Initial：强制开辟首段，忽略库内所有历史素材。\n• Strict Chaining：严格接续模式，库内无镜头时直接报错提示'),
-                io.String.Input('clip_selection', default='latest', tooltip="【镜头定位】\n• 填 'latest'（默认）：自动调取最新生成的镜头进行无缝接续\n• 填 clip_id（如 clip_20260908...）：精确跳转或回溯到指定的历史镜头开启新分支\n• 填 shot 名称：按镜头标签名称匹配"),
+                io.String.Input('project_name', default=default_proj, tooltip='[Project library] Reads only cards saved by the standard Clip Bin Saver. This is the project folder name (e.g. Default_Project). Existing project names are listed in the ComfyUI console'),
+                io.Combo.Input('mode', options=['Auto (首段全新 / 后续自动接续)', 'Force Initial (强制新建首段，无上下文)', 'Strict Chaining (必须接续指定或最新镜头)'], default='Auto (首段全新 / 后续自动接续)', tooltip='[Run mode]\n• Auto (strongly recommended): an empty project library generates a brand-new first segment; later runs continue from the previous segment automatically, with no rewiring or manual steps.\n• Force Initial: force a new first segment and ignore all history in the library.\n• Strict Chaining: strict continuation; errors out when the library has no shots'),
+                io.String.Input('clip_selection', default='latest', tooltip="[Shot selection]\n• 'latest' (default): continue seamlessly from the newest shot\n• a clip_id (e.g. clip_20260908...): jump back to a specific earlier shot and start a new branch\n• a shot name: match by shot tag"),
             ],
             outputs=[
                 io.Latent.Output(display_name='latent'),
@@ -231,7 +231,7 @@ class MiniMaxClipBinPickerNode(io.ComfyNode):
             if matched:
                 target_clip_id = matched[0]["clip_id"]
             else:
-                raise ValueError("普通 Picker 在当前项目中找不到匹配卡片，请从卡片列表选择。")
+                raise ValueError("The standard Picker found no matching card in the current project; select one from the card list.")
 
         video, audio, tail_tensor, first_tensor, meta_dict = load_clip_asset(p_name, target_clip_id)
         out_latent = pack_av_latent(video, audio)

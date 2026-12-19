@@ -79,16 +79,16 @@ def _ticket_source(ticket):
     """Resolve only an unexpired ticket; a URL can never supply a disk path."""
     token = str(ticket or "")
     if not token or len(token) > 256:
-        raise ValueError("预览票据无效，请重新打开原视频预览。")
+        raise ValueError("Invalid preview ticket; reopen the source video preview.")
     now = time.monotonic()
     with _lock:
         _purge(now)
         item = _tickets.get(token)
         if item is None:
-            raise ValueError("预览已过期，请重新打开原视频预览。")
+            raise ValueError("The preview has expired; reopen the source video preview.")
         path = item["path"]
     if not os.path.isfile(path):
-        raise ValueError("原视频已不存在或无法读取。")
+        raise ValueError("The source video no longer exists or cannot be read.")
     return token, path
 
 
@@ -123,7 +123,7 @@ def _compatible_preview(path):
             return output
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
-            raise RuntimeError("生成兼容预览需要 FFmpeg，请在 ComfyUI 环境中安装后重试。")
+            raise RuntimeError("Building a compatible preview needs FFmpeg; install it in the ComfyUI environment and retry.")
         temporary = output + f".{os.getpid()}.{threading.get_ident()}.tmp.mp4"
         scale = (f"scale='min(iw,{PROXY_MAX_SIDE})':'min(ih,{PROXY_MAX_SIDE})':"
                  "force_original_aspect_ratio=decrease:force_divisible_by=2")
@@ -140,8 +140,8 @@ def _compatible_preview(path):
                 errors="replace", check=False,
             )
             if result.returncode != 0 or not os.path.isfile(temporary) or os.path.getsize(temporary) == 0:
-                detail = (result.stderr or result.stdout or "未知 FFmpeg 错误").strip()[-1200:]
-                raise RuntimeError(f"生成 H.264 兼容预览失败：{detail}")
+                detail = (result.stderr or result.stdout or "unknown FFmpeg error").strip()[-1200:]
+                raise RuntimeError(f"Failed to build the H.264 compatible preview: {detail}")
             os.replace(temporary, output)
         finally:
             if os.path.exists(temporary):
@@ -169,7 +169,7 @@ def source_preview_path(ticket, proxy=False):
         return path
     output = _proxy_file(path)
     if not os.path.isfile(output) or os.path.getsize(output) == 0:
-        raise ValueError("兼容预览尚未生成，请重新打开预览。")
+        raise ValueError("The compatible preview has not been generated yet; reopen the preview.")
     return output
 
 

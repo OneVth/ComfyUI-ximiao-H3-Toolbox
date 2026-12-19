@@ -1,22 +1,22 @@
 import { app } from "../../../scripts/app.js";
 
 const NODE_TYPE = "AmiaomiaoH3_UiTheme";
-const TITLE = "H3 界面配色";
+const TITLE = "H3 UI Theme";
 const SURFACE_KEYS = ["bg", "panel", "raised", "input", "line", "edge", "text", "muted", "faint"];
 const BACKGROUNDS = {
-    charcoal: { label: "深炭灰", colors: ["#17181B", "#1F2125", "#26292E", "#121316", "#33363C", "#4A4E56", "#E8E9EB", "#9A9EA6", "#838892"] },
-    slate: { label: "冷蓝灰", colors: ["#151C25", "#1E2835", "#2A3647", "#101721", "#354458", "#51647D", "#E8EFF8", "#A9B8CC", "#8FA2BA"] },
-    graphite: { label: "暖石墨", colors: ["#1E1B17", "#29241D", "#362E24", "#171410", "#463C30", "#655542", "#F0E9DE", "#C6B7A5", "#AD9A83"] },
-    mist: { label: "雾白", light: true, colors: ["#EEF1F5", "#F8FAFD", "#E3E9F0", "#FFFFFF", "#CCD5E0", "#8191A4", "#202A38", "#48586B", "#536579"] },
-    cream: { label: "奶油纸", light: true, colors: ["#F4EADB", "#FFF7EA", "#ECE0CE", "#FFFCF6", "#D8C8B2", "#A28C72", "#322820", "#62513F", "#6D5945"] },
-    sky: { label: "晴空蓝", light: true, colors: ["#DFEBFA", "#F2F7FF", "#D4E2F5", "#FFFFFF", "#B7C9E1", "#738EAF", "#1D2C45", "#425875", "#4C6180"] },
+    charcoal: { label: "Charcoal", colors: ["#17181B", "#1F2125", "#26292E", "#121316", "#33363C", "#4A4E56", "#E8E9EB", "#9A9EA6", "#838892"] },
+    slate: { label: "Slate blue", colors: ["#151C25", "#1E2835", "#2A3647", "#101721", "#354458", "#51647D", "#E8EFF8", "#A9B8CC", "#8FA2BA"] },
+    graphite: { label: "Warm graphite", colors: ["#1E1B17", "#29241D", "#362E24", "#171410", "#463C30", "#655542", "#F0E9DE", "#C6B7A5", "#AD9A83"] },
+    mist: { label: "Mist white", light: true, colors: ["#EEF1F5", "#F8FAFD", "#E3E9F0", "#FFFFFF", "#CCD5E0", "#8191A4", "#202A38", "#48586B", "#536579"] },
+    cream: { label: "Cream paper", light: true, colors: ["#F4EADB", "#FFF7EA", "#ECE0CE", "#FFFCF6", "#D8C8B2", "#A28C72", "#322820", "#62513F", "#6D5945"] },
+    sky: { label: "Sky blue", light: true, colors: ["#DFEBFA", "#F2F7FF", "#D4E2F5", "#FFFFFF", "#B7C9E1", "#738EAF", "#1D2C45", "#425875", "#4C6180"] },
 };
 const ACCENTS = {
-    teal: { label: "青绿", dark: "#3FC8B4", light: "#086D61" },
-    lemon: { label: "柠檬黄", dark: "#DCE85C", light: "#596200" },
-    pearl: { label: "珍珠白", dark: "#D6DEE8", light: "#475B73" },
+    teal: { label: "Teal", dark: "#3FC8B4", light: "#086D61" },
+    lemon: { label: "Lemon", dark: "#DCE85C", light: "#596200" },
+    pearl: { label: "Pearl", dark: "#D6DEE8", light: "#475B73" },
 };
-const BUTTON_SIZES = { small: { label: "小按钮" }, large: { label: "大按钮" } };
+const BUTTON_SIZES = { small: { label: "Small buttons" }, large: { label: "Large buttons" } };
 const DEFAULT = { background: "charcoal", accent: "teal", buttonSize: "small" };
 const MARGIN = 6;
 const PANEL_HEIGHT = 166 + MARGIN * 2;
@@ -146,9 +146,9 @@ function registerDisplaySettings() {
     const defs = [
         {
             id: DISPLAY_SETTINGS.fontScale,
-            category: ["Amiaomiao H3 Toolbox", "显示与字体", "全局字体大小微调"],
-            name: "全局字体大小微调 (%)",
-            tooltip: "在高 DPI 适配基础上按百分比微调全部 6 个 H3 核心节点与项目库弹窗的字号（85% ~ 135%），实时生效无需重启。",
+            category: ["Amiaomiao H3 Toolbox", "Display & Fonts", "Global font size"],
+            name: "Global font size adjustment (%)",
+            tooltip: "Fine-tunes the font size of all 6 core H3 nodes and the project library dialog by percentage (85% – 135%), on top of the high-DPI adaptation. Applies immediately, no restart needed.",
             type: "slider",
             defaultValue: 100,
             attrs: { min: 85, max: 135, step: 5 },
@@ -156,9 +156,9 @@ function registerDisplaySettings() {
         },
         {
             id: DISPLAY_SETTINGS.dpiPreset,
-            category: ["Amiaomiao H3 Toolbox", "显示与字体", "高 DPI 适配"],
-            name: "高 DPI / 屏幕清晰度适配",
-            tooltip: "根据 1080p / 2K / 4K 屏幕分辨率与系统缩放自动补偿字号清晰度，也可手动锁定档位。",
+            category: ["Amiaomiao H3 Toolbox", "Display & Fonts", "High-DPI adaptation"],
+            name: "High-DPI / screen sharpness adaptation",
+            tooltip: "Compensates font size and sharpness automatically for 1080p / 2K / 4K screen resolutions and system scaling; a preset can also be locked manually.",
             type: "combo",
             defaultValue: "自动适配（1080p / 2K / 4K）",
             options: [
@@ -172,9 +172,9 @@ function registerDisplaySettings() {
         },
         {
             id: DISPLAY_SETTINGS.clarity,
-            category: ["Amiaomiao H3 Toolbox", "显示与字体", "文字粗细与防条纹"],
-            name: "文字粗细与防条纹模式",
-            tooltip: "针对 ComfyUI 缩放画布优化字体平滑、字重与次级文字对比度，消除字体发细与条纹感。",
+            category: ["Amiaomiao H3 Toolbox", "Display & Fonts", "Text weight & anti-stripe"],
+            name: "Text weight and anti-stripe mode",
+            tooltip: "Tunes font smoothing, weight and secondary-text contrast for the zoomed ComfyUI canvas, removing thin-looking text and striping.",
             type: "combo",
             defaultValue: "清晰加厚 · 防条纹（推荐）",
             options: Object.keys(CLARITY_PRESETS),
@@ -182,18 +182,18 @@ function registerDisplaySettings() {
         },
         {
             id: DISPLAY_SETTINGS.customFont,
-            category: ["Amiaomiao H3 Toolbox", "显示与字体", "自定义字体名称"],
-            name: "自定义本机字体名称（选填）",
-            tooltip: "当上方「界面字体」选为「自定义字体」时生效，填写任意 Windows/系统已安装字体名（如 HarmonyOS Sans SC、MiSans、LXGW WenKai）。",
+            category: ["Amiaomiao H3 Toolbox", "Display & Fonts", "Custom font name"],
+            name: "Custom local font name (optional)",
+            tooltip: "Used when “UI font” above is set to the custom font option (自定义字体). Enter the name of any font installed on Windows / your system (e.g. HarmonyOS Sans SC, MiSans, LXGW WenKai).",
             type: "text",
             defaultValue: "",
             onChange,
         },
         {
             id: DISPLAY_SETTINGS.fontFamily,
-            category: ["Amiaomiao H3 Toolbox", "显示与字体", "界面字体"],
-            name: "界面字体",
-            tooltip: "切换 H3 核心节点与项目库弹窗的界面字体。默认优先无衬线清晰黑体，避免缩放画布出现横笔断层。",
+            category: ["Amiaomiao H3 Toolbox", "Display & Fonts", "UI font"],
+            name: "UI font",
+            tooltip: "Switches the UI font of the core H3 nodes and the project library dialog. The default prefers a clear sans-serif font to avoid broken horizontal strokes on the zoomed canvas.",
             type: "combo",
             defaultValue: "清晰黑体（自动推荐）",
             options: [...Object.keys(FONT_PRESETS), "自定义字体（填下方名称）"],
@@ -309,7 +309,7 @@ app.registerExtension({
         const definition = definitions.find(node => node.name === NODE_TYPE);
         if (definition) {
             definition.display_name = TITLE;
-            definition.description = "切换当前工作流的 Toolbox 面板底色、强调色和按钮大小，无需接线或排队。";
+            definition.description = "Switches the Toolbox panel background, accent color and button size for the current workflow; no wiring or queueing needed.";
         }
     },
     registerCustomNodes() {
@@ -333,13 +333,13 @@ app.registerExtension({
                 Object.assign(this.properties, DEFAULT);
                 const panel = element("div", "ahr aht");
                 const updates = [
-                    ...paletteGroup(panel, this, "background", "面板底色", BACKGROUNDS),
-                    ...paletteGroup(panel, this, "accent", "强调色", ACCENTS),
+                    ...paletteGroup(panel, this, "background", "Panel background", BACKGROUNDS),
+                    ...paletteGroup(panel, this, "accent", "Accent color", ACCENTS),
                 ];
                 const footer = element("div", "aht-footer");
-                updates.push(...paletteGroup(footer, this, "buttonSize", "按钮尺寸", BUTTON_SIZES));
+                updates.push(...paletteGroup(footer, this, "buttonSize", "Button size", BUTTON_SIZES));
                 const sizeRow = footer.firstElementChild;
-                sizeRow.title = "按钮尺寸随当前工作流保存";
+                sizeRow.title = "Button size is saved with the current workflow";
                 const status = element("span", "aht-status");
                 footer.append(status);
                 panel.append(footer);
@@ -347,7 +347,7 @@ app.registerExtension({
                     for (const update of updates) update(active, light);
                     sizeRow.hidden = !active;
                     status.hidden = active;
-                    status.textContent = this.graph === rootGraph() ? "当前画布的第一个配色节点生效" : "配色节点需放在主画布";
+                    status.textContent = this.graph === rootGraph() ? "The first theme node on this canvas is in effect" : "The theme node must be on the main canvas";
                 };
                 this.refreshThemePanel(false, false);
                 const widget = this.addDOMWidget("h3_ui_theme", "h3-ui-theme", panel, {
@@ -374,7 +374,7 @@ app.registerExtension({
         }
 
         LiteGraph.registerNodeType(NODE_TYPE, UiThemeNode);
-        UiThemeNode.category = "Amiaomiao H3/工具";
+        UiThemeNode.category = "Amiaomiao H3/Tools";
     },
     afterConfigureGraph: scheduleRefresh,
 });

@@ -212,7 +212,7 @@ def _load_detector():
         )
     except ImportError as exc:
         raise RuntimeError(
-            "person_crop 需要 torchvision。请在 ComfyUI 的 Python 环境中安装: pip install torchvision"
+            "person_crop needs torchvision. Install it in ComfyUI's Python environment: pip install torchvision"
         ) from exc
 
     weight_path = _resolve_weight_path()
@@ -320,7 +320,7 @@ def detect_person_boxes(
         errors.append("torchvision: no person box")
     except Exception as exc:
         errors.append(f"torchvision: {exc}")
-        print(f"[H3 LVM] person_crop: Faster R-CNN 不可用，尝试备用检测: {exc}")
+        print(f"[H3 LVM] person_crop: Faster R-CNN unavailable, trying the fallback detector: {exc}")
 
     try:
         boxes = _detect_mediapipe(video, sample_count)
@@ -352,21 +352,21 @@ def crop_video_to_person(
         boxes = detect_person_boxes(video, sample_count=sample_count)
     except Exception as exc:
         logger.warning("H3 LVM person_crop: detection failed: %s", exc)
-        print(f"[H3 LVM] person_crop: 人物检测失败，跳过裁剪: {exc}")
+        print(f"[H3 LVM] person_crop: person detection failed, skipping crop: {exc}")
         return video, None
 
     if not boxes:
         logger.warning("H3 LVM person_crop: no person detected, skip crop")
-        print("[H3 LVM] person_crop: 未检测到人物，跳过裁剪")
+        print("[H3 LVM] person_crop: no person detected, skipping crop")
         return video, None
 
     try:
         x, y, w, h = fit_crop_window(width, height, boxes, expand_percent, keep_aspect=True)
     except ValueError as exc:
-        print(f"[H3 LVM] person_crop: 裁剪窗口无效，跳过: {exc}")
+        print(f"[H3 LVM] person_crop: invalid crop window, skipping: {exc}")
         return video, None
     if x == 0 and y == 0 and w == width and h == height:
-        print("[H3 LVM] person_crop: 检测框已覆盖全画幅，无需裁剪")
+        print("[H3 LVM] person_crop: the detection box already covers the full frame, no crop needed")
         return video, (x, y, w, h)
 
     cropped = apply_crop(video, x, y, w, h)

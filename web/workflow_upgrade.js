@@ -62,7 +62,7 @@ app.registerExtension({
     name: "AmiaomiaoH3.WorkflowUpgrade",
     settings: [{
         id: setting,
-        name: "打开工作流时将旧 ClipStream / Long Video 节点升级为 Toolbox",
+        name: "Upgrade legacy ClipStream / Long Video nodes to Toolbox when opening a workflow",
         type: "boolean",
         defaultValue: true,
     }],
@@ -74,7 +74,7 @@ app.registerExtension({
         if (count) app.extensionManager?.toast?.add({
             severity: "info",
             summary: "H3 Toolbox",
-            detail: `已替换 ${count} 个旧节点。可另存为 Toolbox 工作流，保留原文件。`,
+            detail: `Replaced ${count} legacy nodes. You can save as a new Toolbox workflow and keep the original file.`,
             life: 4500,
         });
     },

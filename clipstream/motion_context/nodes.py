@@ -59,8 +59,8 @@ def _settings_from_link(link, context_length, audio_context_length, enable_audio
         return context_length, audio_context_length, enable_audio_context
     frames = str(ctx.get("video_frames", context_length))
     if frames not in _CONTEXT_LENGTHS:
-        raise ValueError("h3_motion_context: 接续设置里的重叠帧 %r 不是 5 / 22 / 39 / 56。"
-                         "请更新「H3 片段选择 v2」。" % frames)
+        raise ValueError("h3_motion_context: overlap frames %r in the continuation settings is not 5 / 22 / 39 / 56. "
+                         "Please update 'H3 Clip Picker v2'." % frames)
     return (frames, int(ctx.get("audio_frames", audio_context_length)),
             bool(ctx.get("audio", enable_audio_context)))
 
@@ -343,7 +343,7 @@ class MiniMaxH3MotionContext(io.ComfyNode):
                 io.Vae.Input('audio_vae', optional=True, tooltip="H3 audio VAE. Supply with context_audio to carry the previous clip's tail sound across the join. Not needed when context_latent is wired."),
                 io.Audio.Input('context_audio', optional=True, tooltip='Audio of the previous clip. The tail matching the pinned frames is encoded and pinned alongside them. Ignored when context_latent is wired.'),
                 io.Boolean.Input('enable_audio_context', optional=True, default=True, tooltip='When False, ignore audio even if context_latent is wired. Only video motion context will be used. Default True preserves original behavior.'),
-                ClipLink.Input('link', optional=True, display_name='接续设置', tooltip='接「H3 片段选择 v2」的接续信息。接上后重叠帧、声音接续、声音帧都用片段选择里的设置，这个节点上的三个值不再生效，所有 Motion Context 保持一致。'),
+                ClipLink.Input('link', optional=True, display_name='Continuation settings', tooltip='Connect the continuation info from "H3 Clip Picker v2". Once connected, overlap frames, audio continuation and audio frames all come from the Clip Picker; the three values on this node are ignored, so every Motion Context stays consistent.'),
             ],
             outputs=[
                 io.Conditioning.Output(display_name='conditioning'),
@@ -359,7 +359,7 @@ class MiniMaxH3MotionContext(io.ComfyNode):
               enable_audio_context=True, link=None):
         if link and (link.get("parent_geiru_drop")
                      or any(p.get("geiru_drop") for p in link.get("parent_motion_passes", {}).values())):
-            raise ValueError("上一段已开启 Geiru Drop；请用 Motion Context V2 接续，避免接点错位。")
+            raise ValueError("The previous segment has Geiru Drop enabled; continue with Motion Context V2 to avoid a misaligned join.")
         return cls._condition(conditioning, vae, latent, context_length,
                               audio_context_length, context_frames, context_latent,
                               audio_vae, context_audio, enable_audio_context, link)

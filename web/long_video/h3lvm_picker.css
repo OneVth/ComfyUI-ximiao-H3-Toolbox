@@ -1401,7 +1401,7 @@
     border-color: #60a5fa;
 }
 
-.amiao-h3lvm-project-action[title*="删除"]:hover {
+.amiao-h3lvm-project-action[title*="Delete"]:hover {
     color: #fca5a5;
     border-color: #ef4444;
     background: #451a1a;
@@ -1501,7 +1501,7 @@
 /* ---------------------------------------------------------------------------
    2026-11-04: in-node tool rows.
    Deck, picker and reference panels use one card shell for their controls, so
-   刷新 / 卡片大小 / 状态 read as one toolbar instead of loose text. Scoped to
+   Refresh / card size / status read as one toolbar instead of loose text. Scoped to
    .h3-tool-card on purpose: the Guide node's fixed 112px strip keeps its own
    compact geometry. */
 .h3-tool-card {

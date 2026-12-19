@@ -2,7 +2,7 @@
 //
 // Both nodes write into the SAME project bin, so both show the same deck: every
 // segment in the bin in segment order, with the ones from this node's last run
-// marked 本次. Clicking a card sets 输出片段编号. One implementation on purpose -
+// marked "this run". Clicking a card sets the output clip number. One implementation on purpose -
 // a second copy of this code is how two panels start to look different.
 //
 // The deck belongs to the bin, not to the node that filled it: a bin written by the
@@ -24,8 +24,8 @@ export function createDeck({
     container,
     projectField = "project_name",
     segmentField = "segment_id",
-    toolLabel = "🎬 素材库",
-    emptyText = "这个素材库还没有片段。运行本节点即可写入。",
+    toolLabel = "🎬 Library",
+    emptyText = "This library has no clips yet. Run this node to add some.",
     footerLines = [],
     onRefresh = null,
 }) {
@@ -35,20 +35,20 @@ export function createDeck({
 
     const refreshBtn = document.createElement("button");
     refreshBtn.className = "amiao-h3lvm-refresh-btn";
-    refreshBtn.textContent = "🔄 刷新";
-    refreshBtn.title = "重新读取当前项目的片段列表";
+    refreshBtn.textContent = "🔄 Refresh";
+    refreshBtn.title = "Reload the clip list of the current project";
 
     // Merge mode: pick adjacent cards, then join them into one segment. It uses
-    // the same button shell as 刷新 so the tool row stays exactly one line tall.
+    // the same button shell as Refresh so the tool row stays exactly one line tall.
     const mergeBtn = document.createElement("button");
     mergeBtn.className = "amiao-h3lvm-refresh-btn amiao-h3lvm-merge-btn";
-    mergeBtn.textContent = "🔗 合并模式";
-    mergeBtn.title = "点选相邻的卡片，再把它们合并成一个片段";
+    mergeBtn.textContent = "🔗 Merge mode";
+    mergeBtn.title = "Click adjacent cards, then merge them into one clip";
 
     const mergeOkBtn = document.createElement("button");
     mergeOkBtn.className = "amiao-h3lvm-refresh-btn amiao-h3lvm-merge-ok";
-    mergeOkBtn.textContent = "✅ 确认合并";
-    mergeOkBtn.title = "把选中的相邻片段合并成一个片段，编号沿用其中最小的一个";
+    mergeOkBtn.textContent = "✅ Confirm merge";
+    mergeOkBtn.title = "Merge the selected adjacent clips into one clip; it keeps the lowest number among them";
     mergeOkBtn.disabled = true;
     mergeOkBtn.style.display = "none";
 
@@ -61,7 +61,7 @@ export function createDeck({
 
     const runText = document.createElement("span");
     runText.className = "amiao-h3lvm-status";
-    runText.textContent = "读取中…";
+    runText.textContent = "Loading…";
 
     const spacer = document.createElement("span");
     spacer.className = "amiao-h3lvm-spacer";
@@ -145,7 +145,7 @@ export function createDeck({
         mergeBtn.disabled = busy || segmentCount < 2;
         mergeOkBtn.style.display = mergeMode ? "" : "none";
         mergeOkBtn.disabled = !(mergeMode && picked.size >= 2 && !busy && adjacentSelection(picked, availableIds));
-        mergeOkBtn.textContent = merging ? "⏳ 合并中…" : "✅ 确认合并";
+        mergeOkBtn.textContent = merging ? "⏳ Merging…" : "✅ Confirm merge";
         deck.querySelectorAll(".h3-asset-delete").forEach(button => {
             button.disabled = mergeMode || busy;
         });
@@ -166,16 +166,16 @@ export function createDeck({
         });
         updateMergeUi();
         updateStatus(picked.size
-            ? `合并模式：已选 ${picked.size} 段（片段 ${formatIds(pickedIds())}）`
-            : "合并模式：请点选相邻的卡片（至少两段）");
+            ? `Merge mode: ${picked.size} selected (clips ${formatIds(pickedIds())})`
+            : "Merge mode: click adjacent cards (at least two)");
     }
 
     mergeBtn.onclick = (event) => {
         event.stopPropagation();
         setMergeMode(!mergeMode);
         updateStatus(mergeMode
-            ? "合并模式：点选相邻卡片后按「确认合并」"
-            : "已退出合并模式");
+            ? "Merge mode: click adjacent cards, then press Confirm merge"
+            : "Merge mode off");
     };
 
     mergeOkBtn.onclick = async (event) => {
@@ -193,10 +193,10 @@ export function createDeck({
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                updateStatus("合并失败：" + (data.error || res.status));
+                updateStatus("Merge failed: " + (data.error || res.status));
                 return;
             }
-            // 输出片段编号 must keep pointing at something that still exists:
+            // The output clip number must keep pointing at something that still exists:
             // a merged id follows the merge, a later id follows the renumbering.
             const widget = widgetFor(segmentField);
             const current = selectedSegment();
@@ -210,10 +210,10 @@ export function createDeck({
                 }
             }
             setMergeMode(false);
-            updateStatus(`已合并片段 ${formatIds(ids)} → 片段 ${data.merged_id}（去掉 ${data.dropped_overlap_frames || 0} 帧重叠）`);
+            updateStatus(`Merged clips ${formatIds(ids)} → clip ${data.merged_id} (removed ${data.dropped_overlap_frames || 0} overlap frames)`);
             void render();
         } catch (error) {
-            updateStatus("合并失败：" + (error?.message || error));
+            updateStatus("Merge failed: " + (error?.message || error));
         } finally {
             merging = false;
             updateMergeUi();
@@ -233,11 +233,11 @@ export function createDeck({
             });
             if (!response.ok) {
                 const error = await response.json().catch(() => ({}));
-                throw new Error(error.error || `删除失败 (${response.status})；请确认已重启 ComfyUI。`);
+                throw new Error(error.error || `Delete failed (${response.status}); make sure ComfyUI has been restarted.`);
             }
             if (!signal.aborted && currentProject() === project) {
                 await render(segmentId);
-                updateStatus(`已删除片段 ${segmentId}`);
+                updateStatus(`Deleted clip ${segmentId}`);
             }
         } finally {
             deleting = false;
@@ -328,8 +328,8 @@ export function createDeck({
         // than offer a merge the server would refuse.
         picked = new Set([...picked].filter(id => present.has(id)));
         mergeBtn.title = ordered.length < 2
-            ? "至少需要两段才能合并"
-            : "点选相邻的卡片，再把它们合并成一个片段";
+            ? "At least two clips are needed to merge"
+            : "Click adjacent cards, then merge them into one clip";
         if (ordered.length < 2 && mergeMode) setMergeMode(false);
         updateMergeUi();
 
@@ -351,7 +351,7 @@ export function createDeck({
                 deck.innerHTML = '<div class="amiao-h3lvm-empty">' + emptyText + "</div>";
                 renderedDeckKey = renderKey;
             }
-            updateStatus("空库");
+            updateStatus("Empty library");
             return;
         }
 
@@ -363,10 +363,10 @@ export function createDeck({
             renderedDeckKey = renderKey;
         }
         const runNote = runIds.size
-            ? ` · 本次生成 ${runIds.size} 段（片段 ${formatIds([...runIds])}）`
+            ? ` · ${runIds.size} from this run (clips ${formatIds([...runIds])})`
             : "";
-        const mergeNote = mergeMode ? ` · 合并模式已选 ${picked.size} 段` : "";
-        updateStatus(`库内 ${ordered.length} 段${runNote}${mergeNote}`);
+        const mergeNote = mergeMode ? ` · ${picked.size} selected for merge` : "";
+        updateStatus(`${ordered.length} clips in library${runNote}${mergeNote}`);
     }
 
     function makeCard(seg, active, fromRun, isPicked, project) {
@@ -377,8 +377,8 @@ export function createDeck({
         card.className = classes.join(" ");
         card.dataset.segId = String(seg.segment_id);
         card.title = mergeMode
-            ? "把片段 " + seg.segment_id + " 加入/移出合并选择"
-            : "把片段 " + seg.segment_id + " 输出到下游";
+            ? "Add/remove clip " + seg.segment_id + " from the merge selection"
+            : "Output clip " + seg.segment_id + " downstream";
 
         const thumbWrap = document.createElement("div");
         thumbWrap.className = "amiao-h3lvm-thumb-wrap";
@@ -386,22 +386,22 @@ export function createDeck({
         if (fromRun) {
             const badge = document.createElement("span");
             badge.className = "amiao-h3lvm-badge";
-            badge.textContent = "本次";
-            badge.title = "这个片段是本节点上一次运行保存的";
+            badge.textContent = "This run";
+            badge.title = "This clip was saved by the last run of this node";
             thumbWrap.appendChild(badge);
         }
         if (isPicked) {
             const pickBadge = document.createElement("span");
             pickBadge.className = "amiao-h3lvm-pick-badge";
-            pickBadge.textContent = "已选";
-            pickBadge.title = "已加入本次合并选择";
+            pickBadge.textContent = "Picked";
+            pickBadge.title = "Added to the current merge selection";
             thumbWrap.appendChild(pickBadge);
         }
         if (seg.has_mp4 && seg.mp4_url) {
             const playBtn = document.createElement("button");
             playBtn.className = "amiao-h3lvm-play-btn";
             playBtn.textContent = "▶";
-            playBtn.title = "预览视频";
+            playBtn.title = "Preview video";
             playBtn.onclick = (event) => {
                 event.stopPropagation();
                 openPreview(seg, signal);
@@ -412,16 +412,16 @@ export function createDeck({
 
         const meta = document.createElement("div");
         meta.className = "amiao-h3lvm-meta";
-        const seconds = seg.duration_sec != null ? seg.duration_sec.toFixed(2) + " 秒 · " : "";
+        const seconds = seg.duration_sec != null ? seg.duration_sec.toFixed(2) + " s · " : "";
         const labelEl = document.createElement("div");
         labelEl.className = "amiao-h3lvm-seg-label";
-        labelEl.textContent = "片段 " + seg.segment_id;
+        labelEl.textContent = "Clip " + seg.segment_id;
         const infoEl = document.createElement("div");
         infoEl.className = "amiao-h3lvm-seg-info";
-        infoEl.textContent = seg.frames + " 帧 · " + seconds + seg.width + "×" + seg.height;
+        infoEl.textContent = seg.frames + " frames · " + seconds + seg.width + "×" + seg.height;
         meta.append(labelEl, infoEl);
         const deleteBtn = addDeleteButton(meta, {
-            description: `项目「${project}」的片段 ${seg.segment_id}`,
+            description: `clip ${seg.segment_id} of project “${project}”`,
             signal,
             onDelete: () => deleteCard(project, Number(seg.segment_id)),
         });
@@ -442,7 +442,7 @@ export function createDeck({
             // Reflect the choice locally; no refetch, the cards are already correct.
             deck.querySelectorAll(".amiao-h3lvm-card").forEach(item => item.classList.remove("active"));
             card.classList.add("active");
-            updateStatus(`已选片段 ${seg.segment_id}`);
+            updateStatus(`Selected clip ${seg.segment_id}`);
             node.setDirtyCanvas?.(true, true);
         };
         return card;

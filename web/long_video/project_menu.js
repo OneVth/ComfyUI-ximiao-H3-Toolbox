@@ -17,35 +17,35 @@ const DEFAULT_PROJECT = "H3_LVM";
 // unit word and the delete warning belong here rather than in a refScope boolean.
 const REFERENCE_CONFIG = {
     field: "references",
-    label: "📦 项目素材库",
-    labelTitle: "打开菜单可以切换项目，也可以新建、重命名或删除项目",
-    placeholder: "新项目名（例如：科幻短片 01）",
-    empty: "无预设",
-    count: (total) => `${total} 张参考`,
+    label: "📦 Project library",
+    labelTitle: "Open the menu to switch projects, or to create, rename or delete one",
+    placeholder: "New project name (e.g. Sci-fi short 01)",
+    empty: "No preset",
+    count: (total) => `${total} references`,
     warning: null, // reference bins describe the preset plus any segments, below
 };
 
 const SCOPE_CONFIG = {
     segments: {
         field: "segments",
-        label: "📦 项目素材库",
-        labelTitle: "打开菜单可以切换项目，也可以新建、重命名或删除项目",
-        placeholder: "新项目名（例如：科幻短片 01）",
-        empty: "空库",
-        count: (total) => `${total} 段`,
+        label: "📦 Project library",
+        labelTitle: "Open the menu to switch projects, or to create, rename or delete one",
+        placeholder: "New project name (e.g. Sci-fi short 01)",
+        empty: "Empty library",
+        count: (total) => `${total} clips`,
         warning: (name, total) =>
-            `删除「${name}」会同时删掉 ${total} 个已保存片段（含缩略图和预览），此操作不可撤销。`,
+            `Deleting "${name}" also deletes ${total} saved clips (with thumbnails and previews). This cannot be undone.`,
     },
     uploads: {
         field: "videos",
-        label: "📦 项目视频库",
-        labelTitle: "当前模式的投放视频库；这里的新建/重命名/删除会同时处理同名项目",
-        placeholder: "新项目名（例如：投放素材 01）",
-        empty: "空视频库",
-        count: (total) => `${total} 个视频`,
+        label: "📦 Project video library",
+        labelTitle: "Imported-video library of the current mode; create/rename/delete here also applies to the same-named project",
+        placeholder: "New project name (e.g. Imported footage 01)",
+        empty: "Empty video library",
+        count: (total) => `${total} videos`,
         warning: (name, total) =>
-            `删除「${name}」会同时删掉 ${total} 个投放视频（原文件与封面），此操作不可撤销；`
-            + "裁切片段库里的同名项目不受影响。",
+            `Deleting "${name}" also deletes ${total} imported videos (original files and covers). This cannot be undone; `
+            + "the same-named project in the cut-clip library is not affected.",
     },
     image: REFERENCE_CONFIG,
     audio: REFERENCE_CONFIG,
@@ -87,8 +87,8 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     const config = SCOPE_CONFIG[scope] ?? SCOPE_CONFIG.segments;
     const refScope = config.field === "references";
     const openDirTitle = refScope
-        ? "在资源管理器中打开当前项目的 input 参考素材文件夹"
-        : "在资源管理器中打开当前项目的素材库文件夹";
+        ? "Open the current project's input reference folder in the file explorer"
+        : "Open the current project's library folder in the file explorer";
     let bins = [];
     let currentPaintKey = "";
     let inFlight = null;
@@ -140,7 +140,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     // The folder the current bin lives in is a property of the bin, so the open
     // button sits beside the project card instead of inside the popup. It always
     // acts on the project the menu currently shows.
-    const openDirBtn = makeElement("button", "amiao-h3lvm-project-open", "📂 打开本地目录");
+    const openDirBtn = makeElement("button", "amiao-h3lvm-project-open", "📂 Open local folder");
     openDirBtn.type = "button";
     openDirBtn.title = openDirTitle;
 
@@ -158,18 +158,18 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     const modalCount = makeElement("span", "amiao-h3lvm-project-modal-count");
     const closeBtn = makeElement("button", "amiao-h3lvm-project-close", "✕");
     closeBtn.type = "button";
-    closeBtn.title = "关闭项目菜单";
+    closeBtn.title = "Close project menu";
     head.append(title, modalCount, closeBtn);
 
     const searchRow = makeElement("div", "amiao-h3lvm-project-search-row");
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.className = "amiao-h3lvm-project-search";
-    searchInput.placeholder = "搜索项目…";
+    searchInput.placeholder = "Search projects…";
     const sortSelect = document.createElement("select");
     sortSelect.className = "amiao-h3lvm-project-sort";
-    sortSelect.title = "项目排序字段";
-    for (const [value, text] of [["name", "按名称"], ["updated", "按修改时间"]]) {
+    sortSelect.title = "Sort projects by";
+    for (const [value, text] of [["name", "By name"], ["updated", "By modified time"]]) {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = text;
@@ -179,18 +179,18 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     sortDirBtn.type = "button";
     const columnsSelect = document.createElement("select");
     columnsSelect.className = "amiao-h3lvm-project-columns";
-    columnsSelect.title = "每行显示几个项目";
+    columnsSelect.title = "Projects per row";
     for (const count of [3, 4, 5, 6]) {
         const option = document.createElement("option");
         option.value = String(count);
-        option.textContent = `${count} 列`;
+        option.textContent = `${count} columns`;
         columnsSelect.appendChild(option);
     }
     // The button no longer opens or hides anything: it puts the cursor into the
     // always-visible name field, so typing can also start with a click on the field.
-    const newBtn = makeElement("button", "amiao-h3lvm-project-new-btn", "＋ 新建项目");
+    const newBtn = makeElement("button", "amiao-h3lvm-project-new-btn", "＋ New project");
     newBtn.type = "button";
-    newBtn.title = "把光标放进项目名称框";
+    newBtn.title = "Focus the project name box";
 
     // The name field and its buttons are always on screen: no second line, no
     // toggling. The two buttons stay disabled until the field holds something, so
@@ -200,9 +200,9 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     nameInput.type = "text";
     nameInput.className = "amiao-h3lvm-project-name";
     nameInput.placeholder = config.placeholder;
-    const createBtn = makeElement("button", "amiao-h3lvm-project-create-btn", "✔ 建立");
+    const createBtn = makeElement("button", "amiao-h3lvm-project-create-btn", "✔ Create");
     createBtn.type = "button";
-    const cancelCreateBtn = makeElement("button", "amiao-h3lvm-project-cancel-btn", "✕ 取消");
+    const cancelCreateBtn = makeElement("button", "amiao-h3lvm-project-cancel-btn", "✕ Cancel");
     cancelCreateBtn.type = "button";
     const createError = makeElement("span", "amiao-h3lvm-project-error");
     createGroup.append(nameInput, createBtn, cancelCreateBtn, createError);
@@ -219,7 +219,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     const deleteText = makeElement("span", "amiao-h3lvm-project-confirm-text");
     const deleteBtn = makeElement("button", "amiao-h3lvm-danger-btn");
     deleteBtn.type = "button";
-    const cancelDeleteBtn = makeElement("button", "amiao-h3lvm-refresh-btn", "✕ 取消");
+    const cancelDeleteBtn = makeElement("button", "amiao-h3lvm-refresh-btn", "✕ Cancel");
     cancelDeleteBtn.type = "button";
     const deleteError = makeElement("span", "amiao-h3lvm-new-error");
     const confirmActions = makeElement("div", "amiao-h3lvm-project-confirm-actions");
@@ -229,7 +229,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
 
     const grid = makeElement("div", "amiao-h3lvm-project-grid");
     const modalHint = makeElement("span", "amiao-h3lvm-project-modal-hint");
-    modalHint.textContent = "点卡片切换项目 · ✎ 重命名会同步所有同名库 · 🗑 删除只处理当前库。";
+    modalHint.textContent = "Click a card to switch projects · ✎ Rename applies to all same-named libraries · 🗑 Delete only affects the current library.";
     modal.append(head, searchRow, grid, modalHint, deleteRow);
     overlay.appendChild(modal);
 
@@ -260,7 +260,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
 
     function countTextFor(bin) {
         const total = binTotal(bin);
-        return total ? `共 ${countLabel(total)}` : config.empty;
+        return total ? `${countLabel(total)} total` : config.empty;
     }
 
     function updatedValue(bin) {
@@ -297,7 +297,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     function syncSortUi() {
         sortSelect.value = sortField;
         sortDirBtn.textContent = sortDir === "asc" ? "↑" : "↓";
-        sortDirBtn.title = sortDir === "asc" ? "当前正序，点击切换为倒序" : "当前倒序，点击切换为正序";
+        sortDirBtn.title = sortDir === "asc" ? "Ascending; click for descending" : "Descending; click for ascending";
     }
 
     function saveColumns() {
@@ -316,15 +316,15 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     function deleteWarning(name, bin) {
         if (!refScope) {
             const total = binTotal(bin);
-            if (!total) return `删除「${name}」会删掉这个空的素材库文件夹，此操作不可撤销。`;
+            if (!total) return `Deleting "${name}" removes this empty library folder. This cannot be undone.`;
             return config.warning(name, total);
         }
         const parts = [];
-        if (binTotal(bin)) parts.push(`它的参考预设（${binTotal(bin)} 张卡片）`);
+        if (binTotal(bin)) parts.push(`its reference preset (${binTotal(bin)} cards)`);
         const segments = rawCount(bin, "segments");
-        if (segments) parts.push(`${segments} 个已保存片段（含缩略图和预览）`);
-        if (!parts.length) return `删除「${name}」会删掉这个空的素材库文件夹，此操作不可撤销。`;
-        return `删除「${name}」会同时删掉 ${parts.join(" 与 ")}，此操作不可撤销。`;
+        if (segments) parts.push(`${segments} saved clips (with thumbnails and previews)`);
+        if (!parts.length) return `Deleting "${name}" removes this empty library folder. This cannot be undone.`;
+        return `Deleting "${name}" also deletes ${parts.join(" and ")}. This cannot be undone.`;
     }
 
     function makeCover(bin) {
@@ -360,10 +360,10 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
         currentNameText.textContent = active;
         projectCount.textContent = countTextFor(bin);
         const updated = fullTime(bin.updated_at);
-        currentUpdated.textContent = updated ? `更新 ${updated}` : "";
-        currentUpdated.title = updated ? `最后修改：${updated}` : "";
+        currentUpdated.textContent = updated ? `Updated ${updated}` : "";
+        currentUpdated.title = updated ? `Last modified: ${updated}` : "";
         currentUpdated.hidden = !updated;
-        currentCard.title = `${config.labelTitle}：当前「${active}」`;
+        currentCard.title = `${config.labelTitle}: current "${active}"`;
     }
 
     function makeAction(label, titleText, handler) {
@@ -394,7 +394,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             input.value = bin.name;
             const error = makeElement("span", "amiao-h3lvm-new-error");
             const actions = makeElement("div", "amiao-h3lvm-project-rename-actions");
-            const save = makeElement("button", "amiao-h3lvm-refresh-btn", "✔ 保存");
+            const save = makeElement("button", "amiao-h3lvm-refresh-btn", "✔ Save");
             save.type = "button";
             const cancel = makeElement("button", "amiao-h3lvm-refresh-btn", "✕");
             cancel.type = "button";
@@ -430,18 +430,18 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             const updated = fullTime(bin.updated_at);
             if (updated) {
                 const time = makeElement("span", "amiao-h3lvm-project-tile-time", updated);
-                time.title = `最后修改：${updated}`;
+                time.title = `Last modified: ${updated}`;
                 meta.appendChild(time);
             }
             body.appendChild(meta);
             const actions = makeElement("div", "amiao-h3lvm-project-actions");
             actions.append(
-                makeAction("✎", "重命名这个项目", () => {
+                makeAction("✎", "Rename this project", () => {
                     pendingDelete = "";
                     editingName = bin.name;
                     renderGrid();
                 }),
-                makeAction("🗑", "删除这个项目", () => {
+                makeAction("🗑", "Delete this project", () => {
                     editingName = "";
                     showDeleteConfirm(bin);
                 }),
@@ -471,10 +471,10 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             ? ordered.filter(bin => bin.name.toLowerCase().includes(needle))
             : ordered;
         grid.textContent = "";
-        modalCount.textContent = `${bins.length} 个库`;
+        modalCount.textContent = `${bins.length} libraries`;
         if (!filtered.length) {
             grid.appendChild(makeElement("div", "amiao-h3lvm-project-empty",
-                bins.length ? "没有匹配的项目。" : "还没有项目，点「＋ 新建项目」开始。"));
+                bins.length ? "No matching projects." : "No projects yet. Click '＋ New project' to start."));
             return;
         }
         const fragment = document.createDocumentFragment();
@@ -546,7 +546,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
 
     // Opening a folder is a one-click action, so the label has to say what happened
     // even when it fails: a silent click on this button would read as a broken node.
-    const OPEN_DIR_LABEL = "📂 打开本地目录";
+    const OPEN_DIR_LABEL = "📂 Open local folder";
     const OPEN_DIR_TITLE = openDirTitle;
     let openDirTimer = 0;
     function flashOpenDir(text, tip) {
@@ -572,14 +572,14 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                flashOpenDir("⚠ 打不开目录", data.error || `打开失败（HTTP ${res.status}）`);
+                flashOpenDir("⚠ Cannot open folder", data.error || `Open failed (HTTP ${res.status})`);
                 return;
             }
-            const target = refScope ? `「${project}」的 input 参考素材目录` : `「${project}」`;
-            flashOpenDir("📂 已打开", `已在资源管理器中打开${target}`);
+            const target = refScope ? `the input reference folder of "${project}"` : `"${project}"`;
+            flashOpenDir("📂 Opened", `Opened ${target} in the file explorer`);
         } catch (error) {
             console.warn("[H3 LVM] open project folder failed:", error);
-            flashOpenDir("⚠ 打不开目录", "打开失败：连不上后台服务。");
+            flashOpenDir("⚠ Cannot open folder", "Open failed: cannot reach the backend service.");
         } finally {
             openDirBtn.disabled = false;
         }
@@ -663,9 +663,9 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     function showDeleteConfirm(bin) {
         pendingDelete = bin.name;
         resetCreateInput();
-        confirmTitle.textContent = `删除项目「${bin.name}」`;
+        confirmTitle.textContent = `Delete project "${bin.name}"`;
         deleteText.textContent = deleteWarning(bin.name, bin);
-        deleteBtn.textContent = `✔ 删除「${bin.name}」`;
+        deleteBtn.textContent = `✔ Delete "${bin.name}"`;
         deleteError.textContent = "";
         deleteRow.hidden = false;
         cancelDeleteBtn.focus();
@@ -757,7 +757,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     async function createProject() {
         const typed = nameInput.value.trim();
         if (!typed) {
-            showCreateError("先写个名字。");
+            showCreateError("Enter a name first.");
             nameInput.focus();
             return;
         }
@@ -772,13 +772,13 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                showCreateError(data.error || `建立失败（HTTP ${res.status}）`);
+                showCreateError(data.error || `Create failed (HTTP ${res.status})`);
                 return;
             }
             await setProject(data.name || typed, true);
         } catch (error) {
             console.warn("[H3 LVM] create project failed:", error);
-            showCreateError("建立失败：连不上后台服务。");
+            showCreateError("Create failed: cannot reach the backend service.");
         } finally {
             syncCreateButtons();
         }
@@ -787,7 +787,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
     async function commitRename(oldName, value, error, saveButton) {
         const typed = value.trim();
         if (!typed) {
-            error.textContent = "先写个名字。";
+            error.textContent = "Enter a name first.";
             return;
         }
         if (typed === oldName) {
@@ -805,7 +805,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                error.textContent = data.error || `重命名失败（HTTP ${res.status}）`;
+                error.textContent = data.error || `Rename failed (HTTP ${res.status})`;
                 return;
             }
             const newName = data.name || typed;
@@ -815,7 +815,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             else await refresh();
         } catch (err) {
             console.warn("[H3 LVM] rename project failed:", err);
-            error.textContent = "重命名失败：连不上后台服务。";
+            error.textContent = "Rename failed: cannot reach the backend service.";
         } finally {
             saveButton.disabled = false;
         }
@@ -840,7 +840,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                deleteError.textContent = data.error || `删除失败（HTTP ${res.status}）`;
+                deleteError.textContent = data.error || `Delete failed (HTTP ${res.status})`;
                 return;
             }
             const wasCurrent = currentName() === name;
@@ -850,7 +850,7 @@ export function createProjectMenu({ node, widget, signal, scope = "segments", on
             else await refresh();
         } catch (error) {
             console.warn("[H3 LVM] delete project failed:", error);
-            deleteError.textContent = "删除失败：连不上后台服务。";
+            deleteError.textContent = "Delete failed: cannot reach the backend service.";
         } finally {
             deleteBtn.disabled = false;
         }

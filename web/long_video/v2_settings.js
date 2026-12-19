@@ -7,7 +7,7 @@ const SPEED_FIELDS = [
         max: 1,
         step: 0.1,
         enabledWhen: { field: "playback_speed", equals: "custom" },
-        disabledNote: "仅 custom",
+        disabledNote: "custom only",
     },
 ];
 
@@ -17,19 +17,19 @@ const OUTPUT_FIELDS = [
         name: "save_preview_mp4",
         type: "boolean",
         enabledWhen: { field: "save_enabled", equals: true },
-        disabledNote: "先开启保存",
+        disabledNote: "Enable saving first",
     },
     {
         name: "save_dtype",
         type: "combo",
         enabledWhen: { field: "save_enabled", equals: true },
-        disabledNote: "先开启保存",
+        disabledNote: "Enable saving first",
     },
 ];
 
 const IMAGE_SECTION = {
     id: "image",
-    title: "画面处理",
+    title: "Image processing",
     fields: [
         {
             name: "scale_percent",
@@ -43,10 +43,10 @@ const IMAGE_SECTION = {
 };
 
 export const MANAGER_V2_SETTINGS_SECTIONS = [
-    { id: "source", title: "视频输入与慢放", fields: SPEED_FIELDS },
+    { id: "source", title: "Video input & slow motion", fields: SPEED_FIELDS },
     {
         id: "segments",
-        title: "分段规则",
+        title: "Splitting rules",
         fields: [
             { name: "segment_duration", type: "number", min: 0.5, max: 120, step: 0.001 },
             { name: "motion_context_frames", type: "combo" },
@@ -54,19 +54,19 @@ export const MANAGER_V2_SETTINGS_SECTIONS = [
         ],
     },
     IMAGE_SECTION,
-    { id: "output", title: "输出与保存", fields: OUTPUT_FIELDS },
+    { id: "output", title: "Output & saving", fields: OUTPUT_FIELDS },
 ];
 
 export const SMART_V2_SETTINGS_SECTIONS = [
-    { id: "source", title: "视频输入与慢放", fields: SPEED_FIELDS },
+    { id: "source", title: "Video input & slow motion", fields: SPEED_FIELDS },
     {
         id: "segments",
-        title: "镜头检测与分段",
+        title: "Shot detection & splitting",
         fields: [
             { name: "detection_sensitivity", type: "combo" },
             { name: "motion_context_frames", type: "combo" },
         ],
     },
     IMAGE_SECTION,
-    { id: "output", title: "输出与保存", fields: OUTPUT_FIELDS },
+    { id: "output", title: "Output & saving", fields: OUTPUT_FIELDS },
 ];

@@ -24,12 +24,12 @@ RELEASE_TEXT_ENCODER = "AmiaomiaoH3_ReleaseTextEncoder"
 MOTION = "AmiaomiaoH3_MiniMaxH3MotionContextClipStreamV2"
 MOTION_HELPERS = ("AmiaomiaoH3_MiniMaxH3MotionContextPreparedHoldV2",
                   "AmiaomiaoH3_MiniMaxH3OverlapRestoreClipStreamV2")
-WIRE_LABELS = {"latent_1": "一采 latent", "draft_video": "草稿视频", "latent_2": "二采 latent", "video": "成片视频"}
+WIRE_LABELS = {"latent_1": "1st-pass latent", "draft_video": "draft video", "latent_2": "2nd-pass latent", "video": "final video"}
 
 
 def _fail(title, why, fix):
     """First line is the short title shown in the error list; the rest goes to the details tooltip."""
-    return ValueError(f"{title}\n原因：{why}\n解决：{fix}")
+    return ValueError(f"{title}\nCause: {why}\nFix: {fix}")
 
 # Restore literal settings, never a graph or a connection from disk. The current
 # graph (and any non-restored inputs) must still match before we accept a replay.
@@ -59,13 +59,13 @@ def _closure(graph, roots):
 
     def visit(node_id):
         if node_id in active:
-            raise _fail(f"接线成环（节点 #{node_id}）", "这个节点的输出经过连线又绕回了它自己的输入，无法确定计算顺序。",
-                        f"在画布上找到节点 #{node_id}，断开让它绕回自身的那根线。")
+            raise _fail(f"Wiring loop (node #{node_id})", "The output of this node loops back into its own input through the links, so the execution order cannot be determined.",
+                        f"Find node #{node_id} on the canvas and disconnect the link that loops back to itself.")
         if node_id in seen:
             return
         if node_id not in graph:
-            raise _fail(f"找不到相连的节点 #{node_id}", "有连线指向这个节点，但它不在本次提交里（可能已删除或被静音）。",
-                        f"恢复节点 #{node_id}，或删掉连到它的线。")
+            raise _fail(f"Connected node #{node_id} not found", "A link points to this node, but it is not part of this submission (it may have been deleted or muted).",
+                        f"Restore node #{node_id}, or delete the links connected to it.")
         active.add(node_id)
         for value in graph[node_id]["inputs"].values():
             if _is_link(value):
@@ -82,8 +82,8 @@ def _wired(inputs, name):
     value = inputs.get(name)
     if not _is_link(value):
         label = WIRE_LABELS.get(name, name)
-        raise _fail(f"片段保存缺少「{label}」输入（{name}）", f"抽卡要从 {name} 往上追溯，找出对应的采样分支。",
-                    f"把{label}连到「H3 片段保存 v2」的 {name} 接口。")
+        raise _fail(f"Clip Saver is missing the '{label}' input ({name})", f"Reroll traces upstream from {name} to find the matching sampling branch.",
+                    f"Connect the {label} to the {name} input of 'H3 Clip Saver v2'.")
     return value
 
 
@@ -96,15 +96,15 @@ def _motion_pass(graph, path, stage, config):
     if not nodes:
         return None
     if len(nodes) != 1:
-        raise _fail("当前采样分支有多个 Motion Context V2", "无法确定要保存哪一个裁尾状态。",
-                    "每路采样只保留一个 Motion Context V2。")
+        raise _fail("The current sampling branch has more than one Motion Context V2", "Cannot tell which tail-trim state to save.",
+                    "Keep only one Motion Context V2 per sampling branch.")
     inputs = graph[nodes[0]]["inputs"]
     defaults = config.get("motion_passes", {}).get(stage, config)
     mode = inputs.get("hold_mode", "inherit")
     drop = inputs.get("geiru_drop", "inherit")
     if mode not in ("inherit", "pinned", "masked") or drop not in ("inherit", "off", "on"):
-        raise _fail("Motion Context V2 的接续设置无法读取", "保存片段需要在提交时确定这一路的接续模式和裁尾状态。",
-                    "在 Motion Context V2 上直接选择接续模式和 Geiru Drop。")
+        raise _fail("Cannot read the Motion Context V2 continuation settings", "Saving a clip needs this branch's continuation mode and tail-trim state to be known at submission time.",
+                    "Choose the continuation mode and Geiru Drop directly on Motion Context V2.")
     return nodes[0], {"hold_mode": defaults.get("hold_mode", "pinned") if mode == "inherit" else mode,
                       "geiru_drop": bool(defaults.get("geiru_drop")) if drop == "inherit" else drop == "on"}
 
@@ -389,8 +389,8 @@ def _recipe(graph):
         seen = set()
         while _is_link(value) and graph.get(value[0], {}).get("class_type") == RELEASE_TEXT_ENCODER:
             if value[0] in seen:
-                raise _fail(f"接线成环（节点 #{value[0]}）", "释放文本编码器节点的 pass_through 又绕回了自己。",
-                            f"断开节点 #{value[0]} 上绕回自身的那根线。")
+                raise _fail(f"Wiring loop (node #{value[0]})", "The pass_through of the Release Text Encoder node loops back to itself.",
+                            f"Disconnect the link on node #{value[0]} that loops back to itself.")
             seen.add(value[0])
             value = graph[value[0]]["inputs"].get("pass_through")
         return value
@@ -425,8 +425,8 @@ def _restore(graph, recipe):
     continuation size check, and the frame/size checks inside "H3 二采准备".
     """
     if not isinstance(recipe, dict) or recipe.get("version") != 1 or not isinstance(recipe.get("inputs"), dict):
-        raise _fail("这张卡没有可用的二采设置", "卡片里没有记录一采时的设置（可能是旧版本生成的，或记录已损坏）。",
-                    "换一张卡做二采，或用当前工作流重新抽这一段的一采。")
+        raise _fail("This card has no usable second-pass settings", "The card has no record of its first-pass settings (it may come from an older version, or the record is damaged).",
+                    "Pick another card for the second pass, or reroll the first pass of this segment with the current workflow.")
     skipped = []
     for nid, fields in recipe["inputs"].items():
         node = graph.get(nid)
@@ -448,20 +448,20 @@ def _restore(graph, recipe):
 
 def get_stage_card(project, clip_id, revision):
     if not clip_id.startswith("clip_") or any(c in clip_id for c in "\\/:") or not revision:
-        raise _fail("还没选要二采的卡", "二采模式需要指定一张已完成一采的草稿卡。",
-                    "在「H3 片段选择」里点选一张草稿卡，再运行。")
+        raise _fail("No card selected for the second pass", "Second-pass mode needs a draft card that has finished its first pass.",
+                    "Click a draft card in 'H3 Clip Picker', then run again.")
     cards = load_project_index(project).get("clips", [])
     match = next((c for c in cards if isinstance(c, dict) and c.get("clip_id") == clip_id), None)
     if match and filter_clips_by_kind(project, [match], "stage_dual"):
         if match.get("stage_revision") != revision or not match.get("stage_recipe"):
-            raise _fail("这张卡已更新，选择已过期", "选中之后，这张卡又被重新生成或修改过。",
-                        "在「H3 片段选择」里重新点选这张卡。")
+            raise _fail("This card was updated; the selection is stale", "The card was regenerated or modified after it was selected.",
+                        "Click this card again in 'H3 Clip Picker'.")
         if match.get("locked") and match.get("variants", {}).get("二采", {}).get("has_latent"):
-            raise _fail("这张成片已锁定", "它已有二采结果，锁定状态下不允许覆盖。",
-                        "先在卡片上解锁，再运行二采。")
+            raise _fail("This final clip is locked", "It already has a second-pass result, and a locked card cannot be overwritten.",
+                        "Unlock the card first, then run the second pass.")
         return match
-    raise _fail("这张卡不在当前项目里", f"项目「{project}」的双采片段库里找不到它（可能已删除，或项目名改过）。",
-                "确认「H3 片段选择」的项目名，或重新选卡。")
+    raise _fail("This card is not in the current project", f"It was not found in the dual-pass clip library of project '{project}' (it may have been deleted, or the project was renamed).",
+                "Check the project name in 'H3 Clip Picker', or select the card again.")
 
 
 def stage_parent(project, card):
@@ -471,12 +471,12 @@ def stage_parent(project, card):
     cards = load_project_index(project).get("clips", [])
     parent = next((c for c in filter_clips_by_kind(project, cards, "stage_dual") if c["clip_id"] == parent_id), None)
     if not parent:
-        raise _fail("找不到草稿接续的上一段", "原接续卡已被移除，或其 latent 文件不可用。",
-                    "恢复原卡片；也可以重新选择接续源后抽一采。")
+        raise _fail("Cannot find the previous segment this draft continues from", "The original parent card was removed, or its latent file is unavailable.",
+                    "Restore the original card, or choose a new continuation source and reroll the first pass.")
     if not parent.get("variants", {}).get("二采", {}).get("has_latent"):
-        raise _fail(f"请先完成「{shot_label(parent)}」的二采",
-                    "这张草稿的二采需要读取原接续片段的二采 latent。",
-                    f"先选「{shot_label(parent)}」补二采，保存后再补当前这张。")
+        raise _fail(f"Finish the second pass of '{shot_label(parent)}' first",
+                    "The second pass of this draft needs the second-pass latent of the clip it continues from.",
+                    f"Select '{shot_label(parent)}' and run its second pass first; save it, then do this one.")
     return parent
 
 
@@ -499,13 +499,13 @@ def _second_size(graph, prep):
             settings_id = width[0]
     settings = graph.get(settings_id, {})
     if settings.get("class_type") != "AmiaomiaoH3_GenerationSettings":
-        raise _fail("找不到二采的生成设置",
-                    "接续前要从「二采准备」的 template 追溯到「H3 生成设置」的二采宽高。",
-                    "将 template 接到二采 Ref2V，或接到由「二采宽」「二采高」驱动的原生 H3 空 AV Latent。")
+        raise _fail("Cannot find the second-pass generation settings",
+                    "Before continuing, the second-pass width and height are traced from the template of 'Second-Pass Prepare' back to 'H3 Generation Settings'.",
+                    "Connect template to the second-pass Ref2V, or to a native H3 empty AV latent driven by the second-pass width and height.")
     params = {k: v for k, v in settings["inputs"].items() if k != "refs"}
     if not all(_literal(v) for v in params.values()):
-        raise _fail("无法预检二采分辨率", "「H3 生成设置」里有参数由其他节点连线传入，提交前算不出最终尺寸。",
-                    "把这些参数改回直接填写的数值。")
+        raise _fail("Cannot pre-check the second-pass resolution", "Some parameters of 'H3 Generation Settings' come from other nodes through links, so the final size cannot be computed before submission.",
+                    "Change those parameters back to directly entered values.")
     size = build_settings(**params)
     return [size["width_2"], size["height_2"]]
 
@@ -514,16 +514,16 @@ def check_second_size(parent, requested):
     if parent:
         shape = parent["variants"]["二采"].get("video_shape")
         if not isinstance(shape, list) or len(shape) != 5 or not all(type(n) is int and n > 0 for n in shape):
-            raise _fail(f"上一段「{shot_label(parent)}」缺少分辨率记录",
-                        "它的二采没有保存画面尺寸，无法确认能否接上。",
-                        "重新生成上一段的二采，或改选别的片段接续。")
+            raise _fail(f"Previous segment '{shot_label(parent)}' has no resolution record",
+                        "Its second pass was saved without the frame size, so it cannot be verified as joinable.",
+                        "Regenerate the second pass of the previous segment, or continue from a different clip.")
         before, after = [shape[4] * 16, shape[3] * 16], requested
         if list(after) != before:
             old, new = f"{before[0]}×{before[1]}", f"{after[0]}×{after[1]}"
-            raise _fail(f"接续分辨率不一致（上一段 {old}，本次 {new}）",
-                        f"接续会把上一段「{shot_label(parent)}」结尾的画面交给这一段继续生成，两段二采尺寸必须相同。",
-                        f"任选其一：① 在「H3 生成设置」把比例、方向、像素量、二采放大倍率改回上一段的值，使二采为 {old}；"
-                        "② 在「H3 片段选择」改选尺寸相同的片段接续；③ 不需要接续时改为「全新段落」。")
+            raise _fail(f"Continuation resolution mismatch (previous {old}, this run {new})",
+                        f"Continuation hands the ending frames of the previous segment '{shot_label(parent)}' to this segment, so both second passes must have the same size.",
+                        f"Do one of: (1) in 'H3 Generation Settings', set ratio, orientation, pixel count and second-pass upscale factor back to the previous segment's values so the second pass is {old}; "
+                        "(2) in 'H3 Clip Picker', continue from a clip with the same size; (3) if no continuation is needed, switch to 全新段落 (new segment).")
 
 
 def continued_card(project, selection):
@@ -532,8 +532,8 @@ def continued_card(project, selection):
     completed = [c for c in filter_clips_by_kind(project, clips, "stage_dual")
                  if stage_card_category(os.path.join(folder, c["clip_id"]), c) == "dual"]
     if not completed and not is_latest(selection):
-        raise _fail("固定的接续片段已不可用", "片段选择固定接在某一段之后，但它已被删除，或还没完成二采。",
-                    "在「H3 片段选择」重新选接续片段，或打开「跟随最新」。")
+        raise _fail("The pinned continuation clip is no longer available", "The Clip Picker is pinned to continue after a specific segment, but it was deleted or has not finished its second pass.",
+                    "Choose a continuation clip again in 'H3 Clip Picker', or turn on 'Follow latest'.")
     return resolve_target(completed, selection)
 
 
@@ -544,10 +544,10 @@ def plan_submission(graph):
         return None
     if len(pickers) != 1:
         if not pickers:
-            raise _fail("缺少「H3 片段选择」", "工作流里有片段保存，但没有片段选择，无法决定这次跑哪一步。",
-                        "添加「H3 片段选择」，把它的「接续信息」连到片段保存的 link。")
-        raise _fail(f"「H3 片段选择」有 {len(pickers)} 个", "抽卡只能由一个片段选择决定跑哪一步。",
-                    "只保留一个，其余删除或静音。")
+            raise _fail("Missing 'H3 Clip Picker'", "The workflow has a Clip Saver but no Clip Picker, so it cannot decide which step to run.",
+                        "Add 'H3 Clip Picker' and connect its 'Continuation info' to the link input of the Clip Saver.")
+        raise _fail(f"There are {len(pickers)} 'H3 Clip Picker' nodes", "Reroll must be driven by exactly one Clip Picker.",
+                    "Keep only one; delete or mute the rest.")
     graph = copy.deepcopy(graph)
     # Older workflow files wired these helpers directly to the picker.
     for node in graph.values():
@@ -559,20 +559,20 @@ def plan_submission(graph):
     picker = pickers[0]
     savers = [nid for nid, node in graph.items() if node["class_type"] == SAVER]
     if len(savers) != 1:
-        raise _fail(f"「H3 片段保存 v2」有 {len(savers)} 个", "抽卡需要且只能有一个片段保存来接收结果。",
-                    "保留一个片段保存，其余删除或静音。" if savers else "添加「H3 片段保存 v2」，并把片段选择的「接续信息」连到它的 link。")
+        raise _fail(f"There are {len(savers)} 'H3 Clip Saver v2' nodes", "Reroll needs exactly one Clip Saver to receive the result.",
+                    "Keep one Clip Saver; delete or mute the rest." if savers else "Add 'H3 Clip Saver v2' and connect the Clip Picker's 'Continuation info' to its link input.")
     if graph[savers[0]]["inputs"].get("link") != [picker, 2]:
-        raise _fail("片段选择与片段保存没连上", "片段保存要从片段选择拿到这次的接续信息。",
-                    "把「H3 片段选择」的「接续信息」输出连到「H3 片段保存 v2」的 link 输入。")
+        raise _fail("Clip Picker and Clip Saver are not connected", "The Clip Saver gets this run's continuation info from the Clip Picker.",
+                    "Connect the 'Continuation info' output of 'H3 Clip Picker' to the link input of 'H3 Clip Saver v2'.")
     saver = savers[0]
     pin, sin = graph[picker]["inputs"], graph[saver]["inputs"]
     first = _wired(sin, "latent_1")
     first_path = _closure(graph, [first[0]])
     first_samplers = _samplers(graph, first_path)
     if len(first_samplers) != 1:
-        raise _fail(f"一采分支的采样器数量不对（找到 {len(first_samplers)} 个）",
-                    f"从片段保存的 latent_1 往上追，应恰好经过一个 {SAMPLER}（目前只识别这种采样器）。",
-                    f"把 latent_1 接到一采 {SAMPLER} 的输出；分支里有多个采样器时去掉多余的。")
+        raise _fail(f"Wrong number of samplers in the first-pass branch (found {len(first_samplers)})",
+                    f"Tracing upstream from the Clip Saver's latent_1 should pass through exactly one {SAMPLER} (the only sampler type recognized for now).",
+                    f"Connect latent_1 to the output of the first-pass {SAMPLER}; remove extra samplers from the branch.")
 
     flow = normalize_passes(pin.get("passes"))
     refine_id = str(pin.get("refine_clip") or "")
@@ -599,20 +599,20 @@ def plan_submission(graph):
         second_samplers = _samplers(graph, second_path) - first_samplers
         prep = [nid for nid in second_path if graph[nid]["class_type"] == PREPARE]
         if len(prep) != 1:
-            raise _fail(f"二采分支的「二采准备」数量不对（找到 {len(prep)} 个）",
-                        "从片段保存的 latent_2 往上追，应恰好经过一个「二采准备」。",
-                        "把 latent_2 接到经过「二采准备」的二采采样器输出；多余的「二采准备」去掉。")
+            raise _fail(f"Wrong number of 'Second-Pass Prepare' nodes in the second-pass branch (found {len(prep)})",
+                        "Tracing upstream from the Clip Saver's latent_2 should pass through exactly one 'Second-Pass Prepare'.",
+                        "Connect latent_2 to the output of the second-pass sampler that goes through 'Second-Pass Prepare'; remove any extra 'Second-Pass Prepare'.")
         if graph[prep[0]]["inputs"].get("first_pass") != first:
-            raise _fail("「二采准备」的 first_pass 没接一采 latent",
-                        "二采必须从片段保存 latent_1 用的那份一采 latent 开始。",
-                        "把连到 latent_1 的那个输出，同时连到「二采准备」的 first_pass。")
+            raise _fail("first_pass of 'Second-Pass Prepare' is not connected to the first-pass latent",
+                        "The second pass must start from the same first-pass latent that feeds the Clip Saver's latent_1.",
+                        "Connect the output that feeds latent_1 to first_pass of 'Second-Pass Prepare' as well.")
         if len(second_samplers) != 1:
-            raise _fail(f"二采分支的采样器数量不对（找到 {len(second_samplers)} 个）",
-                        f"除一采外，latent_2 的上游应恰好有一个 {SAMPLER}。",
-                        f"把 latent_2 接到二采 {SAMPLER} 的输出；去掉多余的采样器。")
+            raise _fail(f"Wrong number of samplers in the second-pass branch (found {len(second_samplers)})",
+                        f"Apart from the first pass, there should be exactly one {SAMPLER} upstream of latent_2.",
+                        f"Connect latent_2 to the output of the second-pass {SAMPLER}; remove extra samplers.")
         if not second_samplers <= _closure(graph, [second_video[0]]):
-            raise _fail("成片视频不是二采的结果", "片段保存的 video 往上追，没有经过二采采样器。",
-                        "把二采解码出的视频接到片段保存的 video。")
+            raise _fail("The final video is not a second-pass result", "Tracing upstream from the Clip Saver's video does not reach the second-pass sampler.",
+                        "Connect the video decoded from the second pass to the Clip Saver's video.")
         replay = copy.deepcopy(graph)
         replay[prep[0]]["inputs"]["first_pass"] = [picker, 4]
         replay_saver = replay[saver]["inputs"]
@@ -620,18 +620,18 @@ def plan_submission(graph):
         replay_saver.pop("draft_video", None)
         reach = _closure(replay, [saver])
         if _samplers(replay, reach) != second_samplers or first[0] in reach:
-            raise _fail("二采分支还依赖一采",
-                        "单独跑二采时一采会被跳过，但二采分支里还有 first_pass 以外的线取自一采。",
-                        "检查二采分支，去掉直接来自一采采样器或其下游的连线。")
+            raise _fail("The second-pass branch still depends on the first pass",
+                        "When only the second pass runs, the first pass is skipped, but the second-pass branch has links other than first_pass that come from the first pass.",
+                        "Check the second-pass branch and remove links coming directly from the first-pass sampler or anything downstream of it.")
         replay = _slice(replay, reach)
         card = get_stage_card(project, refine_id, revision) if stage == "second" else None
         motion = _motion_pass(replay, reach, "second", (card.get("stage_context") or {}) if card else defaults)
         if motion is not None:
             motion_id, motion_passes["second"] = motion
             if motion_id in first_path:
-                raise _fail("一采和二采共用了同一个 Motion Context V2",
-                            "两路采样的锁帧位置不同，各自需要一个接续节点。",
-                            "一采和二采分别连接自己的 Motion Context V2。")
+                raise _fail("The first and second pass share one Motion Context V2",
+                            "The two sampling passes hold frames at different positions, so each needs its own continuation node.",
+                            "Connect a separate Motion Context V2 to each of the first and second pass.")
             # Full runs execute the original branch; replay uses its own copy.
             for branch in (graph, replay):
                 branch[motion_id]["inputs"]["defer_hold"] = True
@@ -681,8 +681,8 @@ def plan_submission(graph):
         reach = _closure(graph, [saver])
         if _samplers(graph, reach) != first_samplers or not first_samplers <= _closure(graph, [first_video[0]]) \
                 or any(graph[nid]["class_type"] == PREPARE for nid in reach):
-            raise _fail("草稿视频接到了二采", "只跑一采时，片段保存的 draft_video 必须只来自一采。",
-                        "把一采解码出的视频接到片段保存的 draft_video。")
+            raise _fail("The draft video is connected to the second pass", "When only the first pass runs, the Clip Saver's draft_video must come from the first pass only.",
+                        "Connect the video decoded from the first pass to the Clip Saver's draft_video.")
         graph = _slice(graph, reach)
         if stage == "first":
             plan["recipe"] = _recipe(graph)
@@ -700,12 +700,12 @@ def plan_submission(graph):
 class ClipStageError(io.ComfyNode):
     @classmethod
     def define_schema(cls):
-        return io.Schema(node_id="MiniMaxClipStageError", display_name="H3 抽卡检查", category="MiniMaxH3/ClipStream",
+        return io.Schema(node_id="MiniMaxClipStageError", display_name="H3 Reroll Check", category="MiniMaxH3/ClipStream",
                          inputs=[io.String.Input("message")], is_output_node=True)
 
     @classmethod
     def validate_inputs(cls, message):
-        return message or "抽卡工作流未通过检查。"
+        return message or "The reroll workflow did not pass the check."
 
     @classmethod
     def execute(cls, message):
@@ -747,11 +747,11 @@ def route_submission(data):
     except Exception as exc:
         if isinstance(exc, ValueError):
             LOGGER.warning("H3 draft workflow rejected: %s", str(exc).split("\n", 1)[0])
-            message = f"H3 抽卡：{exc}"
+            message = f"H3 Reroll: {exc}"
         else:
             LOGGER.exception("H3 draft workflow check crashed")
-            message = (f"H3 抽卡：提交前检查出错\n原因：{type(exc).__name__}: {exc}\n"
-                       "解决：这是插件问题，不是你的设置问题。请把控制台里的报错和工作流发给作者。")
+            message = (f"H3 Reroll: Pre-submission check failed\nCause: {type(exc).__name__}: {exc}\n"
+                       "Fix: this is a plugin problem, not a problem with your settings. Please send the console error and the workflow to the author.")
         error_id = next((nid for nid, node in prompt.items()
                          if isinstance(node, dict) and node.get("class_type") in PICKERS), "1")
         error = {"class_type": ERROR, "inputs": {"message": message}}

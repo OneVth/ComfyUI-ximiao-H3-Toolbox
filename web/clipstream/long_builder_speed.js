@@ -35,13 +35,13 @@ export function restoredDuration(seconds, option, custom = 1.0) {
 export function speedOptionLabel(option) {
     if (option === "0.75x") return "0.75x → 1.333x";
     if (option === "0.5x") return "0.5x → 2x";
-    if (option === "custom") return "custom（自定义）";
-    return "1.0x（不恢复）";
+    if (option === "custom") return "custom";
+    return "1.0x (no restore)";
 }
 
 export function speedDescription(option, custom = 1.0, baseFps = 24.0) {
     const source = sourcePlaybackSpeed(option, custom);
-    if (source === 1) return "不恢复原速；参数一致时仍可无损直拷。";
+    if (source === 1) return "Original speed is not restored; with matching parameters a lossless stream copy is still possible.";
     const outputFps = outputFrameRate(baseFps, option, custom);
-    return `切片 ${source.toFixed(2)}x → 成片 ${(1 / source).toFixed(3)}x；自动输出 ${outputFps.toFixed(3)}fps，避免恢复时丢帧；音视频同步，需重编码。`;
+    return `Clip ${source.toFixed(2)}x → final ${(1 / source).toFixed(3)}x; output is set to ${outputFps.toFixed(3)}fps automatically to avoid dropped frames when restoring; audio and video stay in sync; re-encoding required.`;
 }

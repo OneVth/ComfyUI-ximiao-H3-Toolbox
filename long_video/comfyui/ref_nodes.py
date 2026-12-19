@@ -143,30 +143,30 @@ class H3ImageReferenceLoader(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id=IMAGE_NODE_ID,
-            display_name="H3 图片参考加载器",
-            description="集中管理 0-9 张参考图，按卡片顺序输出 ref_image_0..8；空槽输出 None；已跳过的卡片不输出、不占槽位。可按项目存取参考图预设（只存路径，不复制图片）。",
+            display_name="H3 Image Reference Loader",
+            description="Manages 0-9 reference images in one place and outputs ref_image_0..8 in card order; empty slots output None; skipped cards output nothing and take no slot. Reference image presets can be saved and loaded per project (paths only, images are not copied).",
             category="H3/Reference",
             inputs=[
                 io.String.Input(
                     "media_files",
                     default="[]",
-                    tooltip="面板写入的 JSON 列表；卡片顺序就是 ref_image_0..8 的槽位顺序。可选 label 只是卡片自定义名称，不改变接口编号或输出内容。手动写 API 时也可以直接填文件名列表。带 skip: true 的条目是已跳过的卡片：保留在列表里，但不输出、也不占槽位。",
+                    tooltip="JSON list written by the panel; card order is the slot order of ref_image_0..8. The optional label is only a custom card name and does not change port numbers or output. When writing the API by hand you can also pass a plain list of file names. Entries with skip: true are skipped cards: they stay in the list but output nothing and take no slot.",
                 ),
                 io.Float.Input(
                     "target_megapixels",
                     default=DEFAULT_MEGAPIXELS, min=MIN_MEGAPIXELS, max=MAX_MEGAPIXELS,
                     step=0.01, round=0.01,
-                    tooltip="每张图的目标像素量（百万像素）。每张图按自己的比例算尺寸并对齐 32 像素网格，不裁切；卡片上会显示实际输出尺寸和实际 MP。",
+                    tooltip="Target pixel count per image (megapixels). Each image is sized by its own aspect ratio and aligned to the 32-pixel grid, without cropping; the card shows the actual output size and actual MP.",
                 ),
                 io.Combo.Input(
                     "resampling_method", options=list(RESAMPLE_METHODS),
                     default=DEFAULT_RESAMPLE_METHOD,
-                    tooltip="缩放用的重采样算法：Lanczos 质量最好、缩小首选（较慢）；Bicubic 质量与速度折中；Bilinear 更快更柔和；Nearest 保留像素硬边，适合像素风素材。界面选哪个，后端就用哪个。",
+                    tooltip="Resampling algorithm for scaling: Lanczos has the best quality and is preferred for downscaling (slower); Bicubic balances quality and speed; Bilinear is faster and softer; Nearest keeps hard pixel edges, good for pixel art. The backend uses whichever is selected here.",
                 ),
                 io.Boolean.Input(
                     "upscale_small_images", default=DEFAULT_UPSCALE_SMALL_IMAGES,
-                    label_on="放大小图至目标 MP", label_off="不放大",
-                    tooltip="关闭时，小图不会被放大到目标 MP，但仍会调整到 32 的倍数，以满足 H3 输入尺寸要求；最终尺寸可能略有变化。开启时，小于目标面积的图也按目标面积放大。",
+                    label_on="Upscale small images to target MP", label_off="No upscale",
+                    tooltip="When off, small images are not upscaled to the target MP but are still adjusted to a multiple of 32 to meet H3 input size requirements; the final size may change slightly. When on, images smaller than the target area are upscaled to it.",
                 ),
                 # Appended last: LGraphNode.configure() restores widget values by position.
                 # It only names the project whose preset the panel reads and writes, so it
@@ -174,7 +174,7 @@ class H3ImageReferenceLoader(io.ComfyNode):
                 io.String.Input(
                     "project_name",
                     default=DEFAULT_PROJECT,
-                    tooltip="面板的项目预设库：决定「存为项目预设 / 载入项目预设」读写哪个项目文件夹。预设保存参考图路径、自定义名称与排列，不复制图片；这个字段不影响本节点输出的图片。",
+                    tooltip="The panel's project preset library: decides which project folder 'Save as project preset / Load project preset' reads and writes. Presets store reference image paths, custom names and order, without copying images; this field does not affect the images this node outputs.",
                 ),
             ],
             outputs=[io.Image.Output(display_name=f"ref_image_{index}")
@@ -239,21 +239,21 @@ class H3AudioReferenceLoader(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id=AUDIO_NODE_ID,
-            display_name="H3 音频参考加载器",
-            description="集中管理 0-3 个独立参考音频，按卡片顺序输出 ref_audio_0..2；空槽输出 None；已跳过的卡片不输出、不占槽位。每张卡片可设开始时间与时长（秒，同 ComfyUI 的 TrimAudioDuration 语义），只把这一段交给 H3；不重采样、不混音。可按项目存取音频预设（只存路径与裁切窗口，不复制音频）。",
+            display_name="H3 Audio Reference Loader",
+            description="Manages 0-3 standalone reference audios in one place and outputs ref_audio_0..2 in card order; empty slots output None; skipped cards output nothing and take no slot. Each card can set a start time and duration (seconds, same semantics as ComfyUI's TrimAudioDuration) so only that part is passed to H3; no resampling, no mixing. Audio presets can be saved and loaded per project (paths and trim windows only, audio is not copied).",
             category="H3/Reference",
             inputs=[
                 io.String.Input(
                     "media_files",
                     default="[]",
-                    tooltip="面板写入的 JSON 列表；卡片顺序就是 ref_audio_0..2 的槽位顺序。可选 label 只是卡片自定义名称，不改变接口编号或输出内容。带 skip: true 的条目是已跳过的卡片：保留在列表里，但不输出、也不占槽位。带 start / duration（秒）的音频卡片只输出那一段：start 为负数是从片尾往前算，duration 为 0 表示到片尾。",
+                    tooltip="JSON list written by the panel; card order is the slot order of ref_audio_0..2. The optional label is only a custom card name and does not change port numbers or output. Entries with skip: true are skipped cards: they stay in the list but output nothing and take no slot. Audio cards with start / duration (seconds) output only that part: a negative start counts back from the end, and duration 0 means until the end.",
                 ),
                 # Appended last, and only used by the panel's preset buttons; see the
                 # image node for why the order matters.
                 io.String.Input(
                     "project_name",
                     default=DEFAULT_PROJECT,
-                    tooltip="面板的项目预设库：决定「存为项目预设 / 载入项目预设」读写哪个项目文件夹。预设保存音频路径、自定义名称、排列与裁切窗口，不复制音频；这个字段不影响本节点输出的音频。",
+                    tooltip="The panel's project preset library: decides which project folder 'Save as project preset / Load project preset' reads and writes. Presets store audio paths, custom names, order and trim windows, without copying audio; this field does not affect the audio this node outputs.",
                 ),
             ],
             outputs=[io.Audio.Output(display_name=f"ref_audio_{index}")

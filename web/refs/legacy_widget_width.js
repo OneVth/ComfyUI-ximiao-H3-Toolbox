@@ -36,9 +36,9 @@ app.registerExtension({
         fix.installHooks(globalThis.LGraphNode?.prototype);
         app.ui?.settings?.addSetting?.({
             id: SETTING_ID,
-            category: ["Amiaomiao H3 Toolbox", "兼容", "控件宽度"],
-            name: "修复旧版画布控件宽度",
-            tooltip: "画布里有 Toolbox 节点时，修复 ComfyUI 旧版画布拉宽节点后控件不跟着变宽的问题。前端修好后可以关闭。",
+            category: ["Amiaomiao H3 Toolbox", "Compatibility", "Widget width"],
+            name: "Fix widget width on the legacy canvas",
+            tooltip: "When the canvas has Toolbox nodes, fixes widgets not growing wider when a node is resized on the legacy ComfyUI canvas. Turn it off once the frontend is fixed.",
             type: "boolean",
             defaultValue: true,
             onChange: value => fix.setEnabled(value),

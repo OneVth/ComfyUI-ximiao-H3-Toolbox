@@ -1272,7 +1272,7 @@ button.ahl-thumb:hover {
 }
 
 
-/* ---------- H3 生成设置 (Soft Luminous / 柔雾玻璃) ---------- */
+/* ---------- H3 Generation Settings (Soft Luminous / frosted glass) ---------- */
 .ahs {
     --ahs-bg: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ahr-accent) 10%, transparent), transparent 46%), #12151e;
     --ahs-surface: linear-gradient(180deg, rgba(31, 37, 52, 0.84), rgba(22, 26, 38, 0.90));
@@ -1523,7 +1523,7 @@ button.ahl-thumb:hover {
 .ahs-follow:has(input:checked) { color: color-mix(in srgb, var(--ahr-video) 55%, var(--ahr-text)); }
 .ahs-pad { padding: 0; }
 
-/* "详情 (!)" trigger & body-mounted floating popover */
+/* "Details (!)" trigger & body-mounted floating popover */
 .ahs-info-trigger {
     display: inline-flex;
     align-items: center;
@@ -1792,7 +1792,7 @@ button.ahl-thumb:hover {
     .ahs-hud { grid-template-columns: 1fr; }
 }
 
-/* ---------- H3 提示词 (Scheme B · Soft Luminous Studio Split) ---------- */
+/* ---------- H3 Prompt (Scheme B · Soft Luminous Studio Split) ---------- */
 .ahr.ahp {
     --ahp-bg: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ahr-accent) 10%, transparent), transparent 46%), #12151e;
     --ahp-surface: linear-gradient(180deg, rgba(31, 37, 52, 0.88), rgba(22, 26, 38, 0.94));
@@ -2414,7 +2414,7 @@ button.ahl-thumb:hover {
 .ahp-tag-audio { padding: 0 5px; border-radius: 4px; background: rgba(240, 180, 90, 0.16); color: #f3d6a6; font-size: calc(11px * var(--h3-font-scale, 1)); font-weight: 700; }
 .ahp-menu-empty { padding: 12px 10px; color: #94a3b8; font-size: calc(12.5px * var(--h3-font-scale, 1)); text-align: center; }
 
-/* ---------- H3 片段选择 / 保存 v2 (Scheme A · Soft Luminous Studio Split) ---------- */
+/* ---------- H3 Clip Picker / Saver v2 (Scheme A · Soft Luminous Studio Split) ---------- */
 .ahr-project-bar.is-video { border-left: 3px solid var(--ahr-video); }
 .ahr-project-bar.is-video .ahr-project-label .pi { color: var(--ahr-video); }
 
@@ -2845,7 +2845,7 @@ button.ahl-thumb:hover {
 .ahc-picker .ahc-refine-meta strong { display: block; font-size: calc(13.5px * var(--h3-font-scale, 1)); color: var(--ahr-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ahc-picker .ahc-refine-meta small { display: block; font-size: calc(12px * var(--h3-font-scale, 1)); color: var(--ahr-muted); margin-top: 2px; line-height: 1.35; }
 
-/* Stacked 1px hairline Params Card (unified with H3 生成设置) */
+/* Stacked 1px hairline Params Card (unified with H3 Generation Settings) */
 .ahc-picker .ahc-params-box {
     border-radius: 11px;
     border: 1px solid var(--ahc-line);
@@ -2942,7 +2942,7 @@ button.ahl-thumb:hover {
     gap: 6px;
 }
 
-/* Unified Bottom-Left Free Card-Size Slider Footer (50%–200%, matches H3 参考素材 & V3 nodes) */
+/* Unified Bottom-Left Free Card-Size Slider Footer (50%–200%, matches H3 References & V3 nodes) */
 .ahc-picker .ahc-rail-foot {
     flex: none;
     padding: 10px 16px 12px;
@@ -6184,7 +6184,7 @@ button.ahl-thumb:hover {
 .ahr-hub .hub-aud-mini-purpose { height: auto; min-height: 22px; padding-block: 1px; }
 
 
-/* ---------- H3 两采 Sigma (Scheme B · Soft Luminous Steppers + Live Curve + Advanced Drawer) ---------- */
+/* ---------- H3 Two-Pass Sigma (Scheme B · Soft Luminous Steppers + Live Curve + Advanced Drawer) ---------- */
 .ahr.ahsg {
     --ahsg-bg: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ahr-accent) 10%, transparent), transparent 48%), #12151e;
     --ahsg-surface: linear-gradient(180deg, rgba(31, 37, 52, 0.88), rgba(22, 26, 38, 0.94));
